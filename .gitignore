@@ -46,3 +46,9 @@ next-env.d.ts
 
 # Playwright MCP browser snapshots (local tooling output)
 /.playwright-mcp/
+# Playwright output (M4-01): reports, traces, results, session files; never commit (public repo)
+/test-results/
+/playwright-report/
+/blob-report/
+/playwright/.cache/
+*.storageState.json

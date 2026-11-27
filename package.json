@@ -14,7 +14,8 @@
     "payload": "payload",
     "test": "node --import tsx --test --test-reporter=spec \"tests/unit/**/*.test.ts\"",
     "test:build-matrix": "node --import tsx scripts/test-build-matrix.ts",
-    "test:integration": "node --import tsx scripts/test-integration.ts"
+    "test:integration": "node --import tsx scripts/test-integration.ts",
+    "test:e2e": "node --import tsx scripts/test-e2e.ts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "3.1164.0",
@@ -34,6 +35,8 @@
     "react-dom": "19.3.0"
   },
   "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@playwright/test": "1.65.1",
     "@tailwindcss/turbopack": "^4",
     "@types/node": "^20",
     "@types/react": "^19",
