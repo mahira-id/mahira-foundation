@@ -19,7 +19,7 @@ import {
   totalOf,
 } from "../helpers/fixtures";
 import { adminFormHasValue, adminFormLocale, adminLocaleLabel } from "../helpers/admin-form";
-import { diffGlobal, restoreGlobal, snapshotGlobal, summarizeGlobal, type GlobalSnapshot } from "../helpers/global-state";
+import { assertCleanPublishedGlobal, diffGlobal, restoreGlobal, snapshotGlobal, summarizeGlobal, type GlobalSnapshot } from "../helpers/global-state";
 import { BASE_URL, assertServerUp, getPage, login, pageFact, postForm, rest, restFact, type PageResult } from "../helpers/http";
 import { closeTestPayload, getTestPayload } from "../helpers/payload";
 import { fixturePdf } from "../helpers/pdf";
@@ -264,9 +264,13 @@ describe("Learning Hub (M3-11/12: resources, catalog, guide pages, YouTube IDs, 
 
   before(async (t) => {
     payload = await getTestPayload();
-    // Snapshot first: an error here aborts the file before any write.
-    snapshot = await snapshotGlobal(payload, "learning-hub");
-    hookNote(t, `learning-hub global before: ${summarizeGlobal(snapshot)}`);
+    // Snapshot first: an error here aborts the file before any write. A
+    // published global that already holds fixture text refuses the run
+    // (M4-02) before `snapshot` is kept, so `after` restores nothing.
+    const taken = await snapshotGlobal(payload, "learning-hub");
+    hookNote(t, `learning-hub global before: ${summarizeGlobal(taken)}`);
+    assertCleanPublishedGlobal(taken, "learning-hub");
+    snapshot = taken;
     hookNote(t, `cleanup at start removed ${formatCounts(await cleanupArea(payload, AREA))}`);
     await assertOwnerIntact(payload);
     await assertServerUp();

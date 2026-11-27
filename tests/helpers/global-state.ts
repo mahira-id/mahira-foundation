@@ -199,6 +199,24 @@ function diffValue(a: unknown, b: unknown, path: string, out: string[]): void {
   out.push(path);
 }
 
+/** Start of every fixture label (tests/helpers/fixtures.ts LABEL_ROOT); the marker of test text. */
+export const FIXTURE_MARKER = "[FIXTURE]";
+
+/**
+ * Refuses to start a test file whose snapshot shows fixture text in the
+ * published global (M4-02; the dirty-global lesson of M5): that state is
+ * live on the site, and restoring the snapshot afterwards would write it
+ * back. Call it on the snapshot before any write and before keeping the
+ * snapshot for `after`, so a refusal writes nothing. Only the published
+ * view counts: a draft-only (`latest`) leftover is not public. The message
+ * names the global, never a value.
+ */
+export function assertCleanPublishedGlobal(snapshot: GlobalSnapshot, slug: GlobalSlug): void {
+  if (JSON.stringify(snapshot.views.published ?? null).includes(FIXTURE_MARKER)) {
+    throw new Error(`${slug}: published global already contains ${FIXTURE_MARKER} text; nothing was written`);
+  }
+}
+
 /** Paths where two snapshots differ (rows by table and position, views by key); [] when equal. Paths only, no values. */
 export function diffGlobal(a: GlobalSnapshot, b: GlobalSnapshot): string[] {
   const out: string[] = [];
