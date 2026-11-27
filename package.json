@@ -25,6 +25,8 @@
     "@payloadcms/ui": "3.93.0",
     "@supabase/ssr": "0.12.7",
     "@supabase/supabase-js": "2.119.2",
+    "@vercel/analytics": "2.0.1",
+    "@vercel/speed-insights": "2.1.1",
     "graphql": "^16.8.1",
     "next": "16.4.4",
     "payload": "3.93.0",
