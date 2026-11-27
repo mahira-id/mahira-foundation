@@ -11,10 +11,33 @@ import { keepOneAdminOnDelete, keepOneAdminOnRoleChange } from "../hooks/keep-on
  * creates, deletes or unlocks users and changes roles. An Editor reads and
  * updates only their own user (e.g. password) and cannot change `role`.
  * The last Admin can be neither demoted nor deleted.
+ *
+ * Login lockout (M4-02, DECISIONS §2.22 decision 12; Owner answer 4 to the
+ * M4 PR-1 plan): 5 failed logins lock the account for 10 minutes. These are
+ * Payload 3.93.0's defaults, written out so an upgrade cannot change them
+ * silently; the `login_attempts` and `lock_until` columns exist since the
+ * initial migration, so no schema change. An Admin can unlock early.
+ *
+ * Auth cookie (M4-02 security review): `Secure` on Vercel (Production and
+ * Preview, both https), so the browser never sends the staff session over
+ * plain http; local `next start` on http://localhost keeps it off.
+ * `SameSite=Lax` stays Payload's default.
  */
+export const STAFF_MAX_LOGIN_ATTEMPTS = 5;
+export const STAFF_LOCK_TIME_MS = 600_000;
+
+/** Whether Payload's auth cookie gets `Secure`: only on a Vercel deployment (https). */
+export function staffCookieSecure(vercelEnv: string | undefined = process.env.VERCEL_ENV): boolean {
+  return vercelEnv === "production" || vercelEnv === "preview";
+}
+
 export const Users: CollectionConfig = {
   slug: "users",
-  auth: true,
+  auth: {
+    maxLoginAttempts: STAFF_MAX_LOGIN_ATTEMPTS,
+    lockTime: STAFF_LOCK_TIME_MS,
+    cookies: { secure: staffCookieSecure() },
+  },
   admin: {
     useAsTitle: "email",
   },

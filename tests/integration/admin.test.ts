@@ -12,7 +12,7 @@ import {
   randomPassword,
   totalOf,
 } from "../helpers/fixtures";
-import { BASE_URL, assertServerUp, getPage, login, pageFact, rest, restFact, type PageResult } from "../helpers/http";
+import { BASE_URL, assertServerUp, getPage, login, pageFact, rest, restErrors, restFact, type PageResult } from "../helpers/http";
 import { closeTestPayload, getTestPayload } from "../helpers/payload";
 
 /**
@@ -30,7 +30,8 @@ import { closeTestPayload, getTestPayload } from "../helpers/payload";
  * Playwright MCP runs in the task folder and the Owner's Preview steps
  * (ENVIRONMENTS §3.1) cover it.
  *
- * Fixtures: user fixture-test-admin-editor@example.invalid. The Owner guard
+ * Fixtures: users fixture-test-admin-editor@example.invalid and (AD8, the
+ * login lockout of M4-02) fixture-test-admin-lockout@example.invalid. The Owner guard
  * runs before any fixture is written and after cleanup. The session token is
  * sent as the `payload-token` cookie, the way the browser sends it, and is
  * never printed.
@@ -172,6 +173,33 @@ describe("admin login redirect (item 1c: proxy 307, staff session on /admin)", (
     const page = await getRsc(LOGIN_PATH, cookie());
     assert.equal(page.status, 200, describePage(page));
     assert.ok(redirectTargets(page).includes("/admin"), describePage(page));
+  });
+
+  // M4-02 (DECISIONS §2.22 decision 12, Owner answer 4): Payload's login
+  // lockout, explicit in payload/collections/Users.ts. A second fixture
+  // Editor only; the Owner's account is never sent a login.
+  test("AD8 login lockout: five wrong passwords lock a fixture Editor for 10 minutes; the right password is then refused as locked and gives no token", async () => {
+    const db = payload;
+    if (!db) throw new Error("Payload not initialised (before hook failed)");
+    const email = areaEmail(AREA, "lockout");
+    const secret = randomPassword();
+    const created = await db.create({ collection: "users", data: { email, password: secret, role: "editor" }, overrideAccess: true });
+    for (let attempt = 1; attempt <= 5; attempt++) {
+      const wrong = await rest("POST", "/api/users/login", { body: { email, password: `${secret}-wrong` } });
+      assert.equal(wrong.status, 401, `wrong password #${attempt}: ${restFact(wrong)}`);
+      assert.equal(typeof wrong.body.token, "undefined", `wrong password #${attempt}: no token`);
+    }
+    const before = Date.now();
+    const locked = await rest("POST", "/api/users/login", { body: { email, password: secret } });
+    assert.equal(locked.status, 401, `right password after 5 failures: ${restFact(locked)}`);
+    assert.equal(typeof locked.body.token, "undefined", "a locked account gets no token");
+    assert.match(restErrors(locked.body), /locked/i, `locked message: ${restFact(locked)}`);
+    const row = (await db.findByID({ collection: "users", id: created.id, depth: 0, overrideAccess: true, showHiddenFields: true })) as {
+      lockUntil?: string | null;
+    };
+    const lockUntil = row.lockUntil ? Date.parse(row.lockUntil) : Number.NaN;
+    const minutes = (lockUntil - before) / 60_000;
+    assert.equal(minutes > 8 && minutes <= 10.5, true, `lockUntil about 10 minutes ahead (${Number.isNaN(minutes) ? "not set" : minutes.toFixed(2)} min)`);
   });
 
   test("AD7 invalid cookie: the proxy passes it on and Payload still redirects to /admin/login itself", async (t) => {
