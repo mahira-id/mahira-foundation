@@ -37,7 +37,7 @@ Full rules: PRD §8, SRS access matrix, `docs/architecture/ACCESS-POLICY.md`.
 - Registration is not subscription, and a successful login does not grant unrestricted access. Subscriber access requires a valid, applicable entitlement.
 - Every download is authorized on the server. Hiding a button is not access control, and browser-supplied parameters are not trusted.
 - Staff identity (Payload) and public identity (Supabase Auth) are separate (DEC-008). Public registration never grants Editor or Admin rights (DEC-009, PRD AC 7). Only an accepted ADR may change this boundary.
-- Temporary rule until M5 delivers `registered` access: `registered`/`subscriber` publications and restricted files of public publications are not shown on the public site at all, not even as metadata or a locked file (DEC-002, DECISIONS §2.11 P7 A, DEC-011 recorded deviation).
+- Since M5 (DONE 2026-11-25; DECISIONS §2.18 decision 11, §2.21): `registered` publications and files are shown locked, with the same HTML for every visitor ("Terdaftar" badge, "Unduh PDF (perlu akun)"); the download route decides access on the server (DEC-010, DEC-012). `subscriber` publications and files stay fully hidden until M7.
 
 ## Design and content principles
 
