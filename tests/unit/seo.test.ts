@@ -139,8 +139,11 @@ describe("SEO metadata (M3-07)", () => {
     assert.equal(detailMetadata(publication({ description: "" }), {}).description, undefined, "no empty description");
   });
 
-  test("SEU8 robots: Production allows and lists the sitemap; elsewhere Disallow: / without sitemap", () => {
-    assert.deepEqual(robotsFor(true), { rules: { userAgent: "*", allow: "/" }, sitemap: "https://mahira.id/sitemap.xml" });
+  test("SEU8 robots: Production allows, closes both download routes (M4-02) and lists the sitemap; elsewhere Disallow: / without sitemap", () => {
+    assert.deepEqual(robotsFor(true), {
+      rules: { userAgent: "*", allow: "/", disallow: ["/api/files/", "/api/learning-hub/files/"] },
+      sitemap: "https://mahira.id/sitemap.xml",
+    });
     assert.deepEqual(robotsFor(false), { rules: { userAgent: "*", disallow: "/" } });
   });
 

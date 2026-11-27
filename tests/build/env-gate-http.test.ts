@@ -25,7 +25,8 @@ import { globalNotFoundProblems, notFoundPageProblems } from "../helpers/publica
  * empty notice (G7); on renders the CMS block (G8).
  * SEO (M3-07, DEC-021, DECISIONS §2.13), G9: canonical of `/` on
  * https://mahira.id and `/og/site` in every mode; sitemap only `/` with the
- * CMS off, `/` + both indexes on; robots `Allow: /` + Sitemap only in prod,
+ * CMS off, `/` + both indexes on; robots `Allow: /` + Sitemap only in prod
+ * (since M4-02 with `Disallow:` for the two download routes),
  * `Disallow: /` in off and on; the index and detail OG images 404 with the
  * CMS off.
  * Global 404 (M3-07 item 9), G10: `/foo` and `/id` answer 404 with the
@@ -268,6 +269,36 @@ describe(`env gate over HTTP (GATE_MODE=${MODE || "unset"})`, () => {
     });
   }
 
+  // M4-02 security review (Owner answer 9 to the M4 PR-1 plan): next.config.ts
+  // headers on pages, metadata files, the admin and an app route; no X-Powered-By.
+  const SECURITY_HEADERS: Record<string, string> = {
+    "x-content-type-options": "nosniff",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-frame-options": "DENY",
+    "content-security-policy": "frame-ancestors 'none'",
+    "permissions-policy": "camera=(), microphone=(), geolocation=()",
+  };
+  const headerPaths = MODE === "on" ? ["/", "/robots.txt", "/admin/login", "/id/publications", "/api/files/abc/download"] : ["/", "/robots.txt"];
+  for (const [index, path] of headerPaths.entries()) {
+    test(`G13.${index + 1} GET ${path}: security headers, no X-Powered-By`, async () => {
+      const result = await request("GET", path);
+      assert.notEqual(result.status, 0, `GET ${path} reached the server`);
+      for (const [name, value] of Object.entries(SECURITY_HEADERS)) {
+        assert.equal(result.headers?.get(name), value, `${path}: ${name}`);
+      }
+      assert.equal(result.headers?.get("x-powered-by"), null, `${path}: X-Powered-By`);
+    });
+  }
+  if (MODE === "off" || MODE === "prod") {
+    test("G13.3 the proxy's closed 404 (GET /admin): which security headers it carries (OBSERVED), no X-Powered-By", async (t) => {
+      const result = await request("GET", "/admin");
+      assertClosed(result, "GET /admin");
+      const present = Object.keys(SECURITY_HEADERS).filter((name) => result.headers?.get(name) === SECURITY_HEADERS[name]);
+      t.diagnostic(`OBSERVED security headers on the proxy 404: ${present.length}/5 (${present.join(", ") || "none"})`);
+      assert.equal(result.headers?.get("x-powered-by"), null, "X-Powered-By");
+    });
+  }
+
   if (MODE === "off" || MODE === "prod") {
     const rows: Array<[string, string]> = [
       ["GET", "/admin"],
@@ -283,6 +314,10 @@ describe(`env gate over HTTP (GATE_MODE=${MODE || "unset"})`, () => {
       ["GET", "/api/media/file/x"],
       // M3-11 (DECISIONS §2.16 decision 12A): the guide preview entry.
       ["GET", "/api/preview?resource=1&locale=id"],
+      // M4-02 (DECISIONS §2.22 decision 6): Payload's first-user page and its
+      // endpoint; in prod the first-user guard of proxy.ts closes them too.
+      ["GET", "/admin/create-first-user"],
+      ["POST", "/api/users/first-register"],
     ];
     for (const [index, [method, path]] of rows.entries()) {
       test(`G3.${index + 1} ${method} ${path}: 404, noindex, no-store`, async () => {
@@ -339,12 +374,14 @@ describe(`env gate over HTTP (GATE_MODE=${MODE || "unset"})`, () => {
     }
   });
 
-  test(`G9.4 GET /robots.txt: ${MODE === "prod" ? "Allow: / + Sitemap" : "Disallow: /, no Sitemap"}`, async () => {
+  test(`G9.4 GET /robots.txt: ${MODE === "prod" ? "Allow: / + download Disallows + Sitemap" : "Disallow: /, no Sitemap"}`, async () => {
     const robots = await request("GET", "/robots.txt");
     assert.equal(robots.status, 200);
     if (MODE === "prod") {
       assert.match(robots.body, /User-Agent: \*\s+Allow: \/\s/, "Allow: / on Production");
-      assert.equal(/^Disallow:/m.test(robots.body), false, "a Disallow line on Production");
+      // M4-02 (DECISIONS §2.22 decision 16, Owner answer 6): exactly the two download routes.
+      const disallows = [...robots.body.matchAll(/^Disallow: (.*)$/gm)].map((match) => match[1]);
+      assert.deepEqual(disallows, ["/api/files/", "/api/learning-hub/files/"], "Disallow lines on Production");
       assert.match(robots.body, /^Sitemap: https:\/\/mahira\.id\/sitemap\.xml$/m, "Sitemap line on Production");
     } else {
       assert.match(robots.body, /User-Agent: \*\s+Disallow: \/\s/, "Disallow: / outside Production");

@@ -48,8 +48,14 @@ import { isCmsEnabled } from "@/payload/env";
  * redirect as the `/admin` page and replayed it after login (endless
  * `/admin` ↔ `/admin/login` loop). This only checks that a cookie exists;
  * Payload still verifies the token on every request.
+ *
+ * First-user guard (M4-02, DECISIONS §2.22 decision 6): checked before both
+ * gates, for every method, so it still holds when PR-2 opens the CMS gate in
+ * Production. See firstUserGuard.
  */
 export async function proxy(request: NextRequest) {
+  const firstUser = firstUserGuard(request.nextUrl.pathname, process.env.VERCEL_ENV === "production");
+  if (firstUser) return firstUser;
   const account = parseAuthPath(request.nextUrl.pathname);
   if (account) {
     if (!isAuthEnabled()) return closed();
@@ -69,6 +75,51 @@ function closed(): NextResponse {
     status: 404,
     headers: { "X-Robots-Tag": "noindex", "Cache-Control": "no-store" },
   });
+}
+
+/**
+ * Payload 3.93.0's "create first user" admin view and the REST endpoint its
+ * form posts to (`<api>/<admin.user collection>/first-register`; the
+ * `users` collection is the admin user collection). Upgrade review item
+ * (DEC-006, ENVIRONMENTS §3.1).
+ */
+const FIRST_USER_PAGE = "/admin/create-first-user";
+const FIRST_USER_ENDPOINT = "/api/users/first-register";
+
+/**
+ * The path as Payload would match it: percent-decoded where possible,
+ * lower case (Payload matches endpoint paths with path-to-regexp 6 without
+ * `sensitive`, so case-insensitively) and without trailing slashes.
+ */
+function comparablePath(pathname: string): string {
+  let path = pathname;
+  try {
+    path = decodeURIComponent(pathname);
+  } catch {
+    // Malformed escape: compare the raw path.
+  }
+  return path.toLowerCase().replace(/\/+$/, "");
+}
+
+/** The first-user page (a prefix, like Payload's own public-route check) or the first-register endpoint (exact or deeper). */
+export function isFirstUserPath(pathname: string): boolean {
+  const path = comparablePath(pathname);
+  if (path.startsWith(FIRST_USER_PAGE)) return true;
+  return path === FIRST_USER_ENDPOINT || path.startsWith(`${FIRST_USER_ENDPOINT}/`);
+}
+
+/**
+ * In Production (`VERCEL_ENV=production`), the first-user page and the
+ * first-register endpoint always answer the closed 404, for every method
+ * (DECISIONS §2.22 decision 6): the production database already holds the
+ * Owner's Admin account, so no request may ever create a "first" user
+ * there. Payload itself refuses first-register once a user exists and
+ * payload/hooks/first-user-is-admin.ts makes the first user Admin; this
+ * guard does not rely on either. Null elsewhere: Preview and local keep
+ * Payload's behaviour (an empty test database needs the page).
+ */
+export function firstUserGuard(pathname: string, production: boolean): NextResponse | null {
+  return production && isFirstUserPath(pathname) ? closed() : null;
 }
 
 /**
