@@ -389,6 +389,34 @@ describe(`env gate over HTTP (GATE_MODE=${MODE || "unset"})`, () => {
     }
   });
 
+  // M4-02 (DECISIONS §2.22 decision 9; Owner answer 1 to the PR-1 plan): the draft privacy page is static and
+  // live in every mode, Production included. It says it is a draft, is noindex, is not in the sitemap, and
+  // names every processor. The homepage footer links to it; with the CMS off the homepage still does.
+  for (const [locale, label, title] of [
+    ["id", "Draf — belum disetujui reviewer hukum", "Kebijakan privasi (draf)"],
+    ["en", "Draft — not yet approved by legal review", "Privacy policy (draft)"],
+  ] as const) {
+    test(`G14.${locale} GET /${locale}/privacy: 200, draft label, noindex, processors, not in the sitemap`, async () => {
+      const result = await request("GET", `/${locale}/privacy`);
+      assert.equal(result.status, 200, `/${locale}/privacy: HTTP ${result.status}`);
+      assert.equal(result.body.includes("data-privacy-draft"), true, "draft marker");
+      assert.equal(result.body.includes(label), true, "draft label");
+      assert.equal(result.body.includes(title), true, "title");
+      assert.match(result.body, /<meta name="robots" content="noindex/, "robots meta noindex");
+      for (const name of ["Supabase", "Vercel", "Resend", "Cloudflare", "eu-central-1", "eu-west-1", "ap-northeast-1"]) {
+        assert.equal(result.body.includes(name), true, `${name} on the page`);
+      }
+      const sitemap = await request("GET", "/sitemap.xml");
+      assert.equal(sitemap.body.includes("/privacy"), false, "the sitemap does not list the privacy page");
+    });
+  }
+
+  test("G14.3 the homepage footer links to /id/privacy in every mode", async () => {
+    const home = await request("GET", "/");
+    assert.equal(home.status, 200);
+    assert.match(home.body, /<a[^>]*data-footer-privacy[^>]*href="\/id\/privacy"|<a[^>]*href="\/id\/privacy"[^>]*data-footer-privacy/, "footer link");
+  });
+
   if (MODE === "off" || MODE === "prod") {
     for (const [index, path] of ["/og/id/publications", "/og/en/publications/gate-check"].entries()) {
       test(`G9.${index + 5} GET ${path} with the CMS off: 404`, async () => {
