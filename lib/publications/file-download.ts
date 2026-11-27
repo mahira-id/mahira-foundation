@@ -17,6 +17,9 @@
  * When the route read the public session (`registered` files only), the
  * answer also carries the cookies Supabase set (a refreshed session or
  * removals) and its cache headers, then `Cache-Control: private, no-store`.
+ *
+ * Since M4-02 both download routes write one log line per request
+ * (downloadLogLine); the toolkit route shares this module.
  */
 export const DOWNLOAD_HEADERS = { "Cache-Control": "no-store", "X-Robots-Tag": "noindex" } as const;
 
@@ -70,6 +73,38 @@ export type DownloadOutcome =
  * on the request's own origin. The session cookies, when the route read the
  * session, are added by lib/auth/download-session.ts withSessionWrites.
  */
+export type DownloadLogEvent = "file-download" | "toolkit-download";
+
+/** Effective level of the file when the checks found one; null for an unknown, hidden or unread file. */
+export type DownloadLogLevel = "public" | "registered" | null;
+
+/**
+ * `allowed` 307, `login` 303, `denied` 404 of a file visitors can see (an
+ * unverified public user on a `registered` file), `not-found` every other
+ * 404, `unavailable` 503.
+ */
+export type DownloadLogResult = "allowed" | "login" | "denied" | "not-found" | "unavailable";
+
+/** The log result of an answer; a 404 is `denied` only when the level is known. */
+export function downloadLogResult(outcome: DownloadOutcome, level: DownloadLogLevel): DownloadLogResult {
+  if (outcome.kind === "redirect") return "allowed";
+  if (outcome.kind === "login") return "login";
+  if (outcome.kind === "unavailable") return "unavailable";
+  return level === null ? "not-found" : "denied";
+}
+
+/**
+ * The one log line of a download request (FR-026 as narrowed by DECISIONS
+ * §2.22 decision 10: no audit table at launch, per-user audit in M7): JSON
+ * with exactly the event, the parsed file id (null when the path segment
+ * is not an id; the raw segment is never logged), the level and the
+ * result. Never a user id, email, IP address, URL, query or signed URL;
+ * the log platform adds the timestamp.
+ */
+export function downloadLogLine(event: DownloadLogEvent, fileId: number | null, level: DownloadLogLevel, result: DownloadLogResult): string {
+  return JSON.stringify({ event, fileId, level, result });
+}
+
 export function downloadResponse(outcome: DownloadOutcome, base?: string): Response {
   if (outcome.kind === "redirect") {
     return new Response(null, { status: 307, headers: { ...DOWNLOAD_HEADERS, Location: outcome.url } });

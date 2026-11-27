@@ -3,7 +3,7 @@ import { readReturnPath } from "@/lib/auth/validation";
 import { DEFAULT_LOCALE, isLocale } from "@/lib/i18n/locales";
 import type { FileAccessFacts } from "@/lib/publications/file-access";
 
-import { ANONYMOUS, evaluateFileAccess, requiredLevel, type Principal } from "./evaluator";
+import { ANONYMOUS, evaluateFileAccess, requiredLevel, type DownloadLevel, type Principal } from "./evaluator";
 
 /**
  * The decision of `GET /api/files/{fileId}/download` (M3-08; M5-04,
@@ -24,6 +24,12 @@ import { ANONYMOUS, evaluateFileAccess, requiredLevel, type Principal } from "./
  *
  * A failing read or signer throws (the route answers 503); a failing
  * principal counts as anonymous.
+ *
+ * Every decision carries `level`, the required level when step 3 found one
+ * (else null), for the route's one log line (FR-026 as narrowed by
+ * DECISIONS §2.22 decision 10; lib/publications/file-download.ts
+ * downloadLogLine): a not-found with a level is a denial of a file that
+ * exists for visitors, one without a level is an unknown or hidden file.
  */
 export type LivePublicationFacts = { accessLevel?: unknown; locale?: unknown; slug?: unknown };
 
@@ -36,11 +42,11 @@ export type FileDownloadPorts<F extends FileAccessFacts> = {
 };
 
 export type FileDownloadDecision =
-  | { kind: "redirect"; url: string }
-  | { kind: "login"; location: string }
-  | { kind: "not-found" };
+  | { kind: "redirect"; url: string; level: DownloadLevel }
+  | { kind: "login"; location: string; level: DownloadLevel }
+  | { kind: "not-found"; level: DownloadLevel | null };
 
-const NOT_FOUND: FileDownloadDecision = { kind: "not-found" };
+const NOT_FOUND: FileDownloadDecision = { kind: "not-found", level: null };
 
 /** `/{locale}/login?next=<detail path>`; without a valid locale and slug the default locale's login page. */
 export function loginLocation(publication: LivePublicationFacts): string {
@@ -67,7 +73,9 @@ export async function decideFileDownload<F extends FileAccessFacts>(id: number, 
   const principal = level === "public" ? ANONYMOUS : await principalOf(ports.principal);
   const decision = evaluateFileAccess(level, principal);
   if (!decision.allowed) {
-    return decision.reason === "authentication_required" ? { kind: "login", location: loginLocation(publication) } : NOT_FOUND;
+    return decision.reason === "authentication_required"
+      ? { kind: "login", location: loginLocation(publication), level }
+      : { kind: "not-found", level };
   }
-  return { kind: "redirect", url: await ports.sign(file) };
+  return { kind: "redirect", url: await ports.sign(file), level };
 }

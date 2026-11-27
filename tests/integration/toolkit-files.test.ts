@@ -22,7 +22,19 @@ import {
   randomPassword,
   totalOf,
 } from "../helpers/fixtures";
-import { BASE_URL, assertServerUp, getPage, login, pageFact, rest, restErrors, restFact } from "../helpers/http";
+import {
+  BASE_URL,
+  assertOneDownloadLog,
+  assertServerUp,
+  downloadLogLinesSince,
+  getPage,
+  login,
+  pageFact,
+  rest,
+  restErrors,
+  restFact,
+  serverLogMark,
+} from "../helpers/http";
 import { closeTestPayload, getTestPayload } from "../helpers/payload";
 import { fixturePdf } from "../helpers/pdf";
 import { assertNotFoundPage } from "../helpers/publication-pages";
@@ -479,6 +491,24 @@ describe("toolkit files and the toolkit download (M3-13: private bucket under to
     assert.ok(free, "a toolkit file id that no publication file uses");
     t.diagnostic(`OBSERVED toolkit file ids also used by a publication file: ${taken.size}`);
     assertDenied(await rawGet(`${BASE_URL}/api/files/${free.id}/download`), "toolkit file id on /api/files");
+  });
+
+  test("TK12 FR-026 (M4-02; Owner answer 5 to the M4 PR-1 plan): every request writes exactly one toolkit-download log line {event, fileId, level, result}; no locale, URL or token", async () => {
+    const cases: Array<[string, number | string, Locale | null, string | undefined, { fileId: number | null; level: string | null; result: string }]> = [
+      ["ready file on a visible toolkit", file("a").id, "id", undefined, { fileId: file("a").id, level: "public", result: "allowed" }],
+      ["EN without Versi EN siap tayang", file("idonly").id, "en", undefined, { fileId: file("idonly").id, level: null, result: "not-found" }],
+      ["file not ready", file("pending").id, "id", undefined, { fileId: file("pending").id, level: null, result: "not-found" }],
+      ["no locale", file("a").id, null, undefined, { fileId: file("a").id, level: null, result: "not-found" }],
+      ["unknown locale", file("a").id, null, "?locale=xx", { fileId: file("a").id, level: null, result: "not-found" }],
+      ["invalid id", "abc", "id", undefined, { fileId: null, level: null, result: "not-found" }],
+    ];
+    for (const [label, id, locale, query, expected] of cases) {
+      const mark = serverLogMark();
+      const result = await download(id, locale, {}, query);
+      assert.equal([307, 404].includes(result.status), true, `${label}: HTTP ${result.status}`);
+      const entries = await downloadLogLinesSince(mark, "toolkit-download");
+      assertOneDownloadLog(entries, { event: "toolkit-download", ...expected }, label, [token(), EDITOR_EMAIL, "http", "X-Amz", "supabase.co", "toolkits/", PREFIX, '"id"', '"en"']);
+    }
   });
 
   test("TK6 REST: anonymous list, by id and /file/<name> are refused, GraphQL too; the Editor gets a signed 302 under toolkits/ on /file/<name>", async () => {

@@ -56,15 +56,15 @@ function ports(
   return { ports: value, calls };
 }
 
-const LOGIN_ID = { kind: "login", location: "/id/login?next=%2Fid%2Fpublications%2Flaporan" };
+const LOGIN_ID = { kind: "login", location: "/id/login?next=%2Fid%2Fpublications%2Flaporan", level: "registered" };
 
 describe("lib/access/file-download.ts decideFileDownload", () => {
   test("RDU1 public file: 307 for everyone, the session is never read", async () => {
     const run = ports();
-    assert.deepEqual(await decideFileDownload(4, run.ports), { kind: "redirect", url: SIGNED });
+    assert.deepEqual(await decideFileDownload(4, run.ports), { kind: "redirect", url: SIGNED, level: "public" });
     assert.deepEqual(run.calls, ["findFile", "findPublication", "sign"], "no principal call for a public file");
     const off = ports({ accountsEnabled: false });
-    assert.deepEqual(await decideFileDownload(4, off.ports), { kind: "redirect", url: SIGNED }, "accounts off: public unchanged");
+    assert.deepEqual(await decideFileDownload(4, off.ports), { kind: "redirect", url: SIGNED, level: "public" }, "accounts off: public unchanged");
   });
 
   test("RDU2 registered file: verified → 307; anonymous (also a staff-only request) → 303 login with the detail path; unverified → 404; sign only after the allow", async () => {
@@ -73,7 +73,7 @@ describe("lib/access/file-download.ts decideFileDownload", () => {
       ["public file on a registered publication", { publication: { accessLevel: "registered" } }],
     ] as const) {
       const verified = ports({ ...options, principal: VERIFIED });
-      assert.deepEqual(await decideFileDownload(4, verified.ports), { kind: "redirect", url: SIGNED }, `${label}: verified`);
+      assert.deepEqual(await decideFileDownload(4, verified.ports), { kind: "redirect", url: SIGNED, level: "registered" }, `${label}: verified`);
       assert.deepEqual(verified.calls, ["findFile", "findPublication", "principal", "sign"], `${label}: principal before sign`);
 
       const anonymous = ports({ ...options, principal: ANONYMOUS });
@@ -81,7 +81,7 @@ describe("lib/access/file-download.ts decideFileDownload", () => {
       assert.equal(anonymous.calls.includes("sign"), false, `${label}: anonymous never signs`);
 
       const unverified = ports({ ...options, principal: UNVERIFIED });
-      assert.deepEqual(await decideFileDownload(4, unverified.ports), { kind: "not-found" }, `${label}: unverified`);
+      assert.deepEqual(await decideFileDownload(4, unverified.ports), { kind: "not-found", level: "registered" }, `${label}: unverified (a denial with a known level)`);
       assert.equal(unverified.calls.includes("sign"), false, `${label}: unverified never signs`);
 
       const throwing = ports({ ...options, principal: async () => Promise.reject(new Error("network")) });
@@ -89,11 +89,15 @@ describe("lib/access/file-download.ts decideFileDownload", () => {
       assert.equal(throwing.calls.includes("sign"), false);
 
       const off = ports({ ...options, principal: VERIFIED, accountsEnabled: false });
-      assert.deepEqual(await decideFileDownload(4, off.ports), { kind: "not-found" }, `${label}: accounts off`);
+      assert.deepEqual(await decideFileDownload(4, off.ports), { kind: "not-found", level: null }, `${label}: accounts off`);
       assert.deepEqual(off.calls, ["findFile", "findPublication"], `${label}: accounts off reads no session`);
     }
     const en = ports({ file: { accessLevel: "registered" }, publication: { locale: "en", slug: "energy-report" } });
-    assert.deepEqual(await decideFileDownload(4, en.ports), { kind: "login", location: "/en/login?next=%2Fen%2Fpublications%2Fenergy-report" }, "the publication's locale");
+    assert.deepEqual(
+      await decideFileDownload(4, en.ports),
+      { kind: "login", location: "/en/login?next=%2Fen%2Fpublications%2Fenergy-report", level: "registered" },
+      "the publication's locale",
+    );
   });
 
   test("RDU3 subscriber, unknown, not ready, missing file or publication: the same 404, no session read, no signing", async () => {
@@ -109,7 +113,7 @@ describe("lib/access/file-download.ts decideFileDownload", () => {
     ];
     for (const [label, options] of cases) {
       const run = ports({ ...options, principal: VERIFIED });
-      assert.deepEqual(await decideFileDownload(4, run.ports), { kind: "not-found" }, label);
+      assert.deepEqual(await decideFileDownload(4, run.ports), { kind: "not-found", level: null }, label);
       assert.equal(run.calls.includes("principal"), false, `${label}: no session read`);
       assert.equal(run.calls.includes("sign"), false, `${label}: no signing`);
     }

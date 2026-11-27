@@ -19,7 +19,15 @@ import { FileStorageError, signedFileUrl } from "../../lib/cms/publication-file-
 import { requiredLevel } from "../../lib/access/evaluator";
 import { publicFiles, toPublicationDetail, type PublicationDetailDoc } from "../../lib/publications/detail-view";
 import { stricterAccess, type AccessLevel } from "../../lib/publications/file-access";
-import { attachmentDisposition, DOWNLOAD_HEADERS, downloadPath, downloadResponse, parseFileId } from "../../lib/publications/file-download";
+import {
+  attachmentDisposition,
+  DOWNLOAD_HEADERS,
+  downloadLogLine,
+  downloadLogResult,
+  downloadPath,
+  downloadResponse,
+  parseFileId,
+} from "../../lib/publications/file-download";
 import { publicAccessLevels, publicFileRead, publicPublicationRead } from "../../payload/access/public-read";
 import { PublicationFiles } from "../../payload/collections/PublicationFiles";
 import { Publications } from "../../payload/collections/Publications";
@@ -281,6 +289,37 @@ describe("lib/publications/file-download.ts", () => {
     assert.equal(error.name, "FileStorageError");
     assert.equal(error.message, "File URL could not be signed");
     assert.equal(error.cause, undefined);
+  });
+
+  // M4-02 (FR-026 as narrowed by DECISIONS §2.22 decision 10; toolkit route
+  // by the Owner's answer 5): the routes' one log line. The lines the server
+  // writes are checked in the integration areas downloads (DL14), registered
+  // (RF10) and toolkits (TK12).
+  test("FU12 downloadLogLine and downloadLogResult: JSON with exactly event, fileId, level, result; 404 is denied only with a known level; nothing else", () => {
+    const line = downloadLogLine("file-download", 4, "public", "allowed");
+    assert.equal(line, '{"event":"file-download","fileId":4,"level":"public","result":"allowed"}');
+    assert.deepEqual(Object.keys(JSON.parse(line) as object), ["event", "fileId", "level", "result"]);
+    assert.equal(
+      downloadLogLine("toolkit-download", null, null, "not-found"),
+      '{"event":"toolkit-download","fileId":null,"level":null,"result":"not-found"}',
+      "an invalid id is logged as null",
+    );
+    const cases: Array<[Parameters<typeof downloadLogResult>[0], "public" | "registered" | null, string]> = [
+      [{ kind: "redirect", url: "https://ref.storage.supabase.co/x?X-Amz-Signature=s" }, "public", "allowed"],
+      [{ kind: "redirect", url: "https://ref.storage.supabase.co/x?X-Amz-Signature=s" }, "registered", "allowed"],
+      [{ kind: "login", location: "/id/login?next=%2Fid%2Fpublications%2Fa" }, "registered", "login"],
+      [{ kind: "not-found" }, "registered", "denied"],
+      [{ kind: "not-found" }, null, "not-found"],
+      [{ kind: "unavailable" }, null, "unavailable"],
+    ];
+    for (const [outcome, level, expected] of cases) {
+      const result = downloadLogResult(outcome, level);
+      assert.equal(result, expected, `${outcome.kind} with level ${String(level)}`);
+      const text = downloadLogLine("file-download", 7, level, result);
+      for (const forbidden of ["http", "X-Amz", "supabase", "login?next", "@", "url", "location", "user", "ip"]) {
+        assert.equal(text.includes(forbidden), false, `${outcome.kind}: "${forbidden}" in the log line`);
+      }
+    }
   });
 });
 

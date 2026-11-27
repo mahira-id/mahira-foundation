@@ -2,7 +2,14 @@ import type { NextRequest } from "next/server";
 
 import { readDownloadPrincipal, withSessionWrites, type DownloadSession } from "@/lib/auth/download-session";
 import { getFileDownload } from "@/lib/cms/public-content";
-import { downloadResponse, parseFileId, type DownloadOutcome } from "@/lib/publications/file-download";
+import {
+  downloadLogLine,
+  downloadLogResult,
+  downloadResponse,
+  parseFileId,
+  type DownloadLogLevel,
+  type DownloadOutcome,
+} from "@/lib/publications/file-download";
 import { isCmsEnabled } from "@/payload/env";
 
 /**
@@ -28,25 +35,39 @@ import { isCmsEnabled } from "@/payload/env";
  * `X-Robots-Tag: noindex` and `no-store` on every answer
  * (lib/publications/file-download.ts). The Payload cookie is never read: a
  * staff login gives no bypass here and counts as anonymous (DEC-009); staff
- * open files in /admin. No audit, download count or rate limit in M5
- * (§2.18 decision 10; FR-026 and rate limits are M4 items).
+ * open files in /admin. No audit table, download count or rate limit
+ * (§2.18 decision 10, §2.22 decisions 10 and 11: the rate limit is a
+ * Vercel WAF rule).
+ *
+ * FR-026 (M4-02, DECISIONS §2.22 decision 10): with the CMS on, every
+ * request writes exactly one line to the log (`console.info`,
+ * downloadLogLine): event, file id (null for an invalid segment), level and
+ * result; no user id, email, IP address, URL or signed URL.
  *
  * proxy.ts answers 404 while the CMS is off (`/api/:path*`); the check here
  * repeats it. This static route wins over Payload's `/api/[...slug]`.
  */
 export async function GET(request: NextRequest, { params }: { params: Promise<{ fileId: string }> }) {
+  if (!isCmsEnabled()) return downloadResponse({ kind: "not-found" });
   const id = parseFileId((await params).fileId);
-  if (!isCmsEnabled() || id === null) return downloadResponse({ kind: "not-found" });
+  if (id === null) {
+    console.info(downloadLogLine("file-download", null, null, "not-found"));
+    return downloadResponse({ kind: "not-found" });
+  }
   // Read at most once, and only when getFileDownload asks (a `registered` file).
   const read: { session?: Promise<DownloadSession> } = {};
   const principal = async () => (await (read.session ??= readDownloadPrincipal(request))).principal;
   let outcome: DownloadOutcome;
+  let level: DownloadLogLevel = null;
   try {
-    outcome = await getFileDownload(id, principal);
+    const decision = await getFileDownload(id, principal);
+    level = decision.level;
+    outcome = decision;
   } catch {
     // Logged by getFileDownload (error name only).
     outcome = { kind: "unavailable" };
   }
+  console.info(downloadLogLine("file-download", id, level, downloadLogResult(outcome, level)));
   const response = downloadResponse(outcome, request.url);
   return read.session ? withSessionWrites(response, await read.session) : response;
 }

@@ -29,7 +29,17 @@ import {
   randomPassword,
   totalOf,
 } from "../helpers/fixtures";
-import { BASE_URL, assertServerUp, getPage, login, pageFact, rest } from "../helpers/http";
+import {
+  BASE_URL,
+  assertOneDownloadLog,
+  assertServerUp,
+  downloadLogLinesSince,
+  getPage,
+  login,
+  pageFact,
+  rest,
+  serverLogMark,
+} from "../helpers/http";
 import { closeTestPayload, getTestPayload } from "../helpers/payload";
 import { fixturePdf } from "../helpers/pdf";
 import { fetchAllIndexPages, inlineSegments, robotsContent } from "../helpers/publication-pages";
@@ -53,6 +63,7 @@ import { assertSafeAuthTarget, countAuthUsers, createAuthUser, sweepAuthUsers, t
  *   RF8 registered on detail, index, search, sitemap and `/`; subscriber nowhere;
  *       anonymous REST and GraphQL closed for both
  *   RF9 headers: no-store and noindex on 303, 307 and 404; private once the session was read
+ *   RF10 FR-026 log line (M4-02): one per download, no user data (server log via TEST_SERVER_LOG)
  *
  * Fixtures (slugs and file names `fixture-test-registered-*`, cleaned with the
  * Owner guard before and after): Payload Editor and Admin
@@ -498,5 +509,24 @@ describe("registered files and visibility (M5-03 + M5-04: SRS §12.1 Visitor/Reg
     assertSigned(await download(file("pubfile").id, { Cookie: verified() }), "307 public", "no-store");
     assertNotFound(await download(file("subfile").id, { Cookie: verified() }), "404 subscriber");
     assertNotFound(await download(2_147_483_647), "404 unknown id");
+  });
+
+  test("RF10 FR-026 (M4-02, DECISIONS §2.22 decision 10): one log line per download with file id, level and result; never the public user's id or email, a cookie, a token or the signed URL", async () => {
+    const reader = user("verified");
+    const cases: Array<[string, number, Record<string, string>, { level: string | null; result: string }]> = [
+      ["registered file, verified public session", file("regfile").id, { Cookie: verified() }, { level: "registered", result: "allowed" }],
+      ["registered file, visitor", file("regfile").id, {}, { level: "registered", result: "login" }],
+      ["registered file, Admin session only (DEC-009)", file("regfile").id, { Cookie: staffCookie("admin") }, { level: "registered", result: "login" }],
+      ["public file, verified public session", file("pubfile").id, { Cookie: verified() }, { level: "public", result: "allowed" }],
+      ["subscriber file, verified public session", file("subfile").id, { Cookie: verified() }, { level: null, result: "not-found" }],
+    ];
+    const absent = [reader.id, reader.email, verified(), staffCookie("admin"), "@", "http", "X-Amz", "supabase.co", "sb-"];
+    for (const [label, id, headers, expected] of cases) {
+      const mark = serverLogMark();
+      const result = await download(id, headers);
+      assert.equal([303, 307, 404].includes(result.status), true, `${label}: HTTP ${result.status}`);
+      const entries = await downloadLogLinesSince(mark, "file-download");
+      assertOneDownloadLog(entries, { event: "file-download", fileId: id, ...expected }, label, absent);
+    }
   });
 });
