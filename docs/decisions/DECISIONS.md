@@ -808,7 +808,7 @@ Dicatat dari jawaban Haidar (Product Owner) 2026-11-27 (UTC) atas 16 pertanyaan 
 4. **Lockout staf — dijawab.** 5 percobaan / 10 menit (default Payload 3.93.0, kini eksplisit dan diuji; tanpa migrasi).
 5. **Baris log FR-026 di route toolkit — dijawab: ya.** Event `toolkit-download`.
 6. **Robots — dijawab.** Production juga `Disallow: /api/learning-hub/files/`.
-7. **Perbaikan a11y/performa — dijawab.** Perbaikan berbasis token masuk; tata letak/teks/warna baru ditanyakan dulu. Hasilnya satu perbaikan tata letak kecil (header locale membungkus pada 320 px, `3fa88e5`, commit sendiri; Owner boleh menolaknya) dan tidak ada perubahan teks atau warna.
+7. **Perbaikan a11y/performa — dijawab.** Perbaikan berbasis token masuk; tata letak/teks/warna baru ditanyakan dulu. Hasilnya satu perbaikan tata letak kecil (header locale membungkus pada 320 px, `3fa88e5`, commit sendiri; disetujui Owner 2026-11-27, verbatim "A, setuju", sesudah commit dibuat, temuan review U1; hanya terlihat pada 320 px berbahasa Indonesia, tanpa perubahan pada 360 dan 375 px) dan tidak ada perubahan teks atau warna.
 8. **Lighthouse — dijawab.** Dijalankan lokal lewat `bunx lighthouse@13.6.0`, bukan dependency; INP dari Speed Insights sesudah launch.
 9. **Header — dijawab.** Tanpa CSP penuh; cookie `payload-token` `Secure` di Vercel; syarat iframe terpenuhi (tanpa iframe same-origin; `X-Frame-Options: DENY` dan `frame-ancestors 'none'`; dibuktikan AM1/AM3); cek ulang DEC-006 lulus.
 10. **Laporan — dijawab.** `docs/engineering/SECURITY-REVIEW-M4.md` di-commit; temuan yang dapat dieksploitasi dan belum diperbaiki hanya di berkas lokal git-ignored dan disampaikan langsung ke Owner.
