@@ -52,3 +52,7 @@ next-env.d.ts
 /blob-report/
 /playwright/.cache/
 *.storageState.json
+
+# Manual test logs written to docs/ by the Owner (docs/MANUAL-TEST-M4-PR1.md); may hold DB host/user, never commit
+/docs/*.log
+/docs/*.txt
