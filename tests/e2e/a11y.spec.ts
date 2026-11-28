@@ -90,6 +90,8 @@ test.describe("axe: public pages", () => {
 
   for (const locale of ["id", "en"] as const) {
     test(`A3 every other public page in ${locale.toUpperCase()}`, async ({ page }, info) => {
+      // One login, about 16 page visits and an axe run on each: more than the 90 s default on a loaded machine.
+      test.setTimeout(300_000);
       const failures: string[] = [];
       for (const item of cases()) {
         if (item.name === "privacy") continue;

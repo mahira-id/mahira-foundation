@@ -43,6 +43,8 @@ test.describe("admin", () => {
   test.skip(({ isMobile }) => isMobile, "flows run on the desktop project");
 
   test("AM1 /admin redirects to the login page, the Editor logs in, sees the dashboard, the edit page and its upload drawer without iframes, and logs out", async ({ page }) => {
+    // Cold admin routes compile slowly on a loaded machine: triple the 90 s default.
+    test.slow();
     await loginAsEditor(page);
     await expect(page.locator("iframe")).toHaveCount(0);
 
