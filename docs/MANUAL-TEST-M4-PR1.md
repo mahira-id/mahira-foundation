@@ -13,8 +13,8 @@
 
 ## P. Persiapan
 
-1. `git branch --show-current` menampilkan `feat/m4-01-02-hardening`, dan `git log --oneline -2` menampilkan commit dokumen ini (`docs(M4-01): manual test steps …`) di atas `e03c014`. Kodenya sama dengan `e03c014`; commit dokumen ini hanya menambah file ini dan aturan `.gitignore`.
-2. Tutup aplikasi berat (browser dengan banyak tab, Docker, dev server lain). A3 memakai sekitar 50 dari 90 detik batasnya. Dengan beban CPU 83–90%, A3 gagal karena timeout, bukan karena aksesibilitas.
+1. `git branch --show-current` menampilkan `feat/m4-01-02-hardening`, dan `git log --oneline -2` menampilkan commit dokumen M4 PR-1 (`docs(M4): …`) di atas `165b3bc`. Kode aplikasi dan tes sama dengan `165b3bc`; commit dokumen hanya mengubah berkas di `docs/`.
+2. Tutup aplikasi berat (browser dengan banyak tab, Docker, dev server lain). A3 memakai sekitar 50 detik sampai 1,4 menit dari batas 300 detik (sejak `165b3bc`; sebelumnya 90 detik gagal saat CPU 83–96%).
 3. `netstat -ano | findstr ":3200"` tidak menampilkan baris `LISTENING`. Port 3200 dipakai server tes E2E.
 4. Tidak ada akun staf lain selain akun Admin Anda. Guard tes menolak berjalan bila ada akun staf tambahan; hapus sendiri lewat `/admin` bila perlu.
 
@@ -55,7 +55,7 @@ bun run test:e2e --skip-build --grep "A3" > docs\m4-pr1-C-e2e-a3.log 2>&1
 echo exit=%ERRORLEVEL% >> docs\m4-pr1-C-e2e-a3.log
 ```
 
-✅ lulus bila log memuat `4 passed` (desktop ID dan EN, mobile ID dan EN), setiap baris A3 menunjukkan durasi di bawah 90 s (contoh `(51.3s)`), setiap baris `[a11y]` berisi `0 violations`, log berakhir dengan `0 fixtures left; Owner guard ok`, lalu `exit=0`. Bila gagal dengan `Test timeout of 90000ms exceeded`, catat beban CPU di Task Manager saat itu dan laporkan.
+✅ lulus bila log memuat `4 passed` (desktop ID dan EN, mobile ID dan EN), setiap baris A3 selesai di bawah 300 s (contoh `(51.3s)`; 1,4 menit di mesin yang sibuk tetap lulus), setiap baris `[a11y]` berisi `0 violations`, log berakhir dengan `0 fixtures left; Owner guard ok`, lalu `exit=0`. Bila gagal dengan `Test timeout of 300000ms exceeded`, catat beban CPU di Task Manager saat itu dan laporkan.
 
 ## D. Admin AM1–AM3 (desktop)
 
@@ -66,7 +66,7 @@ echo exit=%ERRORLEVEL% >> docs\m4-pr1-D-e2e-admin.log
 
 Runner membuat akun Editor fixture (`fixture-test-…`) dan menghapusnya di akhir; akun Admin Anda tidak dipakai. Baris `WARN: No email adapter provided` normal (DECISIONS §2.22 keputusan 12).
 
-✅ lulus bila log memuat `3 passed` (AM1 login → dashboard → halaman edit + drawer upload tanpa iframe → logout; AM2 password salah ditolak; AM3 tab Preview tanpa iframe), AM1 di bawah 90 s, log berakhir dengan `0 fixtures left; Owner guard ok`, lalu `exit=0`.
+✅ lulus bila log memuat `3 passed` (AM1 login → dashboard → halaman edit + drawer upload tanpa iframe → logout; AM2 password salah ditolak; AM3 tab Preview tanpa iframe), AM1 di bawah 270 s (`test.slow()`), log berakhir dengan `0 fixtures left; Owner guard ok`, lalu `exit=0`.
 
 ## E. Matriks build
 

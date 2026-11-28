@@ -801,6 +801,19 @@ Dicatat dari jawaban Haidar (Product Owner) 2026-11-27 (UTC) atas 16 pertanyaan 
 - (d) **Project APP tetap aktif** (pause Free sesudah 1 minggu tidak aktif) tanpa memakan kuota egress.
 - Run integrasi penuh M4 (PR-1, PR-2) tetap jalan ke `mahira-cms` sebelum go-live.
 
+**Pelaksanaan PR-1 (catatan 2026-11-28; branch `feat/m4-01-02-hardening`, commit `137e2b6`..`165b3bc`; bukan perubahan status).** Owner menjawab "Setuju semua" (2026-11-27) atas sepuluh rekomendasi rencana PR-1; hasilnya:
+1. **Tautan privasi — dijawab.** Footer homepage dan di bawah form registrasi; `noindex`, tidak di sitemap sampai legal menyetujui; footer `/id` dan `/en` tidak ditambah.
+2. **Kontak privasi dan reviewer hukum — OPEN.** Draf menulis "Alamat kontak privasi: belum ditetapkan (diisi sebelum rilis 1.0.0)" dan tidak menyebut reviewer; menjadi syarat RELEASE-CHECKLIST §3/§7.
+3. **Retensi — OPEN.** Hanya "akun disimpan sampai dihapus atas permintaan, paling lambat 14 hari" (keputusan 10); log dan statistik "belum ditetapkan".
+4. **Lockout staf — dijawab.** 5 percobaan / 10 menit (default Payload 3.93.0, kini eksplisit dan diuji; tanpa migrasi).
+5. **Baris log FR-026 di route toolkit — dijawab: ya.** Event `toolkit-download`.
+6. **Robots — dijawab.** Production juga `Disallow: /api/learning-hub/files/`.
+7. **Perbaikan a11y/performa — dijawab.** Perbaikan berbasis token masuk; tata letak/teks/warna baru ditanyakan dulu. Hasilnya satu perbaikan tata letak kecil (header locale membungkus pada 320 px, `3fa88e5`, commit sendiri; Owner boleh menolaknya) dan tidak ada perubahan teks atau warna.
+8. **Lighthouse — dijawab.** Dijalankan lokal lewat `bunx lighthouse@13.6.0`, bukan dependency; INP dari Speed Insights sesudah launch.
+9. **Header — dijawab.** Tanpa CSP penuh; cookie `payload-token` `Secure` di Vercel; syarat iframe terpenuhi (tanpa iframe same-origin; `X-Frame-Options: DENY` dan `frame-ancestors 'none'`; dibuktikan AM1/AM3); cek ulang DEC-006 lulus.
+10. **Laporan — dijawab.** `docs/engineering/SECURITY-REVIEW-M4.md` di-commit; temuan yang dapat dieksploitasi dan belum diperbaiki hanya di berkas lokal git-ignored dan disampaikan langsung ke Owner.
+Butir Owner dari laporan (O1–O10) dan Jalur I (ENVIRONMENTS §3.1) tetap menunggu. Konsekuensi OPEN (a)–(d) di atas dan PR-2 tidak tersentuh.
+
 **Status:** DEC-017 (Vercel Hobby + Supabase Free, region EU, function `dub1`), DEC-022 (keputusan 8), dan DEC-023 (keputusan 7 dan 19) diajukan Accepted sesudah buktinya ada di PR-2. DEC-020 tetap Open sampai reviewer hukum menyetujui. B-05 diputuskan oleh keputusan 4.
 
 ## 3. Legacy ID mapping
@@ -889,3 +902,4 @@ A decision is only `Accepted` after the approver is known and the decision has a
 | 2026-11-24 | Pelaksanaan M5-03 + M5-04 dicatat di §2.20: §2.11 P7 A dan §2.14 3b(ii) dicabut untuk level `registered` (`subscriber` tetap tersembunyi); empat keputusan teknis (filter baca Local API, tujuan login = detail, akun mati = `registered` tersembunyi, `proxy.ts` tidak diubah); **DEC-010 dan DEC-012 (bagian `registered`) diajukan Accepted, menunggu persetujuan Owner**; status di §2 tidak berubah. |
 | 2026-11-25 | Jawaban Owner 2026-11-25 dicatat di §2.21: cek Preview M5-03/M5-04 A–J dan M3-06b A–E lulus; **DEC-010 → Accepted** untuk level `registered` dan **DEC-012 → Accepted** untuk file `public` dan `registered` (record di §2.1; bagian subscriber tetap Proposed sampai M7); M5 DONE. |
 | 2026-11-27 | Jawaban Owner untuk M4 dicatat di §2.22 (21 jawaban): Supabase Free dan Vercel Hobby tanpa upgrade; produksi memakai project yang ada (EU; function Vercel `dub1`), tanpa staging Supabase terpisah (⚠️ ENVIRONMENTS §1); RPO 7 hari; `@vercel/analytics` dan `@vercel/speed-insights` exact; konsekuensi Preview/tes sesudah go-live OPEN. Tanpa perubahan status DEC; DEC-017, DEC-022, DEC-023 diajukan Accepted sesudah PR-2. |
+| 2026-11-28 | Pelaksanaan M4 PR-1 (`feat/m4-01-02-hardening`) dicatat di §2.22: jawaban Owner 1–10 atas rencana PR-1 (tautan privasi, lockout, log FR-026 di route toolkit, robots, header); kontak privasi, reviewer hukum, dan retensi tetap OPEN. Tanpa perubahan status DEC. |
