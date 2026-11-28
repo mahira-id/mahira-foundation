@@ -11,7 +11,13 @@ import { TEXT, auditLine, facts, hasFocusIndicator, loginPublic, runAxe, type Lo
  * Then keyboard checks (skip link, focus indicators, search and filters, the
  * YouTube facade, the login form) and reflow at 320 px (WCAG 1.4.10).
  */
-type Case = { name: string; path: (locale: Locale) => string; before?: (page: Page, locale: Locale) => Promise<void> };
+type Case = {
+  name: string;
+  path: (locale: Locale) => string;
+  before?: (page: Page, locale: Locale) => Promise<void>;
+  /** Asserts the page is the real one (not a not-found page, which would also pass axe). */
+  shows?: (page: Page, locale: Locale) => Promise<void>;
+};
 
 function cases(): Case[] {
   const { pub, enPub, hub } = facts();
@@ -22,13 +28,26 @@ function cases(): Case[] {
     { name: "search no results", path: (l) => `/${l}/publications?q=zzqxnonexistentword` },
     { name: "publication detail with a locked file", path: (l) => `/${l}/publications/${record(l).slug}` },
     { name: "unknown publication (not-found page)", path: (l) => `/${l}/publications/fixture-test-e2e-no-such-slug` },
-    { name: "learning hub catalog", path: (l) => `/${l}/learning-hub` },
+    {
+      name: "learning hub catalog",
+      path: (l) => `/${l}/learning-hub`,
+      shows: async (page) => expect(page.locator("[data-lh-toolkits]"), "Toolkit section of the catalog").toHaveCount(1),
+    },
     { name: "learning hub guide", path: (l) => `/${l}/learning-hub/${hub.guide.slug[l]}` },
+    {
+      name: "learning hub toolkit (file panel)",
+      path: (l) => `/${l}/learning-hub/${hub.toolkit.slug[l]}`,
+      shows: async (page, l) => {
+        await expect(page.getByRole("heading", { level: 1 })).toHaveText(hub.toolkit.title[l]);
+        await expect(page.locator('a[href^="/api/learning-hub/files/"]').first(), "toolkit file link").toBeVisible();
+      },
+    },
     { name: "about", path: (l) => `/${l}/about` },
     { name: "privacy", path: (l) => `/${l}/privacy` },
     { name: "login", path: (l) => `/${l}/login` },
     { name: "register", path: (l) => `/${l}/register` },
     { name: "forgot password", path: (l) => `/${l}/forgot-password` },
+    { name: "reset password (no session)", path: (l) => `/${l}/reset-password` },
     { name: "login with a status message", path: (l) => `/${l}/login?status=invalid-input` },
     {
       name: "account (logged in)",
@@ -79,6 +98,7 @@ test.describe("axe: public pages", () => {
         // The account page after the login redirect is already loaded; other pages are visited.
         if (!item.before) await page.goto(path);
         else await page.goto(path);
+        await item.shows?.(page, locale);
         const summary = await runAxe(page);
         auditLine(info, `${path} (${item.name})`, summary);
         for (const line of summary.blocking) failures.push(`${path} (${item.name}): ${line}`);

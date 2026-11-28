@@ -60,6 +60,8 @@ export type E2eFacts = {
     topicName: Record<Locale, string>;
     video: { title: Record<Locale, string> };
     guide: { slug: Record<Locale, string>; title: Record<Locale, string>; heading: Record<Locale, string> };
+    /** A published toolkit with one ready PDF (page with the file panel, and the catalog's Toolkit section). */
+    toolkit: { slug: Record<Locale, string>; title: Record<Locale, string> };
   };
 };
 
@@ -206,13 +208,48 @@ export async function createE2eFixtures(payload: Payload): Promise<{ facts: E2eF
     sections: [{ label: `${LABEL}en Label`, heading: guideHeading.en, body: `${LABEL}en section one text` }],
   } as Partial<LearningResource>);
 
+  // Toolkit with one ready PDF (M4-01: its page and the catalog's Toolkit section are audited).
+  const toolkitSlug: Record<Locale, string> = { id: slug("perangkat"), en: slug("toolkit") };
+  const toolkitTitle: Record<Locale, string> = { id: `${LABEL}id Perangkat`, en: `${LABEL}en Toolkit` };
+  const toolkitPdf = fixturePdf("e2e toolkit");
+  const toolkitFile = await payload.create({
+    collection: "toolkit-files",
+    data: { label: `${LABEL}id Berkas perangkat`, language: "id", status: "ready" },
+    file: { data: toolkitPdf, mimetype: "application/pdf", name: `${PREFIX}toolkit.pdf`, size: toolkitPdf.length },
+    locale: "id",
+    depth: 0,
+    overrideAccess: true,
+  });
+  await payload.update({ collection: "toolkit-files", id: toolkitFile.id, locale: "en", data: { label: `${LABEL}en Toolkit file` }, depth: 0, overrideAccess: true });
+  const toolkit = await resource({
+    type: "toolkit",
+    materialLanguage: "id",
+    title: toolkitTitle.id,
+    summary: `${LABEL}id ringkasan perangkat`,
+    slug: toolkitSlug.id,
+    publishedAt: "2098-01-07T00:00:00.000Z",
+    files: [toolkitFile.id],
+    sections: [{ label: `${LABEL}id Label perangkat` }],
+  } as Base);
+  await english(toolkit, {
+    title: toolkitTitle.en,
+    summary: `${LABEL}en toolkit summary`,
+    slug: toolkitSlug.en,
+    sections: [{ label: `${LABEL}en Toolkit label` }],
+  } as Partial<LearningResource>);
+
   return {
     facts: {
       editorEmail,
       userEmail: user.email,
       pub,
       enPub,
-      hub: { topicName, video: { title: videoTitle }, guide: { slug: guideSlug, title: guideTitle, heading: guideHeading } },
+      hub: {
+        topicName,
+        video: { title: videoTitle },
+        guide: { slug: guideSlug, title: guideTitle, heading: guideHeading },
+        toolkit: { slug: toolkitSlug, title: toolkitTitle },
+      },
     },
     secrets,
   };
