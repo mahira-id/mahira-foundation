@@ -16,7 +16,7 @@ import { ToolkitFiles } from "./collections/ToolkitFiles";
 import { Topics } from "./collections/Topics";
 import { TranslationGroups } from "./collections/TranslationGroups";
 import { Users } from "./collections/Users";
-import { SUPABASE_ROOT_CA_2021 } from "./db/supabase-root-ca";
+import { databaseSsl } from "./db/ssl";
 import { About } from "./globals/About";
 import { LearningHub } from "./globals/LearningHub";
 import { readCmsEnv } from "./env";
@@ -168,9 +168,10 @@ export default buildConfig({
     postgresAdapter({
       pool: {
         connectionString: cms?.CMS_SUPABASE_DATABASE_URI,
-        // TLS verified against Supabase Root 2021 CA (M3-00 U1 S1). The URI must
+        // TLS verified against Supabase Root 2021 CA (M3-00 U1 S1); none only
+        // for the loopback test database (M4 PR-2, ./db/ssl.ts). The URI must
         // not contain `sslmode`; pg would replace this `ssl` object.
-        ssl: { ca: SUPABASE_ROOT_CA_2021 },
+        ssl: databaseSsl(cms?.CMS_SUPABASE_DATABASE_URI),
         // Pool limits per process (Owner 2026-11-12, item 1b answer 2 a). The
         // pg-pool defaults (10 clients, wait forever) filled the 15-client
         // Supabase session pooler from Vercel Preview. Payload keeps 1 client

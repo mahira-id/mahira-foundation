@@ -5,6 +5,9 @@ import { after, before, describe, test } from "node:test";
 import type { PostgresAdapter } from "@payloadcms/db-postgres";
 import type { Payload, SanitizedConfig } from "payload";
 
+import { databaseSsl } from "../../payload/db/ssl";
+import { SUPABASE_ROOT_CA_2021 } from "../../payload/db/supabase-root-ca";
+
 /**
  * Database pool limits and init failure in payload/payload.config.ts (item 1b,
  * Owner 2026-11-12, DECISIONS §2.9). No database: the CMS env is fake and the
@@ -56,6 +59,14 @@ describe("payload.config.ts — database pool and init failure (item 1b)", () =>
     assert.equal(adapter.poolOptions.max, 5);
     assert.equal(adapter.poolOptions.idleTimeoutMillis, 5_000);
     assert.equal(adapter.poolOptions.connectionTimeoutMillis, 10_000);
+  });
+
+  // M4 PR-2 (DECISIONS §2.23 decision 7): the local test database on loopback
+  // has no TLS; every other host keeps the Supabase CA (TGU1).
+  test("DB3 pool TLS: the loopback URI of this test gives ssl false, a Supabase URI the verified CA", () => {
+    const adapter = config.db.init({ payload: {} as Payload }) as unknown as PostgresAdapter;
+    assert.equal(adapter.poolOptions.ssl, false);
+    assert.deepEqual(databaseSsl("postgresql://postgres.ref:x@aws-0-eu-west-1.pooler.supabase.com:6543/postgres"), { ca: SUPABASE_ROOT_CA_2021 });
   });
 
   test("DB2 connect fails: getPayload throws a catchable init error, no unhandled rejection, next call retries", async () => {
