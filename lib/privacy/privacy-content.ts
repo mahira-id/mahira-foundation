@@ -6,15 +6,16 @@ import type { Locale } from "@/lib/i18n/locales";
  * English; no CMS read. Labelled as a draft that legal review has not
  * approved. Nothing here is invented:
  *
- * - The privacy contact address and the legal reviewer are not decided
- *   (OPEN, §2.22): the page says so and does not name either.
+ * - The privacy contact address is privacy@mahira.id (Owner, DECISIONS §2.23
+ *   item 4); it is the only address on the page. The legal reviewer is not
+ *   decided (OPEN, §2.22): the page says so and does not name one.
  * - Retention periods are not decided (OPEN): the only period stated is the
  *   one decided in decision 10 (account deleted on request within 14 days).
  *   Logs and analytics say "belum ditetapkan" / "not yet decided".
  * - Regions: `mahira-cms` eu-west-1, `mahira.id` eu-central-1 (Supabase),
  *   Resend ap-northeast-1; data is therefore stored outside Indonesia.
  *
- * Replace the draft label, the contact and the retention lines (and remove
+ * Replace the draft label and the retention lines (and remove
  * `noindex`, add the page to the sitemap) only after the Owner records the
  * legal approval.
  */
@@ -79,7 +80,7 @@ const ID: PrivacyContent = {
       id: "deletion",
       heading: "Penghapusan akun",
       paragraphs: [
-        "Akun dihapus secara manual atas permintaan Anda, paling lambat 14 hari setelah permintaan diterima. Alamat kontak untuk permintaan ini belum ditetapkan; alamat itu diisi sebelum rilis 1.0.0.",
+        "Akun dihapus secara manual atas permintaan Anda, paling lambat 14 hari setelah permintaan diterima. Kirim permintaan itu ke privacy@mahira.id.",
       ],
     },
     {
@@ -122,7 +123,7 @@ const ID: PrivacyContent = {
       id: "contact",
       heading: "Kontak dan peninjauan hukum",
       paragraphs: [
-        "Alamat kontak privasi: belum ditetapkan (diisi sebelum rilis 1.0.0). Reviewer hukum belum ditetapkan.",
+        "Alamat kontak privasi: privacy@mahira.id. Reviewer hukum belum ditetapkan.",
       ],
     },
   ],
@@ -166,7 +167,7 @@ const EN: PrivacyContent = {
       id: "deletion",
       heading: "Account deletion",
       paragraphs: [
-        "We delete an account manually on your request, within 14 days of receiving it. The contact address for this request is not yet decided; it will be filled in before release 1.0.0.",
+        "We delete an account manually on your request, within 14 days of receiving it. Send the request to privacy@mahira.id.",
       ],
     },
     {
@@ -209,7 +210,7 @@ const EN: PrivacyContent = {
       id: "contact",
       heading: "Contact and legal review",
       paragraphs: [
-        "Privacy contact address: not yet decided (to be filled in before release 1.0.0). The legal reviewer is not yet named.",
+        "Privacy contact address: privacy@mahira.id. The legal reviewer is not yet named.",
       ],
     },
   ],
