@@ -5,8 +5,9 @@ import { assertSafeTestTarget } from "../tests/helpers/target-guard";
 import { NEXT_BIN, isPortOpen, runCommand, startNextServer, type ChildEnv } from "./lib/processes";
 
 /**
- * DB integration tests against the shared `mahira-cms` (M3-10, Owner
- * 2026-11-11, P2 A): build with the full env, `next start` on TEST_PORT
+ * DB integration tests (M3-10, Owner 2026-11-11, P2 A; since M4 PR-2 against
+ * the LOCAL test database only, `bun run db:local`, DECISIONS §2.23 decision 7;
+ * the target guard refuses a Supabase URI): build with the full env, `next start` on TEST_PORT
  * (3100), the test files one at a time in a fixed order (one node:test
  * process each), stop the server. Exit 0 only when every file passed.
  *

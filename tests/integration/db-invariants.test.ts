@@ -8,7 +8,7 @@ import { countLeftovers, describeOwner, formatCounts, ownerIntact, ownerState, t
 import { closeTestPayload, getTestPayload } from "../helpers/payload";
 
 /**
- * Read-only invariants of the shared `mahira-cms` database (M3-10). Runs
+ * Read-only invariants of the test database (M3-10; local since M4 PR-2). Runs
  * last in `bun run test:integration`, so it also proves the state the other
  * files leave behind; run it alone as the preflight before any writing test.
  *
@@ -30,7 +30,7 @@ type Row = Record<string, unknown>;
 /** Start of every fixture label and title (tests/helpers/fixtures.ts LABEL_ROOT). */
 const FIXTURE_TEXT = "[FIXTURE]";
 
-describe("db-invariants (mahira-cms, read only)", () => {
+describe("db-invariants (test database, read only)", () => {
   let payload: Payload | undefined;
 
   async function rows(query: ReturnType<typeof sql>): Promise<Row[]> {

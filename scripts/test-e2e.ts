@@ -15,9 +15,10 @@ import { NEXT_BIN, isPortOpen, runCommand, startNextServer, type ChildEnv } from
  * only, run under Node (DEC-018), never in CI.
  *
  * Local mode (default): build with the full env (unless `--skip-build`),
- * create the `fixture-test-e2e-` data in the shared `mahira-cms` and the APP
- * project's Auth (the same guards as the integration tests; never the
- * Owner's account), `next start` on port 3200 (E2E_PORT), run the specs on
+ * create the `fixture-test-e2e-` data in the local test database (`bun run
+ * db:local`; the target guard refuses a Supabase URI, DECISIONS §2.23
+ * decision 7) and the APP project's Auth (the same guards as the
+ * integration tests; never the Owner's account), `next start` on port 3200 (E2E_PORT), run the specs on
  * the `desktop` and `mobile` projects, then clean up and stop the server.
  * The facts go to a JSON file in a temp folder, the two fixture passwords
  * only into the environment of the Playwright process. No `storageState`.
