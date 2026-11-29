@@ -21,22 +21,18 @@ import { databaseSsl } from "./db/ssl";
 import { About } from "./globals/About";
 import { LearningHub } from "./globals/LearningHub";
 import { readCmsEnv } from "./env";
-import { FILES_BUCKET, SIGNED_DOWNLOAD_TTL_SECONDS, TOOLKIT_FILES_PREFIX, storageClientConfig } from "./storage";
+import { FILES_BUCKET, MEDIA_BUCKET, SIGNED_DOWNLOAD_TTL_SECONDS, TOOLKIT_FILES_PREFIX, mediaFileUrl, storageClientConfig } from "./storage";
 
 const dirname = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(dirname, "..");
 
-// null = CMS off (no CMS env, or Vercel Production). See ./env.ts.
+// null = CMS off (no CMS env; Vercel Production follows the same rule since
+// M4 PR-2). See ./env.ts.
 const cms = readCmsEnv();
 
 // Supabase Storage of the APP project (mahira.id), S3-compatible endpoint.
 // The S3 access keys bypass Storage RLS: server-only, never NEXT_PUBLIC_*.
 const appSupabaseUrl = cms ? cms.APP_SUPABASE_URL.replace(/\/+$/, "") : "";
-// Public bucket and prefix of `media` (covers), kept until M4 (Owner
-// 2026-11-10, M3-00 U2; 2026-11-16, DECISIONS §2.14 item 5; DEC-017/020).
-const PUBLIC_BUCKET = "spike-m2-public";
-const MEDIA_PREFIX = "spike-m2";
-
 // One S3 client config for both buckets, shared with the public download
 // signer (./storage.ts). Empty while the CMS is off.
 const storageConfig = cms ? storageClientConfig(cms) : {};
@@ -103,14 +99,15 @@ export default buildConfig({
       // Keeps the url, prefix and _objectKey fields when the plugin is off, so
       // the schema is the same with the CMS on or off.
       alwaysInsertFields: true,
-      bucket: PUBLIC_BUCKET,
+      // M4 PR-2 (DECISIONS §2.23 decision 12): the public cover bucket
+      // `media`, without a prefix (./storage.ts MEDIA_BUCKET; migration
+      // 20261129_120000_m4_media_prefix).
+      bucket: MEDIA_BUCKET,
       collections: {
         media: {
-          prefix: MEDIA_PREFIX,
           // Public bucket: serve files directly from Supabase, not via /api/media/file.
           disablePayloadAccessControl: true,
-          generateFileURL: ({ filename, prefix }) =>
-            `${appSupabaseUrl}/storage/v1/object/public/${PUBLIC_BUCKET}/${prefix ? `${prefix}/` : ""}${encodeURIComponent(filename)}`,
+          generateFileURL: ({ filename, prefix }) => mediaFileUrl(appSupabaseUrl, filename, prefix),
         },
       },
       config: storageConfig,

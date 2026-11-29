@@ -14,9 +14,30 @@ import type { CmsEnv } from "./env";
 /**
  * Private bucket of `publication-files` (M3-08, DECISIONS §2.14 items 2, 5),
  * created by the Owner: not public, 50 MB limit, application/pdf only.
- * Shared by Preview, local runs and tests (test objects `fixture-test-*`).
+ * Since M4 the APP project is production (DECISIONS §2.22 decision 3);
+ * local test runs still write `fixture-test-*` objects here with their own
+ * key pair (§2.23 decision 8).
  */
 export const FILES_BUCKET = "publication-files";
+
+/**
+ * Public bucket of the `media` collection (covers) since M4 PR-2 (DECISIONS
+ * §2.23 decision 12), created by the Owner: public, 5 MB limit (a cover
+ * upload through a Vercel function stops at 4.5 MB), image/png, image/jpeg
+ * and image/webp only, no prefix. It replaces the spike bucket
+ * `spike-m2-public` with prefix `spike-m2` (§2.14 decision 5).
+ */
+export const MEDIA_BUCKET = "media";
+
+/**
+ * Public URL of a cover in MEDIA_BUCKET (the adapter's generateFileURL).
+ * Rows written before M4 PR-2 keep their stored prefix (`spike-m2`); they
+ * are test data that the pre-go-live cleanup deletes.
+ */
+export function mediaFileUrl(appSupabaseUrl: string, filename: string, prefix?: string | null): string {
+  const base = appSupabaseUrl.replace(/\/+$/, "");
+  return `${base}/storage/v1/object/public/${MEDIA_BUCKET}/${prefix ? `${prefix}/` : ""}${encodeURIComponent(filename)}`;
+}
 
 /**
  * Folder of the `toolkit-files` objects in FILES_BUCKET (M3-13, DECISIONS
@@ -40,7 +61,8 @@ export function storageClientConfig(cms: CmsEnv): S3ClientConfig {
   const ref = new URL(cms.APP_SUPABASE_URL.replace(/\/+$/, "")).hostname.split(".")[0];
   return {
     endpoint: `https://${ref}.storage.supabase.co/storage/v1/s3`,
-    // DECISIONS §2.2 (mahira.id region); production region open (DEC-017/DEC-020).
+    // DECISIONS §2.2 (mahira.id region); this project is production since M4
+    // (DECISIONS §2.22 decisions 3 and 4).
     region: "eu-central-1",
     forcePathStyle: true,
     credentials: {
