@@ -27,6 +27,7 @@ export type Area =
   | "account-pages"
   | "admin"
   | "auth-boundary"
+  | "cleanup"
   | "detail"
   | "downloads"
   | "e2e"

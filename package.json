@@ -15,7 +15,10 @@
     "test": "node --import tsx --test --test-reporter=spec \"tests/unit/**/*.test.ts\"",
     "test:build-matrix": "node --import tsx scripts/test-build-matrix.ts",
     "test:integration": "node --import tsx scripts/test-integration.ts",
-    "test:e2e": "node --import tsx scripts/test-e2e.ts"
+    "test:e2e": "node --import tsx scripts/test-e2e.ts",
+    "ops:preflight": "node --import tsx scripts/ops/preflight.ts",
+    "ops:migrate": "node --import tsx scripts/ops/migrate.ts",
+    "ops:cleanup": "node --import tsx scripts/ops/cleanup.ts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "3.1164.0",

@@ -59,10 +59,13 @@ import { NEXT_BIN, isPortOpen, runCommand, startNextServer, type ChildEnv } from
  *   keepalive     GET /api/keepalive: 401 without the cron secret, 200 with it (SELECT 1 on the
  *                 test DB, ListObjectsV2 MaxKeys 1 on publication-files), one log line (M4-04);
  *                 the server and this file get a random CRON_SECRET for the run
+ *   cleanup       the pre-go-live cleanup script with --target local: dry run read-only with a
+ *                 hash, wrong hash refused, execute keeps the Admin and both globals (M4 PR-2);
+ *                 empties the local test DB, so run `bun run db:local prepare` before the next run
  *   db-invariants users = 1 + Owner Admin, RLS, migrations ran, 0 fixtures left, no fixture
  *                 text in the About and Learning Hub globals (always last)
  *
- * Usage: bun run test:integration [--skip-build] [--only access,guards,...,index,search,detail,preview,redirect,seo,downloads,about,learning-hub,toolkits,auth,auth-boundary,account-pages,registered,keepalive,db-invariants]
+ * Usage: bun run test:integration [--skip-build] [--only access,guards,...,index,search,detail,preview,redirect,seo,downloads,about,learning-hub,toolkits,auth,auth-boundary,account-pages,registered,keepalive,cleanup,db-invariants]
  * Never run two at once: the files share one database and one port.
  */
 const FILES = {
@@ -88,6 +91,7 @@ const FILES = {
   "account-pages": "tests/integration/account-pages.test.ts",
   registered: "tests/integration/registered-files.test.ts",
   keepalive: "tests/integration/keepalive.test.ts",
+  cleanup: "tests/integration/cleanup.test.ts",
   "db-invariants": "tests/integration/db-invariants.test.ts",
 } as const;
 type Name = keyof typeof FILES;
