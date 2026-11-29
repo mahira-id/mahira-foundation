@@ -13,7 +13,10 @@ import { globalNotFoundProblems, notFoundPageProblems } from "../helpers/publica
  *                                             /{id,en}/publications/{slug},
  *                                             /{id,en}/about (M3-09) and
  *                                             /{id,en}/learning-hub[/{slug}] (M3-12) 404
- *            prod = VERCEL_ENV=production  -> same as off
+ *            prod = VERCEL_ENV=production without CMS env -> same as off, Production robots
+ *            prodon = VERCEL_ENV=production + full .env.local (M4 PR-2, DECISIONS
+ *                     §2.22 decision 6) -> same as on, except Production robots
+ *                     (G9.4) and the first-user guard (G15)
  *            on   = full .env.local        -> /admin reachable, anonymous /api/* 403,
  *                                             anonymous /api/preview 404 without the
  *                                             Draft Mode cookie,
@@ -40,10 +43,20 @@ import { globalNotFoundProblems, notFoundPageProblems } from "../helpers/publica
  * Accounts (M5-02, DECISIONS §2.18), G11, by AUTH_GATE_MODE (off or on;
  * the build matrix sets it per mode): see the describe block below. G12
  * (account UI): the account pages and the header link, on and off.
+ * M4 PR-2: G15 first-user guard in prodon; G16 `X-Robots-Tag: noindex` on
+ * `/admin` answers with the CMS on (SECURITY-REVIEW-M4 §5 O2); G17
+ * `/api/keepalive` (M4-04) closed with the CMS off, 401 without the cron
+ * secret with it on.
  * TEST_BASE_URL defaults to http://localhost:3100.
  */
 const MODE = process.env.GATE_MODE ?? "";
 const AUTH_MODE = process.env.AUTH_GATE_MODE ?? "";
+/** CMS on: `on` and, since M4 PR-2, Production with the full env (`prodon`). */
+const CMS_ON = MODE === "on" || MODE === "prodon";
+/** CMS off: `off` and Production without CMS env (`prod`). */
+const CMS_OFF = MODE === "off" || MODE === "prod";
+/** VERCEL_ENV=production: robots allow crawling (M3-07). */
+const PRODUCTION = MODE === "prod" || MODE === "prodon";
 const BASE_URL = (process.env.TEST_BASE_URL ?? "http://localhost:3100").replace(/\/+$/, "");
 
 /** Texts of the removed sample homepage content (M3-04); none may appear on `/`. */
@@ -86,13 +99,13 @@ function assertClosed(result: Page, label: string): void {
   assert.equal(result.headers?.get("cache-control"), "no-store", `${label}: Cache-Control`);
 }
 
-test("GATE_MODE is off, on or prod; AUTH_GATE_MODE is off or on", () => {
-  assert.equal(["off", "on", "prod"].includes(MODE), true, "set GATE_MODE to off, on or prod");
+test("GATE_MODE is off, on, prod or prodon; AUTH_GATE_MODE is off or on", () => {
+  assert.equal(["off", "on", "prod", "prodon"].includes(MODE), true, "set GATE_MODE to off, on, prod or prodon");
   assert.equal(["off", "on"].includes(AUTH_MODE), true, "set AUTH_GATE_MODE to off or on");
 });
 
 // M5-02 (DECISIONS §2.18 decisions 4, 5, 13): the account env gate. Off
-// (no publishable key, or VERCEL_ENV=production): every account page and
+// (no publishable key; since M4 PR-2 in Production too): every account page and
 // handler answers the closed 404 of proxy.ts, also for POST. On: the
 // account page without a session goes to the login page (307, private
 // no-store), a handler POST without an Origin is 403, a bare email link
@@ -196,7 +209,7 @@ describe(`account pages over HTTP (AUTH_GATE_MODE=${AUTH_MODE || "unset"})`, () 
   }
 
   if (AUTH_MODE === "off") {
-    const paths = MODE === "on" ? ["/", "/id/publications", "/en/publications"] : ["/"];
+    const paths = CMS_ON ? ["/", "/id/publications", "/en/publications"] : ["/"];
     for (const [offset, path] of paths.entries()) {
       test(`G12.${offset + 1} GET ${path} with accounts off: no account link`, async () => {
         const result = await request("GET", path);
@@ -225,8 +238,8 @@ describe(`env gate over HTTP (GATE_MODE=${MODE || "unset"})`, () => {
     // CMS off (off, prod) they never appear; with it on and no visible
     // resource there is none either (the block and the menu items are absent
     // together, never one without the other).
-    const block = MODE === "on" && home.body.includes("data-home-learning-hub");
-    const menu = MODE === "on" && home.body.includes("data-home-nav-learning-hub");
+    const block = CMS_ON && home.body.includes("data-home-learning-hub");
+    const menu = CMS_ON && home.body.includes("data-home-nav-learning-hub");
     assert.equal(menu, block, "menu items and block of the Learning Hub appear together (decision 11A)");
     for (const sample of SAMPLE_TEXTS) {
       if (sample === "Learning Hub" && block) continue;
@@ -239,7 +252,7 @@ describe(`env gate over HTTP (GATE_MODE=${MODE || "unset"})`, () => {
     }
   });
 
-  if (MODE === "off" || MODE === "prod") {
+  if (CMS_OFF) {
     test("G7 GET / with the CMS off: empty notice, no CMS blocks, no /id/publications link", async () => {
       const home = await request("GET", "/");
       assert.equal(home.status, 200);
@@ -251,7 +264,7 @@ describe(`env gate over HTTP (GATE_MODE=${MODE || "unset"})`, () => {
     });
   }
 
-  if (MODE === "on") {
+  if (CMS_ON) {
     test("G8 GET / with the CMS on: the CMS block is rendered (lead or notice)", async () => {
       const home = await request("GET", "/");
       assert.equal(home.status, 200);
@@ -278,7 +291,7 @@ describe(`env gate over HTTP (GATE_MODE=${MODE || "unset"})`, () => {
     "content-security-policy": "frame-ancestors 'none'",
     "permissions-policy": "camera=(), microphone=(), geolocation=()",
   };
-  const headerPaths = MODE === "on" ? ["/", "/robots.txt", "/admin/login", "/id/publications", "/api/files/abc/download"] : ["/", "/robots.txt"];
+  const headerPaths = CMS_ON ? ["/", "/robots.txt", "/admin/login", "/id/publications", "/api/files/abc/download"] : ["/", "/robots.txt"];
   for (const [index, path] of headerPaths.entries()) {
     test(`G13.${index + 1} GET ${path}: security headers, no X-Powered-By`, async () => {
       const result = await request("GET", path);
@@ -289,7 +302,7 @@ describe(`env gate over HTTP (GATE_MODE=${MODE || "unset"})`, () => {
       assert.equal(result.headers?.get("x-powered-by"), null, `${path}: X-Powered-By`);
     });
   }
-  if (MODE === "off" || MODE === "prod") {
+  if (CMS_OFF) {
     test("G13.3 the proxy's closed 404 (GET /admin): which security headers it carries (OBSERVED), no X-Powered-By", async (t) => {
       const result = await request("GET", "/admin");
       assertClosed(result, "GET /admin");
@@ -299,7 +312,7 @@ describe(`env gate over HTTP (GATE_MODE=${MODE || "unset"})`, () => {
     });
   }
 
-  if (MODE === "off" || MODE === "prod") {
+  if (CMS_OFF) {
     const rows: Array<[string, string]> = [
       ["GET", "/admin"],
       ["GET", "/admin/login"],
@@ -361,11 +374,11 @@ describe(`env gate over HTTP (GATE_MODE=${MODE || "unset"})`, () => {
     assert.equal(image.headers?.get("content-type"), "image/png");
   });
 
-  test(`G9.3 GET /sitemap.xml: ${MODE === "on" ? "/, both indexes and more" : "only https://mahira.id/"}`, async () => {
+  test(`G9.3 GET /sitemap.xml: ${CMS_ON ? "/, both indexes and more" : "only https://mahira.id/"}`, async () => {
     const sitemap = await request("GET", "/sitemap.xml");
     assert.equal(sitemap.status, 200);
     const locs = [...sitemap.body.matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) => match[1]);
-    if (MODE === "on") {
+    if (CMS_ON) {
       for (const url of ["https://mahira.id/", "https://mahira.id/id/publications", "https://mahira.id/en/publications"]) {
         assert.equal(locs.includes(url), true, `sitemap lists ${url}`);
       }
@@ -374,10 +387,10 @@ describe(`env gate over HTTP (GATE_MODE=${MODE || "unset"})`, () => {
     }
   });
 
-  test(`G9.4 GET /robots.txt: ${MODE === "prod" ? "Allow: / + download Disallows + Sitemap" : "Disallow: /, no Sitemap"}`, async () => {
+  test(`G9.4 GET /robots.txt: ${PRODUCTION ? "Allow: / + download Disallows + Sitemap" : "Disallow: /, no Sitemap"}`, async () => {
     const robots = await request("GET", "/robots.txt");
     assert.equal(robots.status, 200);
-    if (MODE === "prod") {
+    if (PRODUCTION) {
       assert.match(robots.body, /User-Agent: \*\s+Allow: \/\s/, "Allow: / on Production");
       // M4-02 (DECISIONS §2.22 decision 16, Owner answer 6): exactly the two download routes.
       const disallows = [...robots.body.matchAll(/^Disallow: (.*)$/gm)].map((match) => match[1]);
@@ -417,7 +430,7 @@ describe(`env gate over HTTP (GATE_MODE=${MODE || "unset"})`, () => {
     assert.match(home.body, /<a[^>]*data-footer-privacy[^>]*href="\/id\/privacy"|<a[^>]*href="\/id\/privacy"[^>]*data-footer-privacy/, "footer link");
   });
 
-  if (MODE === "off" || MODE === "prod") {
+  if (CMS_OFF) {
     for (const [index, path] of ["/og/id/publications", "/og/en/publications/gate-check"].entries()) {
       test(`G9.${index + 5} GET ${path} with the CMS off: 404`, async () => {
         assert.equal((await request("GET", path)).status, 404);
@@ -429,15 +442,15 @@ describe(`env gate over HTTP (GATE_MODE=${MODE || "unset"})`, () => {
   // global 404 page; it links the publication indexes only while the CMS is
   // on, because proxy.ts answers 404 for them when it is off.
   for (const [index, path] of ["/foo", "/id"].entries()) {
-    test(`G10.${index + 1} GET ${path}: 404 + Mahira global 404 page ${MODE === "on" ? "with" : "without"} index links`, async () => {
+    test(`G10.${index + 1} GET ${path}: 404 + Mahira global 404 page ${CMS_ON ? "with" : "without"} index links`, async () => {
       const result = await request("GET", path);
       assert.equal(result.status, 404, `GET ${path}`);
       assert.equal(/<meta name="robots" content="noindex[^"]*"/.test(result.body), true, `robots noindex on ${path}`);
-      assert.deepEqual(globalNotFoundProblems(result.body, MODE === "on"), [], `global 404 page on ${path}`);
+      assert.deepEqual(globalNotFoundProblems(result.body, CMS_ON), [], `global 404 page on ${path}`);
     });
   }
 
-  if (MODE === "on") {
+  if (CMS_ON) {
     for (const [index, locale] of ["id", "en"].entries()) {
       test(`G6.${index + 1} GET /${locale}/publications: 200 with <html lang="${locale}">`, async () => {
         const result = await request("GET", `/${locale}/publications`);
@@ -520,5 +533,33 @@ describe(`env gate over HTTP (GATE_MODE=${MODE || "unset"})`, () => {
         assert.equal(result.location, "", `${path}: Location`);
       });
     }
+  }
+
+  // M4 PR-2 (DECISIONS §2.22 decision 6): Production with the CMS on. The
+  // first-user page and its endpoint stay closed by the proxy's guard.
+  if (MODE === "prodon") {
+    for (const [index, [method, path]] of [
+      ["GET", "/admin/create-first-user"],
+      ["POST", "/api/users/first-register"],
+    ].entries()) {
+      test(`G15.${index + 1} ${method} ${path} in Production with the CMS on: closed 404`, async () => {
+        assertClosed(await request(method, path, method === "POST" ? { "Content-Type": "application/json" } : {}), `${method} ${path}`);
+      });
+    }
+  }
+
+  // M4 PR-2 (SECURITY-REVIEW-M4 §5 O2): /admin answers carry X-Robots-Tag noindex while the CMS is on.
+  if (CMS_ON) {
+    test("G16.1 GET /admin/login: 200 with X-Robots-Tag noindex", async () => {
+      const result = await request("GET", "/admin/login");
+      assert.equal(result.status, 200, "GET /admin/login");
+      assert.equal(result.headers?.get("x-robots-tag"), "noindex", "X-Robots-Tag");
+    });
+    test("G16.2 anonymous GET /admin: 307 to /admin/login with X-Robots-Tag noindex", async () => {
+      const result = await request("GET", "/admin");
+      assert.equal(result.status, 307, "GET /admin");
+      assert.equal(new URL(result.location, BASE_URL).pathname, "/admin/login", "Location");
+      assert.equal(result.headers?.get("x-robots-tag"), "noindex", "X-Robots-Tag");
+    });
   }
 });

@@ -4,7 +4,8 @@ import { afterEach, beforeEach, describe, test } from "node:test";
 import { CMS_ENV_NAMES, isCmsEnabled, readCmsEnv } from "../../payload/env";
 
 // The env gate (M3-00, ENVIRONMENTS §3.1): all five CMS variables or none;
-// VERCEL_ENV=production always turns the CMS off. Values here are dummies.
+// since M4 PR-2 VERCEL_ENV=production follows the same rules (DECISIONS
+// §2.22 decision 6). Values here are dummies.
 const GATE_NAMES = [...CMS_ENV_NAMES, "VERCEL_ENV"] as const;
 const DUMMY = "unit-test-dummy-value-1234";
 
@@ -83,15 +84,26 @@ describe("payload/env.ts — CMS env gate", () => {
     });
   }
 
-  test("VERCEL_ENV=production with all five set: CMS off", () => {
+  // M4 PR-2 (DECISIONS §2.22 decision 6): Production follows the same set rules.
+  test("VERCEL_ENV=production with all five set: CMS on (M4 PR-2)", () => {
     setAll();
     process.env.VERCEL_ENV = "production";
-    assert.equal(readCmsEnv(), null);
+    assert.notEqual(readCmsEnv(), null);
+    assert.equal(isCmsEnabled(), true);
+  });
+
+  test("VERCEL_ENV=production with a partial set: throws like everywhere else, names only", () => {
+    process.env.PAYLOAD_SECRET = DUMMY;
+    process.env.VERCEL_ENV = "production";
+    assert.throws(() => readCmsEnv(), (error: Error) => {
+      assert.equal(error.message.startsWith("Incomplete CMS environment; missing:"), true, error.message);
+      assert.equal(error.message.includes(DUMMY), false, "message must not contain any value");
+      return true;
+    });
     assert.equal(isCmsEnabled(), false);
   });
 
-  test("VERCEL_ENV=production with a partial set: CMS off, no throw", () => {
-    process.env.PAYLOAD_SECRET = DUMMY;
+  test("VERCEL_ENV=production with none set: CMS off", () => {
     process.env.VERCEL_ENV = "production";
     assert.equal(readCmsEnv(), null);
     assert.equal(isCmsEnabled(), false);

@@ -93,10 +93,15 @@ describe("proxy.ts — CMS gate", () => {
     assertGateClosed(await proxy(request("/admin")));
   });
 
-  test("VERCEL_ENV=production with full CMS env: 404 (Production stays off)", async () => {
-    setAll();
+  // M4 PR-2 (DECISIONS §2.22 decision 6): Production follows the same env set as Preview.
+  test("VERCEL_ENV=production: without CMS env 404; with the full CMS env the gate is open (307 to login, pages passed on)", async () => {
     process.env.VERCEL_ENV = "production";
-    assertGateClosed(await proxy(request("/admin")));
+    assertGateClosed(await proxy(request("/admin")), "production, no CMS env");
+    assertGateClosed(await proxy(request("/id/publications")), "production, no CMS env");
+    setAll();
+    assert.equal(loginRedirectTarget(await proxy(request("/admin")), "production, full CMS env"), null);
+    assertPassedOn(await proxy(request("/id/publications")), "production, full CMS env: /id/publications");
+    assertPassedOn(await proxy(request("/admin/login")), "production, full CMS env: /admin/login");
   });
 
   test("CMS off: 404 before the login check, with or without an auth cookie", async () => {
@@ -228,13 +233,12 @@ for (const auth of AUTH_STATES) {
 }
 
 describe("proxy.ts — account gate (M5-02)", () => {
-  test("PX8 accounts off (no key, key alone with VERCEL_ENV=production, or the full set in production): every account path 404 for GET and POST, also with the CMS on", async () => {
+  test("PX8 accounts off (no key, also with the CMS on and in production): every account path 404 for GET and POST", async () => {
     const setups: Array<[string, () => void]> = [
       ["no env", () => { }],
       ["CMS on, no key", () => setAll()],
-      ["CMS on, key, VERCEL_ENV=production", () => {
+      ["CMS on, no key, VERCEL_ENV=production", () => {
         setAll();
-        setAuth();
         process.env.VERCEL_ENV = "production";
       }],
     ];
@@ -252,7 +256,9 @@ describe("proxy.ts — account gate (M5-02)", () => {
   test("PX9 accounts on, GET /{locale}/account without a session cookie: 307 to that locale's login page, no query, private no-store, noindex", async () => {
     setAll();
     setAuth();
-    for (const locale of ["id", "en"]) {
+    // M4 PR-2: the same answer in Production.
+    for (const [locale, production] of [["id", false], ["en", false], ["id", true]] as const) {
+      if (production) process.env.VERCEL_ENV = "production";
       for (const cookie of [undefined, "payload-token=staff", "sb-dmtbieetvgkvncadbkmd-auth-token=", "sb-dmtbieetvgkvncadbkmd-auth-token-code-verifier=x"]) {
         const response = await proxy(request(`/${locale}/account?next=https://evil.example`, { cookie }));
         const label = `${locale} ${cookie ?? "no cookie"}`;
@@ -333,13 +339,46 @@ describe("proxy.ts — first-user guard (M4-02)", () => {
     process.env.VERCEL_ENV = "production";
     assertGateClosed(await proxy(request("/admin/create-first-user")), "GET /admin/create-first-user");
     assertGateClosed(await proxy(request("/api/users/first-register", { method: "POST" })), "POST /api/users/first-register");
-    // Until PR-2 the CMS gate closes these paths in Production as well; the
-    // order below keeps the guard first once that gate opens there.
+    // Since M4 PR-2 the CMS gate is open in Production, so the guard is what
+    // closes these paths there; the order below keeps it before both gates.
+    assertPassedOn(await proxy(request("/api/users/login", { method: "POST" })), "POST /api/users/login in production (gate open)");
     const source = readFileSync(path.resolve(import.meta.dirname, "..", "..", "proxy.ts"), "utf8");
     const body = source.slice(source.indexOf("export async function proxy("));
     const guard = body.indexOf("firstUserGuard(request.nextUrl.pathname, process.env.VERCEL_ENV === \"production\")");
     assert.ok(guard > 0, "proxy() calls firstUserGuard with VERCEL_ENV === production");
     assert.ok(guard < body.indexOf("parseAuthPath("), "before the account gate");
     assert.ok(guard < body.indexOf("isCmsEnabled()"), "before the CMS gate");
+  });
+});
+
+// M4 PR-2 (SECURITY-REVIEW-M4 §5 O2): with the CMS on, every /admin answer of
+// the proxy carries X-Robots-Tag: noindex (passed on and the 307); other
+// matched paths are left to the app.
+describe("proxy.ts — admin noindex (M4 PR-2, O2)", () => {
+  test("PX14 CMS on (outside and in production): /admin and /admin/* answers carry X-Robots-Tag noindex, the 307 too; /api and pages do not get it from the proxy", async () => {
+    for (const production of [false, true]) {
+      clearGateEnv();
+      setAll();
+      if (production) process.env.VERCEL_ENV = "production";
+      const label = production ? "production" : "outside production";
+      const redirect = await proxy(request("/admin/collections/topics"));
+      loginRedirectTarget(redirect, `${label}: GET /admin/collections/topics`);
+      assert.equal(redirect.headers.get("X-Robots-Tag"), "noindex", `${label}: the 307`);
+      for (const [path, options] of [
+        ["/admin/login", {}],
+        ["/admin/forgot", {}],
+        ["/admin", { cookie: `${PAYLOAD_TOKEN_COOKIE}=any.token.value` }],
+        ["/admin/collections/topics", { cookie: `${PAYLOAD_TOKEN_COOKIE}=any.token.value` }],
+        ["/admin", { method: "POST" }],
+      ] as Array<[string, { method?: string; cookie?: string }]>) {
+        const response = await proxy(request(path, options));
+        assertPassedOn(response, `${label}: ${options.method ?? "GET"} ${path}`);
+        assert.equal(response.headers.get("X-Robots-Tag"), "noindex", `${label}: ${options.method ?? "GET"} ${path}`);
+      }
+      for (const path of ["/api/users/me", "/id/publications", "/id/about", "/administrator"]) {
+        const response = await proxy(request(path));
+        assert.equal(response.headers.get("X-Robots-Tag"), null, `${label}: ${path}`);
+      }
+    }
   });
 });

@@ -79,14 +79,19 @@ describe("lib/auth/env.ts — account env gate", () => {
     }
   });
 
-  test("AEU4 VERCEL_ENV=production: accounts off with the full set and with the key alone (no throw)", () => {
+  // M4 PR-2 (DECISIONS §2.22 decision 6): Production follows the same rules as Preview.
+  test("AEU4 VERCEL_ENV=production: same rules as elsewhere (none → off, key alone → throws, full set → on)", () => {
     process.env.VERCEL_ENV = "production";
+    assert.equal(readAuthEnv(), null, "none set");
+    assert.equal(isAuthEnabled(), false, "none set");
     process.env[AUTH_KEY_NAME] = DUMMY_KEY;
-    assert.equal(readAuthEnv(), null, "key alone");
+    const message = thrown(() => readAuthEnv());
+    assert.equal(message.startsWith(`Incomplete auth environment; missing: ${AUTH_URL_NAME}.`), true, `key alone: ${message}`);
+    assert.equal(message.includes(DUMMY_KEY), false, "the message must not contain a value");
     assert.equal(isAuthEnabled(), false, "key alone");
     process.env[AUTH_URL_NAME] = DUMMY_URL;
-    assert.equal(readAuthEnv(), null, "full set");
-    assert.equal(isAuthEnabled(), false, "full set");
+    assert.deepEqual(readAuthEnv(), { url: DUMMY_URL, publishableKey: DUMMY_KEY }, "full set");
+    assert.equal(isAuthEnabled(), true, "full set");
     process.env.VERCEL_ENV = "preview";
     assert.equal(isAuthEnabled(), true, "VERCEL_ENV=preview with the full set");
   });
