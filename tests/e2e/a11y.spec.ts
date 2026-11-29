@@ -170,7 +170,8 @@ test.describe("keyboard and focus (desktop)", () => {
       order.push(name);
       expect(await hasFocusIndicator(page), `filter tab stop ${name}`).toBe(true);
     }
-    expect(order.slice(0, 3).join(" ")).toMatch(/^select:\w+ select:\w+ button:/);
+    // The year select only exists when a dated publication matches, so two or three selects come first.
+    expect(order.slice(0, 4).join(" ")).toMatch(/^select:\w+ select:\w+( select:\w+)? button:/);
   });
 
   test("K4 the YouTube play button opens the player with Enter and with Space, and focus moves to the player", async ({ page, context }) => {
