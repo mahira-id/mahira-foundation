@@ -1,3 +1,4 @@
+import { randomBytes } from "node:crypto";
 import { loadEnv } from "payload/node";
 
 import { assertSafeTestTarget } from "../tests/helpers/target-guard";
@@ -55,10 +56,13 @@ import { NEXT_BIN, isPortOpen, runCommand, startNextServer, type ChildEnv } from
  *                 session, staff = anonymous, subscriber 404), bad and refreshed cookies, the
  *                 login return path, same HTML for every visitor, registered listed and
  *                 subscriber hidden everywhere, closed REST/GraphQL (M5-03/M5-04)
+ *   keepalive     GET /api/keepalive: 401 without the cron secret, 200 with it (SELECT 1 on the
+ *                 test DB, ListObjectsV2 MaxKeys 1 on publication-files), one log line (M4-04);
+ *                 the server and this file get a random CRON_SECRET for the run
  *   db-invariants users = 1 + Owner Admin, RLS, migrations ran, 0 fixtures left, no fixture
  *                 text in the About and Learning Hub globals (always last)
  *
- * Usage: bun run test:integration [--skip-build] [--only access,guards,...,index,search,detail,preview,redirect,seo,downloads,about,learning-hub,toolkits,auth,auth-boundary,account-pages,registered,db-invariants]
+ * Usage: bun run test:integration [--skip-build] [--only access,guards,...,index,search,detail,preview,redirect,seo,downloads,about,learning-hub,toolkits,auth,auth-boundary,account-pages,registered,keepalive,db-invariants]
  * Never run two at once: the files share one database and one port.
  */
 const FILES = {
@@ -83,6 +87,7 @@ const FILES = {
   "auth-boundary": "tests/integration/auth-boundary.test.ts",
   "account-pages": "tests/integration/account-pages.test.ts",
   registered: "tests/integration/registered-files.test.ts",
+  keepalive: "tests/integration/keepalive.test.ts",
   "db-invariants": "tests/integration/db-invariants.test.ts",
 } as const;
 type Name = keyof typeof FILES;
@@ -119,7 +124,8 @@ async function main(): Promise<number> {
   if (Number.isNaN(PORT)) throw new Error("TEST_PORT is not a number.");
   if (await isPortOpen(PORT)) throw new Error(`Port ${PORT} is already in use; stop that server first.`);
 
-  const env: ChildEnv = { ...process.env };
+  // M4-04: a random cron secret for this run only (area keepalive); never printed.
+  const env: ChildEnv = { ...process.env, CRON_SECRET: randomBytes(32).toString("base64url") };
   if (!skipBuild) {
     console.log("[integration] next build (full CMS env)");
     const build = await runCommand(process.execPath, [NEXT_BIN, "build"], { env });

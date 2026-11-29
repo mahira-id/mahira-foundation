@@ -548,6 +548,26 @@ describe(`env gate over HTTP (GATE_MODE=${MODE || "unset"})`, () => {
     }
   }
 
+  // M4-04 (DECISIONS §2.23 decision 13): the keep-alive route is behind the
+  // CMS gate and, with the CMS on, answers 401 without the cron secret (the
+  // build matrix sets no CRON_SECRET, so every bearer is wrong).
+  if (CMS_OFF) {
+    test("G17.1 GET /api/keepalive with the CMS off: closed 404, also with a bearer", async () => {
+      assertClosed(await request("GET", "/api/keepalive"), "GET /api/keepalive");
+      assertClosed(await request("GET", "/api/keepalive", { Authorization: "Bearer gate-check" }), "GET /api/keepalive with a bearer");
+    });
+  }
+  if (CMS_ON) {
+    for (const [index, headers] of ([{}, { Authorization: "Bearer gate-check" }] as Array<Record<string, string>>).entries()) {
+      test(`G17.${index + 1} GET /api/keepalive ${index === 0 ? "without a header" : "with a wrong bearer"}: 401, no-store, noindex`, async () => {
+        const result = await request("GET", "/api/keepalive", headers);
+        assert.equal(result.status, 401, "GET /api/keepalive");
+        assert.equal(result.headers?.get("cache-control"), "no-store", "Cache-Control");
+        assert.equal(result.headers?.get("x-robots-tag"), "noindex", "X-Robots-Tag");
+      });
+    }
+  }
+
   // M4 PR-2 (SECURITY-REVIEW-M4 §5 O2): /admin answers carry X-Robots-Tag noindex while the CMS is on.
   if (CMS_ON) {
     test("G16.1 GET /admin/login: 200 with X-Robots-Tag noindex", async () => {
