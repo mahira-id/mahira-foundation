@@ -82,7 +82,7 @@ Huruf Jalur I mengikuti urutan di rencana PR-1: A region function `dub1`, B rule
 | O9 | Kontak dan proses respons insiden belum ditetapkan (RELEASE-CHECKLIST §3). | Owner menetapkan kontak dan langkah singkat (siapa dihubungi, rotasi kunci, pemberitahuan pengguna). | Sebelum rilis 1.0.0 |
 | O10 | Kontak privasi, reviewer hukum, retensi log/analytics (DECISIONS §2.22 keputusan 9; jawaban Owner 2, 3). | Tetap OPEN; ditampilkan sebagai "belum ditetapkan" di draf halaman privasi. | Sebelum rilis 1.0.0 |
 
-**Status PR-2 (2026-11-29/30; DECISIONS §2.23 dan §2.24; bukti TEST-PLAN §12.2 "Hasil M4 PR-2").**
+**Status PR-2 (2026-11-29; DECISIONS §2.23 dan §2.24; bukti TEST-PLAN §12.2 "Hasil M4 PR-2").**
 - **O1 (csrf) — dikerjakan, Owner setuju (jawaban A).** `payload/csrf.ts`: `https://mahira.id`, di Preview `https://${VERCEL_URL}` dan `https://${VERCEL_BRANCH_URL}`, lokal `localhost` 3000/3100/3200. Efek bagi Owner: `/admin` hanya lewat `https://mahira.id`; tautan `/admin` dari situs lain menampilkan login. Diuji AD9, AD10 dan uji rusak `csrf: []`; `/admin` di Preview dicek Owner di Cek Preview PR-2 B.
 - **O2 (`noindex` untuk `/admin`) — dikerjakan.** Header `X-Robots-Tag: noindex` pada semua jawaban `/admin` dan `/admin/*` saat CMS hidup (PX14, G16, smoke S4); Owner mengecek di Cek Preview PR-2 C.
 - **O4 (masa sesi) — terverifikasi, langkah Owner.** Docs Supabase "User sessions": plan Free hanya punya JWT expiry (bawaan 3600 detik) dan deteksi pemakaian ulang refresh token; time-box, timeout tidak aktif, dan satu sesi per pengguna khusus Pro. Dibiarkan bawaan; Owner mencatat nilai di dashboard (ENVIRONMENTS §3.1 go-live G).
