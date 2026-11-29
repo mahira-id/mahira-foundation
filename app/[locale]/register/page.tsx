@@ -10,6 +10,7 @@ import { isAuthEnabled } from "@/lib/auth/env";
 import { authHandlerPath, authPagePath } from "@/lib/auth/routes";
 import { getDictionary } from "@/lib/i18n/dictionaries";
 import { isLocale } from "@/lib/i18n/locales";
+import { privacyPath } from "@/lib/privacy/privacy-content";
 
 /**
  * `/{locale}/register` (M5-02): email + password, a native form posting to
@@ -47,6 +48,9 @@ export default async function RegisterPage({ params, searchParams }: Props) {
           </h2>
           <p className="mt-2 text-sm leading-relaxed text-ink-soft">{dictionary.privacy.body}</p>
           <p className="mt-1 text-sm font-semibold text-muted">{dictionary.privacy.draft}</p>
+          <p className="mt-2 text-sm">
+            <AccountLink href={privacyPath(locale)}>{dictionary.privacy.link}</AccountLink>
+          </p>
         </section>
         <SubmitButton>{dictionary.buttons.register}</SubmitButton>
       </form>

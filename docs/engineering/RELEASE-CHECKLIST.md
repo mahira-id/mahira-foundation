@@ -38,6 +38,8 @@ Gunakan checklist ini untuk setiap release candidate. Tandai N/A dengan alasan, 
 - [ ] Privacy notice, purpose, lawful basis/consent, retention, deletion, and contact process reviewed with qualified advisor.
 - [ ] Incident response contacts and reporting process known.
 
+Status M4 PR-1 (2026-11-28; bukti di `docs/engineering/SECURITY-REVIEW-M4.md`): baris secret, service-role, RLS/access control, otorisasi endpoint, bucket privat, dan URL privat sudah punya hasil OK per baris tetapi tetap dicentang saat rilis 1.0.0 (sesudah PR-2). Terbuka: staf MFA (keputusan Owner: tanpa MFA, kompensasi lockout + WAF), rate limiting (Jalur I-B, ENVIRONMENTS §3.1), privasi (draf ada; kontak, reviewer hukum, retensi OPEN), kontak respons insiden (OPEN, O9).
+
 ## 4. UX, accessibility, and content presentation
 
 - [ ] Mobile/tablet/desktop layouts reviewed in both ID and EN.
@@ -67,7 +69,12 @@ Gunakan checklist ini untuk setiap release candidate. Tandai N/A dengan alasan, 
 - [ ] Cache invalidation/revalidation verified on publish/unpublish.
 - [ ] Rollback procedure and previous known-good release identified.
 - [ ] Smoke tests pass after deployment.
-- [ ] Known issues and support contact documented.
+- [ ] Known issues and support contact documented. Known issues yang diterima Owner (DECISIONS §2.22 keputusan 16; tidak diperbaiki di M4; tulis ulang di catatan rilis 1.0.0):
+  - Redirect slug publikasi lama untuk pengunjung tanpa JavaScript (batas yang diketahui dari M3-07; DECISIONS §2.13 butir 8 dan §2.14 keputusan 16).
+  - `/xx/publications` (locale tidak dikenal) dijawab 404 bawaan Next tanpa atribut `lang` (axe `html-has-lang`; tes E2E A4 mengizinkan tepat temuan ini; M3-07, §2.14 keputusan 16).
+  - Batas pencarian ADR-0007 (Postgres full-text tanpa toleransi salah ketik atau pencarian isi PDF).
+  - Objek yatim di bucket upload bila unggahan dibatalkan sebelum disimpan (§2.14 L6).
+  - Kontak dukungan dan kontak privasi: belum ditetapkan (OPEN, lihat §3 dan §7).
 
 ## 7. Release approval
 
@@ -76,6 +83,6 @@ Gunakan checklist ini untuk setiap release candidate. Tandai N/A dengan alasan, 
 | Product owner | TBD | Pending | — | — |
 | Technical owner | TBD | Pending | — | — |
 | Editorial owner | TBD | Pending | — | — |
-| Privacy/legal reviewer | TBD | Pending / N/A with reason | — | — |
+| Privacy/legal reviewer | TBD | Pending / N/A with reason | — | OPEN (2026-11-28): reviewer hukum belum ditunjuk; draf `/{locale}/privacy` (M4 PR-1) berlabel draf sampai disetujui. Kontak privasi dan retensi log/statistik juga OPEN; ketiganya menahan rilis 1.0.0 (DECISIONS §2.22 keputusan 9) |
 
 A release is not approved while a critical security issue, private-file exposure, data corruption risk, or unreviewed destructive migration remains unresolved.

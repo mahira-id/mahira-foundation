@@ -3,6 +3,7 @@ import { Hanken_Grotesk } from "next/font/google";
 import { THEME_COLOR } from "@/lib/design/tokens";
 import { DEFAULT_LOCALE } from "@/lib/i18n/locales";
 import { HOME_DESCRIPTION, HOME_TITLE, SITE_URL } from "@/lib/seo/site";
+import { VercelObservability } from "@/components/site/vercel-observability";
 import "../globals.css";
 
 const hankenGrotesk = Hanken_Grotesk({
@@ -65,6 +66,7 @@ export default function RootLayout({
           Lewati ke konten
         </a>
         {children}
+        <VercelObservability />
       </body>
     </html>
   );

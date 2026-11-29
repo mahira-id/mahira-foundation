@@ -4,6 +4,7 @@ import type { Payload } from "payload";
 
 import type { About } from "../../payload/payload-types";
 import { diffAbout, restoreAbout, snapshotAbout, summarizeAbout, type AboutSnapshot } from "../helpers/about-state";
+import { assertCleanPublishedGlobal } from "../helpers/global-state";
 import { adminFormHasValue, adminFormLocale, adminLocaleLabel } from "../helpers/admin-form";
 import {
   areaEmail,
@@ -270,9 +271,13 @@ describe("About page (M3-09: about global, /{locale}/about, preview, SEO, sitema
 
   before(async (t) => {
     payload = await getTestPayload();
-    // Snapshot first: an error here aborts the file before any write.
-    snapshot = await snapshotAbout(payload);
-    hookNote(t, `About before: ${summarizeAbout(snapshot)}`);
+    // Snapshot first: an error here aborts the file before any write. A
+    // published About that already holds fixture text refuses the run
+    // (M4-02) before `snapshot` is kept, so `after` restores nothing.
+    const taken = await snapshotAbout(payload);
+    hookNote(t, `About before: ${summarizeAbout(taken)}`);
+    assertCleanPublishedGlobal(taken, "about");
+    snapshot = taken;
     hookNote(t, `cleanup at start removed ${formatCounts(await cleanupArea(payload, AREA))}`);
     await assertOwnerIntact(payload);
     await assertServerUp();

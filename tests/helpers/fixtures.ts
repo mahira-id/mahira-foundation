@@ -29,6 +29,7 @@ export type Area =
   | "auth-boundary"
   | "detail"
   | "downloads"
+  | "e2e"
   | "guard"
   | "home"
   | "index"

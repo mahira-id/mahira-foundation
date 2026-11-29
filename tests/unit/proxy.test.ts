@@ -1,10 +1,12 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import { afterEach, beforeEach, describe, test } from "node:test";
 import { NextRequest } from "next/server";
 
 import { AUTH_ENV_NAMES } from "../../lib/auth/env";
 import { CMS_ENV_NAMES } from "../../payload/env";
-import { PAYLOAD_TOKEN_COOKIE, config, isPublicAdminPath, proxy } from "../../proxy";
+import { PAYLOAD_TOKEN_COOKIE, config, firstUserGuard, isFirstUserPath, isPublicAdminPath, proxy } from "../../proxy";
 
 // proxy.ts is the CMS gate (M3-00/M3-01): when the CMS is off, the matched
 // paths answer 404 and are never indexed or cached. When the CMS is on, a GET
@@ -274,5 +276,70 @@ describe("proxy.ts — account gate (M5-02)", () => {
         assert.equal(response.headers.get("x-robots-tag"), "noindex", `${method} ${path}`);
       }
     }
+  });
+});
+
+// M4-02 (DECISIONS §2.22 decision 6): in Production the first-user page and
+// the first-register endpoint always answer the closed 404, before the
+// account and CMS gates, so the guard outlives PR-2's gate change.
+describe("proxy.ts — first-user guard (M4-02)", () => {
+  test("PX11 isFirstUserPath: the create-first-user page (prefix) and /api/users/first-register (exact or deeper), any case, trailing slash or escapes; nothing else", () => {
+    for (const path of [
+      "/admin/create-first-user",
+      "/admin/create-first-user/",
+      "/admin/Create-First-User",
+      "/admin/create-first-user/extra",
+      "/api/users/first-register",
+      "/api/users/first-register/",
+      "/api/users/First-Register",
+      "/api/users/first%2Dregister",
+      "/api/users/first-register/x",
+    ]) {
+      assert.equal(isFirstUserPath(path), true, path);
+    }
+    for (const path of [
+      "/admin",
+      "/admin/login",
+      "/admin/create",
+      "/admin/collections/users/create",
+      "/api/users/login",
+      "/api/users/init",
+      "/api/users",
+      "/api/users/first-registered",
+      "/api/users/first",
+      "/api/publications/first-register",
+      "/id/register",
+      "/id/auth/register",
+      "/api/users/first-register%",
+    ]) {
+      assert.equal(isFirstUserPath(path), false, path);
+    }
+  });
+
+  test("PX12 firstUserGuard: production → closed 404 (noindex, no-store); outside production or another path → null", () => {
+    for (const path of ["/admin/create-first-user", "/api/users/first-register"]) {
+      const response = firstUserGuard(path, true);
+      assert.ok(response, `${path}: a response in production`);
+      assertGateClosed(response, path);
+      assert.equal(firstUserGuard(path, false), null, `${path}: outside production`);
+    }
+    assert.equal(firstUserGuard("/admin/login", true), null, "/admin/login in production");
+    assert.equal(firstUserGuard("/api/users/login", true), null, "/api/users/login in production");
+  });
+
+  test("PX13 proxy() with the full CMS env and accounts: VERCEL_ENV=production → 404 for GET of the page and POST of the endpoint; the guard runs before both gates", async () => {
+    setAll();
+    setAuth();
+    process.env.VERCEL_ENV = "production";
+    assertGateClosed(await proxy(request("/admin/create-first-user")), "GET /admin/create-first-user");
+    assertGateClosed(await proxy(request("/api/users/first-register", { method: "POST" })), "POST /api/users/first-register");
+    // Until PR-2 the CMS gate closes these paths in Production as well; the
+    // order below keeps the guard first once that gate opens there.
+    const source = readFileSync(path.resolve(import.meta.dirname, "..", "..", "proxy.ts"), "utf8");
+    const body = source.slice(source.indexOf("export async function proxy("));
+    const guard = body.indexOf("firstUserGuard(request.nextUrl.pathname, process.env.VERCEL_ENV === \"production\")");
+    assert.ok(guard > 0, "proxy() calls firstUserGuard with VERCEL_ENV === production");
+    assert.ok(guard < body.indexOf("parseAuthPath("), "before the account gate");
+    assert.ok(guard < body.indexOf("isCmsEnabled()"), "before the CMS gate");
   });
 });

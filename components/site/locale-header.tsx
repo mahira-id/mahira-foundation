@@ -48,7 +48,8 @@ export function LocaleHeader({ locale, switcher, aboutLink, learningHubLink, acc
 
   return (
     <header className="on-dark sticky top-0 z-50 border-b border-white/15 bg-brand-500 text-white">
-      <div className="container-editorial flex h-20 items-center justify-between gap-6">
+      {/* M4-01 (WCAG 1.4.10): `flex-wrap` and `min-h-20` instead of `h-20`, so at 320 px the language switcher wraps to a second row instead of leaving the viewport. At widths where everything fits, the bar is the same 5rem high one row. */}
+      <div className="container-editorial flex min-h-20 flex-wrap items-center justify-between gap-x-6 gap-y-2 py-3">
         <Link
           aria-label={dictionary.homeLinkLabel}
           className="shrink-0"

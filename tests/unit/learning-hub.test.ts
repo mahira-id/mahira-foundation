@@ -30,7 +30,7 @@ import { normalizeYouTubeSource, requireReadyToolkitFile, setResourcePublishedAt
 import { refuseFileOfAnotherToolkit } from "../../payload/hooks/one-publication-per-file";
 import { adminFormActions, adminFormHasValue, adminFormLocale, adminLocaleLabel } from "../helpers/admin-form";
 import { fakeReq, fakeUser } from "../helpers/fake-req";
-import { diffGlobal, isGlobalTable, type GlobalSnapshot } from "../helpers/global-state";
+import { assertCleanPublishedGlobal, diffGlobal, FIXTURE_MARKER, isGlobalTable, type GlobalSnapshot } from "../helpers/global-state";
 
 /**
  * Learning Hub (M3-11/12, DECISIONS §2.16): the `learning-resources`
@@ -678,6 +678,24 @@ describe("tests/helpers/global-state.ts", () => {
     for (const name of ["learning_hub", "learning_hub_locales", "_learning_hub_v", "_learning_hub_v_locales"]) assert.equal(isGlobalTable("learning-hub", name), true, name);
     for (const name of ["lh_resources", "about", "learning_hubs", "_learning_hub"]) assert.equal(isGlobalTable("learning-hub", name), false, name);
     assert.equal(isGlobalTable("about", "about_sections"), true);
+  });
+
+  test("LHU10 assertCleanPublishedGlobal (M4-02): a clean or missing published view passes; [FIXTURE] text in it refuses with the slug only; a draft-only leftover passes", () => {
+    const snapshot = (published: unknown, latest: unknown): GlobalSnapshot => ({ tables: {}, views: { published, latest } });
+    const clean = { _status: "published", hero: { id: { title: "Learning Hub" }, en: { title: "Learning Hub" } } };
+    assert.doesNotThrow(() => assertCleanPublishedGlobal(snapshot(clean, clean), "learning-hub"));
+    assert.doesNotThrow(() => assertCleanPublishedGlobal(snapshot(null, null), "about"), "no published document");
+    const dirty = { _status: "published", hero: { id: { title: "[FIXTURE] test learning-hub Judul rahasia" } } };
+    for (const slug of ["learning-hub", "about"] as const) {
+      assert.throws(
+        () => assertCleanPublishedGlobal(snapshot(dirty, clean), slug),
+        (error: unknown) => error instanceof Error && error.message === `${slug}: published global already contains [FIXTURE] text; nothing was written`,
+        `${slug}: published dirty`,
+      );
+    }
+    assert.throws(() => assertCleanPublishedGlobal(snapshot({ sections: [{ items: ["x", "[FIXTURE] nested"] }] }, clean), "about"), "nested value");
+    assert.doesNotThrow(() => assertCleanPublishedGlobal(snapshot(clean, dirty), "learning-hub"), "only latest dirty");
+    assert.equal(FIXTURE_MARKER, "[FIXTURE]");
   });
 });
 describe("tests/helpers/admin-form.ts (M3-12b)", () => {

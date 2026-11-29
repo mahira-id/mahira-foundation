@@ -321,7 +321,7 @@ async function downloadRead<T>(read: () => Promise<T>): Promise<T> {
  * every request runs the checks. No download audit in M5 (§2.18 decision 10).
  */
 export async function getFileDownload(fileId: number, principal: () => Promise<Principal>): Promise<FileDownloadDecision> {
-  if (!isCmsEnabled()) return { kind: "not-found" };
+  if (!isCmsEnabled()) return { kind: "not-found", level: null };
   const payload = await downloadRead(() => getPayload({ config }));
   return decideFileDownload<StoredFile & FileAccessFacts>(fileId, {
     accountsEnabled: isAuthEnabled(),

@@ -21,7 +21,16 @@ import {
   randomPassword,
   totalOf,
 } from "../helpers/fixtures";
-import { BASE_URL, assertServerUp, getPage, login, pageFact } from "../helpers/http";
+import {
+  BASE_URL,
+  assertOneDownloadLog,
+  assertServerUp,
+  downloadLogLinesSince,
+  getPage,
+  login,
+  pageFact,
+  serverLogMark,
+} from "../helpers/http";
 import { closeTestPayload, getTestPayload } from "../helpers/payload";
 import { fixturePdf } from "../helpers/pdf";
 import { fetchAllIndexPages, inlineSegments } from "../helpers/publication-pages";
@@ -390,6 +399,25 @@ describe("publication files and public downloads (M3-08: private bucket, signed 
     assert.equal((await download(file("unpub").id)).status, 307, "unpub before unpublish");
     await p().update({ collection: "publications", id: pub("unpub").id, data: { _status: "draft" }, depth: 0, overrideAccess: true });
     assertDenied(await download(file("unpub").id), "after unpublish (next request)");
+  });
+
+  test("DL14 FR-026 (M4-02, DECISIONS §2.22 decision 10): every request writes exactly one log line {event, fileId, level, result}; an invalid id is logged as null; no URL, token or user data", async () => {
+    const cases: Array<[string, number | string, Record<string, string>, { fileId: number | null; level: string | null; result: string }]> = [
+      ["public file", file("a").id, {}, { fileId: file("a").id, level: "public", result: "allowed" }],
+      ["registered file, anonymous", file("reg").id, {}, { fileId: file("reg").id, level: "registered", result: "login" }],
+      ["registered file, Editor cookie (DEC-009)", file("reg").id, { Cookie: `payload-token=${token()}` }, { fileId: file("reg").id, level: "registered", result: "login" }],
+      ["subscriber file", file("sub").id, {}, { fileId: file("sub").id, level: null, result: "not-found" }],
+      ["unknown id", UNKNOWN_ID, {}, { fileId: Number(UNKNOWN_ID), level: null, result: "not-found" }],
+      ["invalid id", "abc", {}, { fileId: null, level: null, result: "not-found" }],
+      ["id out of range", "2147483648", {}, { fileId: null, level: null, result: "not-found" }],
+    ];
+    for (const [label, id, headers, expected] of cases) {
+      const mark = serverLogMark();
+      const result = await download(id, headers);
+      assert.equal([303, 307, 404].includes(result.status), true, `${label}: HTTP ${result.status}`);
+      const entries = await downloadLogLinesSince(mark, "file-download");
+      assertOneDownloadLog(entries, { event: "file-download", ...expected }, label, [token(), EDITOR_EMAIL, "http", "X-Amz", "supabase.co", PREFIX]);
+    }
   });
 
   test("DL6 REST: anonymous list, by id and /file/<name> are refused; the Editor gets a signed 302 on /file/<name>", async () => {

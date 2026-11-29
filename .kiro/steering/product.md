@@ -1,39 +1,51 @@
 ---
 inclusion: always
 ---
+
 # Mahira — Product Context
 
-## Product identity
+## Identity
 
-Mahira is being developed as a research, publication, and learning platform. The working project/repository name is `mahira-foundation`; the legal organization name and final brand/legal naming must not be inferred from the repository slug.
+- Mahira is a research, publication, and learning platform.
+- Public brand: "Mahira Indonesia Development"; canonical host `https://mahira.id` (DEC-001). The brand appears in page titles and `og:site_name`.
+- The legal organization name is TBD. Do not infer it, or any brand change, from the repository slug `mahira-foundation`.
 
 ## Product thesis
 
-Publication is the primary product value. The platform should help the public discover, understand, and access organizational research. Learning resources broaden the knowledge offering. User accounts and future subscription capabilities deepen the relationship with readers while publication metadata remains discoverable according to the approved access policy.
+Publication is the primary product value: help the public discover, understand, and access the organization's research. The Learning Hub broadens the knowledge offering. Public accounts, and later subscriptions, deepen the reader relationship, while publication metadata stays discoverable under the approved access policy.
 
 ## Product domains
 
-1. **Public publication experience** — home, publication index, publication detail, discovery/search, topics (public Indonesian label "Bidang Kerja"; Desk and Tag are not in MVP, DEC-003), about, SEO and social sharing.
-2. **Editorial management** — staff-operated content creation, metadata, authors, taxonomy, assets, localization, and the minimum draft → publish/unpublish workflow (DEC-015). Staff roles are Editor and Admin only (DEC-009, DEC-016).
-3. **Public user account and access** — public identity, profile, access state, and entitlement. Registration, login, reset, email verification, and access to `registered` files are required before launch (M5); subscriber entitlement and payment are post-launch (M7) (DECISIONS §2.8).
-4. **Learning Hub** — required at launch (DEC-014, launch scope only): catalog by theme, YouTube video/playlist embeds, guides, and publicly downloadable toolkits; no login, progress tracking, quizzes, or certificates. Content model, routes, and toolkit storage stay OPEN until M3-11.
+1. **Public publication experience**: home, publication index and detail, search, topics, About, SEO and social sharing. Taxonomy has two axes (DEC-003): exactly one Publication Type and one or more ordered Topics, the first being primary. The public Indonesian label for Topic is "Bidang kerja". Desk, Tag, and Category are not in MVP; each needs its own decision. Taxonomy values stay Open.
+2. **Editorial management** (Payload, `/admin`): staff manage content, metadata, authors, taxonomy, assets, and translations through the minimum draft → publish/unpublish workflow (DEC-015). Staff roles are Editor and Admin only, and both may publish (DEC-009, DEC-016).
+3. **Public accounts and access** (M5, pre-launch): registration, login, logout, password reset, email verification, a minimal account area, and `registered` file downloads after a server-side session check. Subscriber entitlement and payment are post-launch (M7, DECISIONS §2.8).
+4. **Learning Hub** (required at launch, DEC-014): a catalog grouped by theme, YouTube video/playlist embeds, guides, and toolkits anyone can download. No login, progress tracking, quizzes, or certificates. The details (resource types `video`/`playlist`/`guide`/`toolkit`, Topic as theme, field-localized ID/EN, routes, toolkit storage) were decided 2026-11-17 in DECISIONS §2.16; see PAGE-SPECIFICATIONS §9 and DATA-MODEL §4.5.
 
-## Audience and access principles
+## Delivery order
 
+- Execution order (DECISIONS §2.8): M3 (publications + Learning Hub) → M5 (public accounts, `registered` level) → M4 (launch hardening, release 1.0.0) → M6 (expansion) / M7 (subscription and payment).
+- Launch = M3 + M5 + M4. Milestone and task IDs are never renumbered.
+- Read `docs/MILESTONES.md` for the current status instead of assuming it.
+
+## Access principles
+
+Full rules: PRD §8, SRS access matrix, `docs/architecture/ACCESS-POLICY.md`.
+
+- Access levels are `public`, `registered`, and `subscriber`. Each publication and each publication file has its own required `accessLevel`; effective file access is the stricter of the two (DEC-011).
+- Metadata visibility and file access are separate decisions. Title, abstract/summary, authors, date, topics, and the access description stay public for SEO and discovery.
 - Anonymous visitors can discover public metadata and content.
-- Registration is not equivalent to subscription.
-- A successful login does not grant unrestricted access.
-- A subscriber's access depends on valid, applicable entitlement.
-- Staff identity and public-user identity are distinct unless an accepted ADR explicitly changes that boundary.
-- Metadata visibility and downloadable asset access are separate decisions.
+- Registration is not subscription, and a successful login does not grant unrestricted access. Subscriber access requires a valid, applicable entitlement.
+- Every download is authorized on the server. Hiding a button is not access control, and browser-supplied parameters are not trusted.
+- Staff identity (Payload) and public identity (Supabase Auth) are separate (DEC-008). Public registration never grants Editor or Admin rights (DEC-009, PRD AC 7). Only an accepted ADR may change this boundary.
+- Since M5 (DONE 2026-11-25; DECISIONS §2.18 decision 11, §2.21): `registered` publications and files are shown locked, with the same HTML for every visitor ("Terdaftar" badge, "Unduh PDF (perlu akun)"); the download route decides access on the server (DEC-010, DEC-012). `subscriber` publications and files stay fully hidden until M7.
 
-## Product design principles
+## Design and content principles
 
-- Publication-first; content is the primary visual evidence of value.
-- Editorial/institutional public experience; task-oriented product interface for account and internal operations.
-- Bilingual readiness (Indonesian and English) is a baseline requirement; the storage and fallback model must follow accepted decisions.
-- Do not invent organizational statistics, publications, authors, affiliations, or claims.
-- Use the existing Mahira identity and assets; do not copy CIPS or CELIOS brand assets or visual identity.
+- Publication-first: research content (covers, titles, abstracts, topics, authors, dates) is the primary visual evidence of value.
+- The public site uses an editorial/institutional register; account and internal screens use a task-oriented product register (PDD §1.1).
+- Bilingual Indonesian/English is a baseline requirement. Follow the accepted localization model (DEC-004) and URL policy (DEC-005). Never show content in the wrong language without a marker, and do not force translations that do not exist.
+- Do not invent organizational statistics, publications, authors, affiliations, or claims. Show numbers only when they come from CMS data or a verified source.
+- Use the existing Mahira identity and assets. CIPS and CELIOS are structural references only; do not copy their brand assets or visual identity.
 
 ## Source of truth
 
@@ -43,11 +55,16 @@ Read the core context before proposing product behavior:
 #[[file:docs/CORE/PDD.md]]
 #[[file:docs/CORE/SRS.md]]
 
-For current phase, status, and blockers read `docs/MILESTONES.md`; for finished work and its evidence read `docs/CHANGELOG.md`. For detailed architecture, decisions, and implementation specs, consult the corresponding `docs/` files when present. AI chat exports, brainstorming boards, and external references provide context, not approved requirements by themselves.
+- `docs/MILESTONES.md`: current phase, status, and blockers.
+- `docs/CHANGELOG.md`: finished work and its evidence.
+- `docs/decisions/DECISIONS.md`: decision status and recorded Owner answers (§2.x). Treat `Proposed` and `Open` decisions as unresolved.
+- Other `docs/` files (architecture, specifications, engineering): detailed architecture and implementation specs, when present.
+- AI chat exports, brainstorming boards, and external references are context, not approved requirements.
+- When sources conflict, report the conflict and its impact before changing code; do not silently pick one.
 
 ## Scope discipline
 
 - Do not silently decide MVP boundaries, subscription terms, taxonomy, review workflow, localization model, or staff access policy.
-- Mark unknowns as `OPEN` or `TBD`; propose options and affected decisions.
-- Keep subscription entitlement and payment integration out of the launch scope (post-launch, M7) unless the Product Owner explicitly changes scope and updates PRD/SRS.
-- A feature is not complete merely because the code compiles; it must satisfy approved acceptance criteria and the relevant tests.
+- Mark unknowns as `OPEN` or `TBD`, and propose options with the decisions they affect.
+- Keep subscriber entitlement and payment out of launch scope (M7) unless the Product Owner explicitly changes scope and PRD/SRS are updated.
+- A feature is complete only when it meets the approved acceptance criteria (PRD §13, SRS) and its tests pass. Code that compiles is not enough.

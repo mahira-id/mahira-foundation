@@ -17,7 +17,7 @@ import { Publications } from "../../payload/collections/Publications";
 import { PublicationTypes } from "../../payload/collections/PublicationTypes";
 import { Topics } from "../../payload/collections/Topics";
 import { TranslationGroups } from "../../payload/collections/TranslationGroups";
-import { Users } from "../../payload/collections/Users";
+import { STAFF_LOCK_TIME_MS, STAFF_MAX_LOGIN_ATTEMPTS, staffCookieSecure, Users } from "../../payload/collections/Users";
 import { withAccounts } from "../helpers/auth-env";
 import { fakeReq, fakeUser } from "../helpers/fake-req";
 
@@ -177,6 +177,31 @@ describe("collection access", () => {
     assert.equal(runField(fieldAccess?.update, admin()), true);
     assert.equal(runField(fieldAccess?.create, editor()), false);
     assert.equal(runField(fieldAccess?.update, editor()), false);
+  });
+
+  // M4-02 (DECISIONS §2.22 decision 12, Owner answer 4): lockout explicit at
+  // Payload 3.93.0's defaults (payload/dist/collections/config/defaults.js
+  // addDefaultsToAuthConfig: maxLoginAttempts 5, lockTime 600000); the
+  // behaviour over HTTP is AD8 in tests/integration/admin.test.ts.
+  test("RU1 Users auth: lockout after 5 failed logins for 10 minutes; auth cookie Secure only on Vercel (production, preview), SameSite left to Payload (Lax)", () => {
+    const auth = Users.auth;
+    assert.ok(auth && typeof auth === "object", "auth is an object");
+    assert.equal(auth.maxLoginAttempts, 5, "maxLoginAttempts");
+    assert.equal(auth.lockTime, 600_000, "lockTime 10 min");
+    assert.equal(STAFF_MAX_LOGIN_ATTEMPTS, 5);
+    assert.equal(STAFF_LOCK_TIME_MS, 600_000);
+    assert.equal(auth.cookies?.sameSite, undefined, "SameSite not overridden");
+    assert.equal(auth.cookies?.domain, undefined, "no cookie domain");
+    assert.equal(typeof auth.cookies?.secure, "boolean", "secure set");
+    for (const [value, secure] of [
+      ["production", true],
+      ["preview", true],
+      ["development", false],
+      ["", false],
+      [undefined, false],
+    ] as const) {
+      assert.equal(staffCookieSecure(value), secure, `VERCEL_ENV=${value ?? "(unset)"}`);
+    }
   });
 
   for (const collection of [Topics, PublicationTypes]) {

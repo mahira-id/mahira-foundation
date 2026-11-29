@@ -3,6 +3,7 @@ import { Fragment, type ReactNode } from "react";
 import { Logo } from "@/components/brand/mahira";
 import { ArrowIcon } from "@/components/ui/icons";
 import { navigation } from "@/lib/landing-content";
+import { getPrivacyContent, privacyPath } from "@/lib/privacy/privacy-content";
 
 /**
  * `learningHubItem` (M3-12, DECISIONS §2.16 decision 11A): the "Learning Hub"
@@ -70,8 +71,16 @@ export function Footer({ learningHubItem }: { learningHubItem?: ReactNode } = {}
 
         <div className="mt-12 flex flex-col gap-4 border-t border-white/15 pt-6 text-xs text-silver sm:flex-row sm:items-center sm:justify-between">
           <p>© 2026 Mahira Indonesia Development. Seluruh hak cipta.</p>
-          <div className="flex items-center gap-5">
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
             <p>Riset · Kebijakan · Pembelajaran</p>
+            {/* Owner answer 1 (M4 PR-1): the draft privacy page is linked from the homepage footer. */}
+            <a
+              className="font-semibold text-white underline underline-offset-4 transition-colors hover:text-silver"
+              data-footer-privacy
+              href={privacyPath("id")}
+            >
+              {getPrivacyContent("id").title}
+            </a>
             <a
               className="inline-flex items-center gap-2 font-semibold text-white transition-colors hover:text-silver"
               href="#beranda"

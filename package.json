@@ -14,7 +14,8 @@
     "payload": "payload",
     "test": "node --import tsx --test --test-reporter=spec \"tests/unit/**/*.test.ts\"",
     "test:build-matrix": "node --import tsx scripts/test-build-matrix.ts",
-    "test:integration": "node --import tsx scripts/test-integration.ts"
+    "test:integration": "node --import tsx scripts/test-integration.ts",
+    "test:e2e": "node --import tsx scripts/test-e2e.ts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "3.1164.0",
@@ -25,6 +26,8 @@
     "@payloadcms/ui": "3.93.0",
     "@supabase/ssr": "0.12.7",
     "@supabase/supabase-js": "2.119.2",
+    "@vercel/analytics": "2.0.1",
+    "@vercel/speed-insights": "2.1.1",
     "graphql": "^16.8.1",
     "next": "16.4.4",
     "payload": "3.93.0",
@@ -32,6 +35,8 @@
     "react-dom": "19.3.0"
   },
   "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@playwright/test": "1.65.1",
     "@tailwindcss/turbopack": "^4",
     "@types/node": "^20",
     "@types/react": "^19",

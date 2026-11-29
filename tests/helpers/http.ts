@@ -1,3 +1,6 @@
+import assert from "node:assert/strict";
+import { readFileSync, statSync } from "node:fs";
+
 /**
  * HTTP helpers for the DB integration tests (M3-10). The server is the
  * `next start` that `bun run test:integration` starts on TEST_BASE_URL.
@@ -150,6 +153,72 @@ export function pageFact(result: PageResult): string {
 export async function login(email: string, password: string): Promise<string | undefined> {
   const result = await rest("POST", "/api/users/login", { body: { email, password } });
   return typeof result.body.token === "string" ? result.body.token : undefined;
+}
+
+/**
+ * The test server's log (FR-026 download log lines, M4-02). The runner
+ * passes the log file of the `next start` it started as TEST_SERVER_LOG.
+ * The log can hold anything the server printed, so callers keep only the
+ * lines they parse and never print a whole line in an assertion message
+ * before its keys are checked.
+ */
+function serverLogFile(): string {
+  const file = process.env.TEST_SERVER_LOG;
+  if (!file) throw new Error("TEST_SERVER_LOG is not set; run the integration tests with `bun run test:integration`.");
+  return file;
+}
+
+/** Current end of the server log in bytes; pass it to downloadLogLinesSince. */
+export function serverLogMark(): number {
+  return statSync(serverLogFile()).size;
+}
+
+export type DownloadLogEntry = Record<string, unknown>;
+
+const sleepMs = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+function downloadEntriesSince(mark: number, event: string): DownloadLogEntry[] {
+  const text = readFileSync(serverLogFile()).subarray(mark).toString("utf8");
+  const entries: DownloadLogEntry[] = [];
+  for (const line of text.split(/\r?\n/)) {
+    if (!line.startsWith("{")) continue;
+    try {
+      const value = JSON.parse(line) as unknown;
+      if (value && typeof value === "object" && (value as DownloadLogEntry).event === event) entries.push(value as DownloadLogEntry);
+    } catch {
+      // Not a JSON line.
+    }
+  }
+  return entries;
+}
+
+/**
+ * The download log entries (`event` = `file-download` or `toolkit-download`)
+ * the server wrote after `mark`: waits up to 5 s for `expected` entries, then
+ * 300 ms more so an extra line would be seen too.
+ */
+export async function downloadLogLinesSince(mark: number, event: string, expected = 1): Promise<DownloadLogEntry[]> {
+  const deadline = Date.now() + 5_000;
+  while (downloadEntriesSince(mark, event).length < expected && Date.now() < deadline) await sleepMs(100);
+  await sleepMs(300);
+  return downloadEntriesSince(mark, event);
+}
+
+/** Keys of a download log line (lib/publications/file-download.ts downloadLogLine), in order. */
+export const DOWNLOAD_LOG_KEYS = ["event", "fileId", "level", "result"] as const;
+
+/**
+ * Exactly one entry, with exactly the four keys (checked first, the message
+ * names keys only), equal to `expected`, and none of `absent` (e.g. an
+ * email or user id) anywhere in it (the message says only which index).
+ */
+export function assertOneDownloadLog(entries: DownloadLogEntry[], expected: DownloadLogEntry, label: string, absent: string[] = []): void {
+  assert.equal(entries.length, 1, `${label}: ${entries.length} download log lines, expected 1`);
+  const entry = entries[0] as DownloadLogEntry;
+  assert.deepEqual(Object.keys(entry), [...DOWNLOAD_LOG_KEYS], `${label}: log keys ${Object.keys(entry).join(",")}`);
+  const text = JSON.stringify(entry);
+  for (const [index, value] of absent.entries()) assert.equal(text.includes(value), false, `${label}: forbidden value #${index} in the log line`);
+  assert.deepEqual(entry, expected, `${label}: log line`);
 }
 
 /** Fails unless GET / answers 200. */

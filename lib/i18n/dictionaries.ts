@@ -145,7 +145,7 @@ export type Dictionary = {
       toForgotPassword: string;
     };
     /** Privacy note of the registration form (decision 9); a draft, not yet reviewed by legal. */
-    privacy: { heading: string; body: string; draft: string };
+    privacy: { heading: string; body: string; draft: string; link: string };
     /** Account page: facts and sections. */
     details: {
       heading: string;
@@ -311,6 +311,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
         heading: "Data yang kami kumpulkan",
         body: "Kami mengumpulkan alamat email Anda. Data ini dipakai untuk akun dan untuk mengunduh dokumen yang memerlukan akun.",
         draft: "Teks ini draf dan belum ditinjau hukum.",
+        link: "Baca draf kebijakan privasi lengkap",
       },
       details: {
         heading: "Data akun",
@@ -508,6 +509,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
         heading: "Data we collect",
         body: "We collect your email address. We use it for your account and for downloading documents that need an account.",
         draft: "This text is a draft and has not been reviewed by legal.",
+        link: "Read the full draft privacy policy",
       },
       details: {
         heading: "Account details",

@@ -5,6 +5,7 @@ import { THEME_COLOR } from "@/lib/design/tokens";
 import { getDictionary } from "@/lib/i18n/dictionaries";
 import { isLocale, LOCALES } from "@/lib/i18n/locales";
 import { SITE_URL } from "@/lib/seo/site";
+import { VercelObservability } from "@/components/site/vercel-observability";
 import "../globals.css";
 
 /**
@@ -54,6 +55,7 @@ export default async function LocaleLayout({
           {dictionary.skipLink}
         </a>
         {children}
+        <VercelObservability />
       </body>
     </html>
   );

@@ -2,7 +2,14 @@ import type { NextRequest } from "next/server";
 
 import { getPublicToolkitFileDownload } from "@/lib/cms/public-content";
 import { isLocale } from "@/lib/i18n/locales";
-import { downloadResponse, parseFileId } from "@/lib/publications/file-download";
+import {
+  downloadLogLine,
+  downloadLogResult,
+  downloadResponse,
+  parseFileId,
+  type DownloadLogLevel,
+  type DownloadOutcome,
+} from "@/lib/publications/file-download";
 import { isCmsEnabled } from "@/payload/env";
 
 /**
@@ -21,7 +28,14 @@ import { isCmsEnabled } from "@/payload/env";
  * URL). `Cache-Control: no-store` and `X-Robots-Tag: noindex` on every
  * answer (lib/publications/file-download.ts, shared with
  * /api/files/{id}/download). No session is read: a staff login gives no
- * bypass here; staff open files in /admin. No audit, count or rate limit.
+ * bypass here; staff open files in /admin. No audit table, count or rate
+ * limit (the rate limit is a Vercel WAF rule, DECISIONS §2.22 decision 11).
+ *
+ * FR-026 (M4-02, DECISIONS §2.22 decision 10; the Owner's answer 5 to the
+ * M4 PR-1 plan): with the CMS on, every request writes exactly one log line
+ * like the publication route, event `toolkit-download`; level `public` for
+ * an allowed download (toolkit files have no other level), null otherwise.
+ * No locale, user id, IP address, URL or signed URL.
  *
  * proxy.ts answers 404 while the CMS is off (`/api/:path*`); the check here
  * repeats it. This static route wins over Payload's `/api/[...slug]`
@@ -29,14 +43,20 @@ import { isCmsEnabled } from "@/payload/env";
  * `/api/globals/learning-hub`).
  */
 export async function GET(request: NextRequest, { params }: { params: Promise<{ fileId: string }> }) {
+  if (!isCmsEnabled()) return downloadResponse({ kind: "not-found" });
   const id = parseFileId((await params).fileId);
   const locale = request.nextUrl.searchParams.get("locale");
-  if (!isCmsEnabled() || id === null || locale === null || !isLocale(locale)) return downloadResponse({ kind: "not-found" });
-  try {
-    const url = await getPublicToolkitFileDownload(id, locale);
-    return downloadResponse(url ? { kind: "redirect", url } : { kind: "not-found" });
-  } catch {
-    // Logged by getPublicToolkitFileDownload (error name only).
-    return downloadResponse({ kind: "unavailable" });
+  let outcome: DownloadOutcome = { kind: "not-found" };
+  if (id !== null && locale !== null && isLocale(locale)) {
+    try {
+      const url = await getPublicToolkitFileDownload(id, locale);
+      if (url) outcome = { kind: "redirect", url };
+    } catch {
+      // Logged by getPublicToolkitFileDownload (error name only).
+      outcome = { kind: "unavailable" };
+    }
   }
+  const level: DownloadLogLevel = outcome.kind === "redirect" ? "public" : null;
+  console.info(downloadLogLine("toolkit-download", id, level, downloadLogResult(outcome, level)));
+  return downloadResponse(outcome);
 }

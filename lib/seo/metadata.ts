@@ -233,8 +233,22 @@ export function sitemapEntries(
   ];
 }
 
-/** robots.txt: crawling and the sitemap on Production only; `Disallow: /` elsewhere (Owner M3-07 decision 4). */
+/**
+ * Download routes that Production's robots.txt closes to crawlers: PDFs are
+ * not indexed (DECISIONS §2.14 decision 6, §2.22 decision 16; the toolkit
+ * route by the Owner's answer 6 to the M4 PR-1 plan). The routes also send
+ * `X-Robots-Tag: noindex` (lib/publications/file-download.ts).
+ */
+export const ROBOTS_DISALLOWED_DOWNLOADS = ["/api/files/", "/api/learning-hub/files/"] as const;
+
+/**
+ * robots.txt: crawling and the sitemap on Production only, without the
+ * download routes; `Disallow: /` elsewhere (Owner M3-07 decision 4).
+ */
 export function robotsFor(production: boolean): MetadataRoute.Robots {
   if (!production) return { rules: { userAgent: "*", disallow: "/" } };
-  return { rules: { userAgent: "*", allow: "/" }, sitemap: `${SITE_URL}/sitemap.xml` };
+  return {
+    rules: { userAgent: "*", allow: "/", disallow: [...ROBOTS_DISALLOWED_DOWNLOADS] },
+    sitemap: `${SITE_URL}/sitemap.xml`,
+  };
 }

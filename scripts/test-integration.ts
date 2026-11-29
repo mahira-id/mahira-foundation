@@ -138,10 +138,12 @@ async function main(): Promise<number> {
     // even after a failure, so db-invariants always checks the final state.
     for (const name of names) {
       console.log(`\n[integration] ${name}: ${FILES[name]}`);
+      // TEST_SERVER_LOG: the server's log file, so the download tests can read
+      // the FR-026 log lines back (tests/helpers/http.ts). Set by this runner only.
       const result = await runCommand(
         process.execPath,
         ["--import", "tsx", "--test", "--test-concurrency=1", "--test-timeout=300000", "--test-reporter=spec", FILES[name]],
-        { env: { ...env, TEST_BASE_URL: `http://localhost:${PORT}` } },
+        { env: { ...env, TEST_BASE_URL: `http://localhost:${PORT}`, TEST_SERVER_LOG: server.logFile } },
       );
       results.push([name, result.code]);
       console.log(`[integration] ${name} exit=${result.code}`);
