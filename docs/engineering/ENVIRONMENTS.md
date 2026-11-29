@@ -394,7 +394,7 @@ Dasar: DECISIONS §2.22 keputusan 2, 8, 11, 12 dan laporan `docs/engineering/SEC
 
 Bila ada langkah yang gagal: catat huruf dan pesan galat (tanpa token atau kunci) lalu kirim ke orchestrator.
 
-**Status 2026-11-29:** A–E lulus semua (laporan Owner). Dicek read-only oleh orchestrator: (A) Production di-redeploy dari `c1f0cb6` lalu dari merge PR #30 sesudah region diubah (deployment `4d6WiBqLNxX2jQqSupbchw4qXdFK`, `51KWB5zaX5ehiMF18Fsek3u5ADqV`); region function sendiri hanya terlihat di dashboard dan log Vercel, jadi bukti `dub1` adalah laporan Owner. (C) `Resolve-DnsName -Server 1.1.1.1 -Type TXT _dmarc.mahira.id` = `v=DMARC1; p=none;`. (E) `https://mahira.id/_vercel/insights/script.js` dan `/_vercel/speed-insights/script.js` menjawab 200. B dan D hanya terlihat di dashboard (laporan Owner). Masih terbuka: B langkah 429 sesudah satu minggu mode Log sejak go-live, dan konfirmasi apakah route toolkit ikut di rule.
+**Status 2026-11-29:** A–E lulus semua (laporan Owner). Dicek read-only oleh orchestrator: (A) Production di-redeploy dari `c1f0cb6` lalu dari merge PR #30 sesudah region diubah (deployment `4d6WiBqLNxX2jQqSupbchw4qXdFK`, `51KWB5zaX5ehiMF18Fsek3u5ADqV`); region function sendiri hanya terlihat di dashboard dan log Vercel, jadi bukti `dub1` adalah laporan Owner. (C) `Resolve-DnsName -Server 1.1.1.1 -Type TXT _dmarc.mahira.id` = `v=DMARC1; p=none;`. (E) `https://mahira.id/_vercel/insights/script.js` dan `/_vercel/speed-insights/script.js` menjawab 200. B dan D hanya terlihat di dashboard (laporan Owner). Rule B memakai regex grup 1 dengan route toolkit (laporan Owner 2026-11-29), jadi butir OPEN route toolkit di atas ditutup: Owner setuju route itu ikut. Masih terbuka: B langkah 429 sesudah satu minggu mode Log sejak go-live.
 
 #### Cek Preview PR-1 (M4 PR-1): langkah Owner
 
@@ -412,6 +412,8 @@ Persiapan: Anda sendiri yang mem-push: `git push -u origin feat/m4-01-02-hardeni
 - **H. Bersihkan (terakhir).** Cek ini tidak meminta Anda membuat konten uji, kecuali bila Anda membuat publikasi `[UJI M4 PR-1]` untuk langkah F: unpublish lalu hapus di `<URL>/admin` (locale `id`), dan hapus akun Editor uji di langkah E. ✅ lulus bila `<URL>/id/publications?q=UJI` tidak menemukan hasil dan **Users** hanya memuat akun Admin Anda.
 
 Bila ada langkah yang gagal: catat huruf, waktu (UTC), URL tanpa query string, dan status dari **Network** (tanpa header `Cookie`, `Set-Cookie`, dan tanpa nilai `location`); lalu Vercel → **Logs**, Environment `preview`, rentang waktu yang sama, dan kirim ke orchestrator.
+
+**Status 2026-11-29:** A–H lulus semua di Preview PR #30 (laporan Owner); smoke Production sesudah merge: 8 lulus, 4 dilewati (CHANGELOG [M4-01/M4-02] Docs).
 
 Setelah PR-1 merge dan ter-deploy: smoke anonim ke Production `bun run test:e2e --smoke --base-url https://mahira.id --production` (di Production beranda, halaman privasi ID/EN, dan `robots.txt` dengan `Disallow: /api/files/` dan `/api/learning-hub/files/`; halaman CMS dan akun masih 404 sampai PR-2).
 

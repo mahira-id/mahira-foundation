@@ -816,6 +816,14 @@ Butir Owner dari laporan (O1–O10) dan Jalur I (ENVIRONMENTS §3.1) tetap menun
 
 **Status:** DEC-017 (Vercel Hobby + Supabase Free, region EU, function `dub1`), DEC-022 (keputusan 8), dan DEC-023 (keputusan 7 dan 19) diajukan Accepted sesudah buktinya ada di PR-2. DEC-020 tetap Open sampai reviewer hukum menyetujui. B-05 diputuskan oleh keputusan 4.
 
+### 2.23 Jawaban Owner 2026-11-29 sesudah PR-1 (persiapan PR-2; catatan, bukan perubahan status)
+Dicatat dari jawaban Haidar (Product Owner) 2026-11-29, verbatim: "Cek Preview PR-1 sudah selesai, semua tahap dari A-H lulus. Untuk Rule WAF, aku pakai regex dari langkah B2. [...] Lalu O5 setuju untuk upgrade, O7 setuju dengan hapus `application/pdf` dari media walaupun akan mengubah perilaku admin. Selanjutnya O9 sudah aku tetapkan yaitu `privacy@mahira.id` dan `incident@mahira.id`." Butir O mengacu ke `docs/engineering/SECURITY-REVIEW-M4.md` §5.
+1. **Rule WAF mencakup route toolkit.** Regex grup 1 `^/api/(files/|learning-hub/files/|users/login$)`; menutup butir OPEN route toolkit di ENVIRONMENTS §3.1 Jalur I B (memperluas §2.22 keputusan 11).
+2. **O5 — setuju.** Next.js 16.4.4 → 16.4.5 (exact, bersama `eslint-config-next`) di PR-2, karena 7 advisory moderate. Ini upgrade framework, jadi cek ulang DEC-006 dan ENVIRONMENTS §3.1 "Pemicu review saat upgrade" wajib dijalankan; steering `tech.md` diperbarui sesudahnya.
+3. **O7 — setuju.** `application/pdf` dihapus dari jenis file koleksi `media` (bucket publik) di PR-2. Perilaku admin berubah: PDF hanya dapat diunggah lewat Publication Files atau File toolkit (bucket privat).
+4. **O9 dan kontak privasi — ditetapkan.** Kontak insiden `incident@mahira.id`; kontak privasi `privacy@mahira.id` (menutup bagian "kontak privasi" dari §2.22 keputusan 9 dan jawaban rencana PR-1 no. 2). PR-2 memasang alamat privasi di halaman privasi draf dan runbook insiden. Fakta (dicek orchestrator 2026-11-29, read-only): MX `mahira.id` menunjuk ke Cloudflare Email Routing (`route1`–`route3.mx.cloudflare.net`); aturan penerusan kedua alamat tidak terlihat dari luar. Reviewer hukum dan masa simpan tetap OPEN (DEC-020).
+5. **Cek Preview PR-1 A–H lulus** (ENVIRONMENTS §3.1). Bukti deploy PR #30: CHANGELOG [M4-01/M4-02] Docs.
+
 ## 3. Legacy ID mapping
 
 | Legacy reference | Canonical register item |
@@ -903,3 +911,4 @@ A decision is only `Accepted` after the approver is known and the decision has a
 | 2026-11-25 | Jawaban Owner 2026-11-25 dicatat di §2.21: cek Preview M5-03/M5-04 A–J dan M3-06b A–E lulus; **DEC-010 → Accepted** untuk level `registered` dan **DEC-012 → Accepted** untuk file `public` dan `registered` (record di §2.1; bagian subscriber tetap Proposed sampai M7); M5 DONE. |
 | 2026-11-27 | Jawaban Owner untuk M4 dicatat di §2.22 (21 jawaban): Supabase Free dan Vercel Hobby tanpa upgrade; produksi memakai project yang ada (EU; function Vercel `dub1`), tanpa staging Supabase terpisah (⚠️ ENVIRONMENTS §1); RPO 7 hari; `@vercel/analytics` dan `@vercel/speed-insights` exact; konsekuensi Preview/tes sesudah go-live OPEN. Tanpa perubahan status DEC; DEC-017, DEC-022, DEC-023 diajukan Accepted sesudah PR-2. |
 | 2026-11-28 | Pelaksanaan M4 PR-1 (`feat/m4-01-02-hardening`) dicatat di §2.22: jawaban Owner 1–10 atas rencana PR-1 (tautan privasi, lockout, log FR-026 di route toolkit, robots, header); kontak privasi, reviewer hukum, dan retensi tetap OPEN. Tanpa perubahan status DEC. |
+| 2026-11-29 | Jawaban Owner sesudah PR-1 dicatat di §2.23: cek Preview PR-1 A–H lulus; rule WAF mencakup route toolkit; O5 upgrade Next 16.4.5 dan O7 hapus `application/pdf` dari `media` disetujui untuk PR-2; kontak `privacy@mahira.id` dan `incident@mahira.id`. Tanpa perubahan status DEC. |
