@@ -202,6 +202,38 @@ describe("admin login redirect (item 1c: proxy 307, staff session on /admin)", (
     assert.equal(minutes > 8 && minutes <= 10.5, true, `lockUntil about 10 minutes ahead (${Number.isNaN(minutes) ? "not set" : minutes.toFixed(2)} min)`);
   });
 
+  // M4 PR-2 (SECURITY-REVIEW-M4 §5 O1, Owner answer A; payload/csrf.ts): with
+  // the csrf allow-list Payload uses the staff cookie only for a listed
+  // Origin or, without an Origin, for Sec-Fetch-Site same-origin, same-site
+  // or none. Headers are sent exactly as given here (no helper default).
+  async function me(headers: Record<string, string>): Promise<{ status: number; user: unknown }> {
+    const response = await fetch(`${BASE_URL}/api/users/me`, { headers: { ...cookie(), ...headers }, redirect: "manual" });
+    const body = (await response.json().catch(() => ({}))) as { user?: unknown };
+    return { status: response.status, user: body.user ?? null };
+  }
+
+  test("AD9 Editor cookie with a foreign Origin: /api/users/me has no user; with the server's own (listed) Origin it has", async () => {
+    for (const origin of ["https://evil.example", "https://mahira-foundation-evil.vercel.app", "http://localhost:3999", "null"]) {
+      const result = await me({ Origin: origin });
+      assert.equal(result.status, 200, `Origin ${origin}: HTTP ${result.status}`);
+      assert.equal(result.user, null, `Origin ${origin}: the staff cookie must be ignored`);
+    }
+    const own = await me({ Origin: BASE_URL });
+    assert.notEqual(own.user, null, `Origin ${BASE_URL} (listed): the staff cookie counts`);
+  });
+
+  test("AD10 Editor cookie without an Origin: Sec-Fetch-Site cross-site or missing → no user; same-origin, same-site or none → the user", async () => {
+    for (const headers of [{ "Sec-Fetch-Site": "cross-site" }, {}] as Array<Record<string, string>>) {
+      const result = await me(headers);
+      assert.equal(result.status, 200, `${JSON.stringify(headers)}: HTTP ${result.status}`);
+      assert.equal(result.user, null, `${JSON.stringify(headers)}: the staff cookie must be ignored`);
+    }
+    for (const value of ["same-origin", "same-site", "none"]) {
+      const result = await me({ "Sec-Fetch-Site": value });
+      assert.notEqual(result.user, null, `Sec-Fetch-Site ${value}: the staff cookie counts`);
+    }
+  });
+
   test("AD7 invalid cookie: the proxy passes it on and Payload still redirects to /admin/login itself", async (t) => {
     // The proxy only checks that a cookie exists. This is the case that can
     // still bounce once in the browser (Next bug vercel/next.js#92767).

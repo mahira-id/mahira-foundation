@@ -16,6 +16,7 @@ import { ToolkitFiles } from "./collections/ToolkitFiles";
 import { Topics } from "./collections/Topics";
 import { TranslationGroups } from "./collections/TranslationGroups";
 import { Users } from "./collections/Users";
+import { csrfOrigins } from "./csrf";
 import { databaseSsl } from "./db/ssl";
 import { About } from "./globals/About";
 import { LearningHub } from "./globals/LearningHub";
@@ -158,6 +159,10 @@ export default buildConfig({
   graphQL: {
     disable: true,
   },
+  // M4 PR-2 (SECURITY-REVIEW-M4 §5 O1, Owner answer A): origins whose
+  // requests may carry the staff cookie; cross-site requests count as
+  // anonymous (./csrf.ts).
+  csrf: csrfOrigins(process.env),
   // CMS off: an empty secret makes payload.init throw before any DB
   // connection, so Payload denies even if proxy.ts were bypassed.
   secret: cms?.PAYLOAD_SECRET ?? "",

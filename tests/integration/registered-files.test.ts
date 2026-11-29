@@ -38,6 +38,7 @@ import {
   login,
   pageFact,
   rest,
+  sameOriginHeaders,
   serverLogMark,
 } from "../helpers/http";
 import { closeTestPayload, getTestPayload } from "../helpers/payload";
@@ -99,7 +100,7 @@ const loginTarget = (name: string, locale: "id" | "en" = "id") => `/${locale}/lo
 type Raw = { status: number; headers: Headers; bytes: Buffer };
 
 async function rawGet(url: string, headers: Record<string, string> = {}): Promise<Raw> {
-  const response = await fetch(url, { headers, redirect: "manual" });
+  const response = await fetch(url, { headers: sameOriginHeaders(headers), redirect: "manual" });
   return { status: response.status, headers: response.headers, bytes: Buffer.from(await response.arrayBuffer()) };
 }
 
