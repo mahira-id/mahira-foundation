@@ -16,6 +16,9 @@
     "test:build-matrix": "node --import tsx scripts/test-build-matrix.ts",
     "test:integration": "node --import tsx scripts/test-integration.ts",
     "test:e2e": "node --import tsx scripts/test-e2e.ts",
+    "db:local": "node --import tsx scripts/local-db.ts",
+    "ops:backup": "node --import tsx scripts/ops/backup.ts",
+    "ops:restore-test": "node --import tsx scripts/ops/restore-test.ts",
     "ops:preflight": "node --import tsx scripts/ops/preflight.ts",
     "ops:migrate": "node --import tsx scripts/ops/migrate.ts",
     "ops:cleanup": "node --import tsx scripts/ops/cleanup.ts"
