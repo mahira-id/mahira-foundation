@@ -39,6 +39,7 @@ Gunakan checklist ini untuk setiap release candidate. Tandai N/A dengan alasan, 
 - [ ] Incident response contacts and reporting process known.
 
 Status M4 PR-1 (2026-11-28; bukti di `docs/engineering/SECURITY-REVIEW-M4.md`): baris secret, service-role, RLS/access control, otorisasi endpoint, bucket privat, dan URL privat sudah punya hasil OK per baris tetapi tetap dicentang saat rilis 1.0.0 (sesudah PR-2). Terbuka: staf MFA (keputusan Owner: tanpa MFA, kompensasi lockout + WAF), rate limiting (Jalur I-B, ENVIRONMENTS §3.1), privasi (draf ada; kontak, reviewer hukum, retensi OPEN), kontak respons insiden (OPEN, O9).
+Status M4 PR-2 (2026-11-29; DECISIONS §2.23 dan §2.24): kontak privasi `privacy@mahira.id` tertulis di halaman privasi draf dan kontak insiden `incident@mahira.id` ada di runbook insiden (ENVIRONMENTS §8, dengan rotasi kunci); email uji ke kedua alamat dicek di go-live M. Rule WAF rate limit aktif sejak go-live dalam mode Log dan berubah ke 429 sesudah satu minggu (go-live N). `csrf` Payload dan `noindex` untuk `/admin` ada di kode (SECURITY-REVIEW-M4 §5 O1, O2); setelan sesi Supabase dicek Owner di go-live G (O4). Masih OPEN: reviewer hukum dan retensi log/analytics (DEC-020), staf MFA (tanpa MFA, kompensasi di §2.22 keputusan 12). Secret scan lokal: `node scripts/secret-scan.mjs` atas semua file yang berubah sebelum setiap commit; sejak PR-2 skrip membaca `.env.local`, `.env.prod-ops`, dan `.env.local-db` (TEST-PLAN §12.1; CI tidak menjalankannya). Owner menghapus `.env.local.bak` sesudah go-live (ENVIRONMENTS §3.1 langkah K). Baris tetap dicentang saat rilis 1.0.0.
 
 ## 4. UX, accessibility, and content presentation
 
@@ -61,20 +62,22 @@ Status M4 PR-1 (2026-11-28; bukti di `docs/engineering/SECURITY-REVIEW-M4.md`): 
 
 ## 6. Reliability and operations
 
-- [ ] Production environment variables checked and isolated from staging.
+- [ ] Production environment variables checked and isolated from staging. (Tujuh variabel Production, pasangan kunci S3 dan `PAYLOAD_SECRET` khusus Production, Preview dicabut: ENVIRONMENTS §3.1 go-live H dan K. Tidak ada project staging, DECISIONS §2.22 keputusan 3.)
 - [ ] DNS/domain and TLS verified.
 - [ ] Email authentication and delivery smoke test performed if email is in scope.
-- [ ] Error monitoring and uptime check are active.
+- [ ] Error monitoring and uptime check are active. (Vercel Logs, Analytics, Speed Insights, monitor uptime ke `/id/publications`, Search Console, cron keep-alive harian: ENVIRONMENTS §8 dan go-live M; tanpa Sentry, DECISIONS §2.22 keputusan 8.)
 - [ ] Alert routing and runbook owner identified.
 - [ ] Cache invalidation/revalidation verified on publish/unpublish.
-- [ ] Rollback procedure and previous known-good release identified.
+- [ ] Rollback procedure and previous known-good release identified. (Vercel Instant Rollback atau Redeploy commit lama; Supabase "Resume project"; restore dari backup: ENVIRONMENTS §7 dan §8. Backup dan uji restore ke PostgreSQL lokal sudah dijalankan 2026-11-29, RPO 7 hari, RTO 1 hari kerja.)
 - [ ] Smoke tests pass after deployment.
 - [ ] Known issues and support contact documented. Known issues yang diterima Owner (DECISIONS §2.22 keputusan 16; tidak diperbaiki di M4; tulis ulang di catatan rilis 1.0.0):
   - Redirect slug publikasi lama untuk pengunjung tanpa JavaScript (batas yang diketahui dari M3-07; DECISIONS §2.13 butir 8 dan §2.14 keputusan 16).
   - `/xx/publications` (locale tidak dikenal) dijawab 404 bawaan Next tanpa atribut `lang` (axe `html-has-lang`; tes E2E A4 mengizinkan tepat temuan ini; M3-07, §2.14 keputusan 16).
   - Batas pencarian ADR-0007 (Postgres full-text tanpa toleransi salah ketik atau pencarian isi PDF).
   - Objek yatim di bucket upload bila unggahan dibatalkan sebelum disimpan (§2.14 L6).
-  - Kontak dukungan dan kontak privasi: belum ditetapkan (OPEN, lihat §3 dan §7).
+  - Kontak dukungan: belum ditetapkan (OPEN, lihat §7). Kontak privasi `privacy@mahira.id` dan kontak insiden `incident@mahira.id` sudah ditetapkan (DECISIONS §2.23 keputusan 4).
+  - Keep-alive Storage: belum pasti request Storage mencegah pause project APP (ENVIRONMENTS §3.1 "Production dan harness lokal"); Owner memantau email Supabase.
+  - Dengan csrf aktif, `/admin` hanya bekerja lewat `https://mahira.id` (bukan alamat `*.vercel.app` Production), dan tautan `/admin` dari situs lain menampilkan halaman login (SECURITY-REVIEW-M4 §5 O1).
 
 ## 7. Release approval
 
