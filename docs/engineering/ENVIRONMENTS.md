@@ -464,6 +464,8 @@ Persiapan: Anda sendiri yang mem-push: `git push -u origin feat/m4-03-05-product
 
 Bila ada langkah yang gagal: catat huruf, waktu (UTC), URL tanpa query string, dan status dari **Network** (tanpa header `Cookie`, `Set-Cookie`, dan nilai `location`), lalu Vercel → **Logs**, Environment `preview`, rentang waktu yang sama, dan kirim ke orchestrator.
 
+**Status 2026-11-30:** A–G lulus semua (laporan Owner; DECISIONS §2.25). Ini Preview terakhir dengan CMS dan akun hidup.
+
 #### Runbook go-live (M4-05): langkah Owner
 
 Urutan ini dijalankan sekali, sesudah Cek Preview PR-2 lulus dan PR-2 di-merge ke `master` oleh Owner. Selama langkah A sampai G Production tetap tanpa variabel CMS dan akun, jadi CMS dan akun menjawab 404 seperti sekarang. Dasar: DECISIONS §2.22 keputusan 3, 6, 7, 15 dan §2.23 keputusan 6–13. Langkah yang menulis ke `mahira-cms` atau `mahira.id` (D, E, F) dijalankan agen hanya sesudah Anda menulis "jalan" pada daftar atau perintah yang tertera; perintahnya juga dapat Anda jalankan sendiri di PowerShell. Sampai langkah K selesai, jangan membuka Preview baru: Preview masih tersambung ke DB produksi.
@@ -484,6 +486,8 @@ Urutan ini dijalankan sekali, sesudah Cek Preview PR-2 lulus dan PR-2 di-merge k
 - **N. Satu minggu sesudah go-live: rule WAF.** Ubah aksi batas rule Jalur I B dari **Log** ke **Too Many Requests (429)** bila log tidak memperlihatkan pengunjung biasa yang terkena. ✅ lulus bila rule berstatus aktif dengan aksi 429 dan jumlah request tertahan (tanpa IP) dicatat ke orchestrator.
 
 Sesudah langkah M: isi taksonomi (Publication Type dan Topic) dan konten pertama di `https://mahira.id/admin` (M4-05), jalankan `bun run ops:backup` tiap minggu (§7), dan cek angka kuota Free di dashboard Supabase tiap bulan (§2.22 keputusan 20).
+
+**Status 2026-11-30 (go-live):** A–M lulus (laporan Owner; DECISIONS §2.25). E dan F dijalankan Owner sendiri dengan hash daftar 48 record. M: UptimeRobot memantau `https://mahira.id` dan `https://mahira.id/admin` (300 detik), bukan `/id/publications`; aktivitas DB tetap dijaga cron keep-alive. N dijadwalkan sekitar 2026-12-07. Sejak go-live, jangan mengisi lagi enam variabel CMS dan akun di target Preview: Preview akan menulis ke DB produksi (§2.23 keputusan 6).
 
 #### Langkah Owner dari jawaban 2026-11-10 (M3-02)
 
