@@ -10,7 +10,7 @@ app/(site)/          # homepage `/` (Indonesian) and its root layout
 app/[locale]/        # locale root layout for /id and /en; /{locale}/publications index skeleton; /{locale}/about
 app/globals.css      # the single runtime design-token source (DEC-024), imported by the three root layouts
 app/(payload)/       # Payload admin (/admin) and REST (/api); mostly Payload-generated files
-app/robots.ts        # robots; icon.svg and favicon.ico sit next to it
+app/robots.ts        # robots; manifest.ts and the icons (icon.svg, icon1.png, apple-icon.png, favicon.ico) sit next to it
 components/          # brand, home, site (header, footer, language switcher), ui
 lib/                 # cms read layer, homepage view model, i18n, publication helpers, static homepage copy
 payload/             # Payload config, collections, access, fields, hooks, db helpers, migrations, env gate, generated types
