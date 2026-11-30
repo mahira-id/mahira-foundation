@@ -12,29 +12,41 @@ import { NEXT_BIN, REPO_ROOT, runCommand, startNextServer, type ChildEnv } from 
  * the account env gate (M5-02, DECISIONS §2.18 decisions 4 and 5).
  *
  *   absent       five CMS variables and the publishable key "" -> build 0, CMS off, accounts off
- *   prodsim      VERCEL_ENV=production                         -> build 0, CMS prod, accounts off
+ *   prodsim      VERCEL_ENV=production, CMS and key ""          -> build 0, CMS prod (off + Production robots), accounts off
  *   partial      only PAYLOAD_SECRET (dummy) set, key ""        -> build fails, names only
  *   authpartial  CMS "", publishable key (dummy) set            -> build fails, names only APP_SUPABASE_URL
  *   authoff      .env.local with the publishable key ""         -> build 0, CMS on, accounts off
+ *   prodon       VERCEL_ENV=production + .env.local as is       -> build 0, CMS prodon (on + Production robots
+ *                                                                  and first-user guard), accounts on
  *   full         .env.local as is                               -> build 0, CMS on, accounts on
+ *
+ * Since M4 PR-2 (DECISIONS §2.22 decision 6) Production follows the same env
+ * set as Preview: `prodsim` is Production with no CMS or account env, and
+ * `prodon` is Production with both on.
  *
  * `.env.local` is never renamed or written: `@next/env` does not apply a key
  * that is already in the environment, even as "", so empty values in the
  * child env switch the CMS or the accounts off for that child only.
- * Defaults: all six modes when `.env.local` exists (full last, so `.next`
+ * Defaults: all seven modes when `.env.local` exists (full last, so `.next`
  * ends as a full build), otherwise the first four (CI). `--modes a,b`
  * picks modes.
  *
- * Usage: bun run test:build-matrix [--modes absent,prodsim,partial,authpartial,authoff,full]
+ * Usage: bun run test:build-matrix [--modes absent,prodsim,partial,authpartial,authoff,prodon,full]
  * Prints names and exit codes only, never a value.
  */
-const MODES = ["absent", "prodsim", "partial", "authpartial", "authoff", "full"] as const;
+const MODES = ["absent", "prodsim", "partial", "authpartial", "authoff", "prodon", "full"] as const;
 type Mode = (typeof MODES)[number];
 type FailingMode = "partial" | "authpartial";
 type BuildingMode = Exclude<Mode, FailingMode>;
-const NEEDS_ENV_FILE: Mode[] = ["authoff", "full"];
-const GATE: Record<BuildingMode, "off" | "prod" | "on"> = { absent: "off", prodsim: "prod", authoff: "on", full: "on" };
-const AUTH_GATE: Record<BuildingMode, "off" | "on"> = { absent: "off", prodsim: "off", authoff: "off", full: "on" };
+const NEEDS_ENV_FILE: Mode[] = ["authoff", "prodon", "full"];
+const GATE: Record<BuildingMode, "off" | "prod" | "on" | "prodon"> = {
+  absent: "off",
+  prodsim: "prod",
+  authoff: "on",
+  prodon: "prodon",
+  full: "on",
+};
+const AUTH_GATE: Record<BuildingMode, "off" | "on"> = { absent: "off", prodsim: "off", authoff: "off", prodon: "on", full: "on" };
 const PARTIAL_DUMMY = "m3-10-partial-dummy-value";
 const AUTH_PARTIAL_DUMMY = "m5-02-authpartial-dummy-key";
 /** What a failing build must print: the error marker, the variables it names, and those it must not name. */
@@ -81,6 +93,10 @@ function childEnv(mode: Mode): ChildEnv {
     for (const name of CMS_ENV_NAMES) env[name] = "";
     env[AUTH_KEY_NAME] = "";
   } else if (mode === "prodsim") {
+    env.VERCEL_ENV = "production";
+    for (const name of CMS_ENV_NAMES) env[name] = "";
+    env[AUTH_KEY_NAME] = "";
+  } else if (mode === "prodon") {
     env.VERCEL_ENV = "production";
   } else if (mode === "partial") {
     for (const name of CMS_ENV_NAMES) env[name] = "";

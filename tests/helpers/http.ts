@@ -22,6 +22,19 @@ function networkError(error: unknown): string {
 }
 
 /**
+ * The headers plus `Sec-Fetch-Site: same-origin` unless the caller set it,
+ * the way a browser sends a request from the site itself. Since M4 PR-2 the
+ * Payload `csrf` allow-list (payload/csrf.ts) ignores the staff cookie on a
+ * request with neither a listed `Origin` nor that header; AD9/AD10 send
+ * their own values.
+ */
+export function sameOriginHeaders(headers: HeadersInit | undefined = {}): Headers {
+  const merged = new Headers(headers);
+  if (!merged.has("Sec-Fetch-Site")) merged.set("Sec-Fetch-Site", "same-origin");
+  return merged;
+}
+
+/**
  * One request, body read included. A GET is retried once on a transport
  * error (e.g. a keep-alive socket the server closed between two requests);
  * GET is idempotent, other methods are never retried. The retry is reported
@@ -29,7 +42,7 @@ function networkError(error: unknown): string {
  */
 async function request(method: string, path: string, init: RequestInit): Promise<Raw> {
   const once = async (): Promise<Raw> => {
-    const response = await fetch(`${BASE_URL}${path}`, { ...init, method, redirect: "manual" });
+    const response = await fetch(`${BASE_URL}${path}`, { ...init, headers: sameOriginHeaders(init.headers), method, redirect: "manual" });
     return { status: response.status, headers: response.headers, text: await response.text() };
   };
   try {

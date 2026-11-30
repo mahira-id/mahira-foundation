@@ -5,8 +5,8 @@ import type { Payload } from "payload";
 import { LOCALES } from "../../lib/i18n/locales";
 
 /**
- * Snapshot and restore of a Payload global (a singleton) on the shared
- * `mahira-cms` (M3-09 for `about`, generalised in M3-11 for `learning-hub`).
+ * Snapshot and restore of a Payload global (a singleton) on the test
+ * database (M3-09 for `about`, generalised in M3-11 for `learning-hub`).
  * A test file that must change a global (publish, unpublish, texts)
  * snapshots it before its first write and restores it afterwards, then
  * proves equality with a second snapshot (diffGlobal must be []).

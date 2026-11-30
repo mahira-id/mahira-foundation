@@ -17,8 +17,12 @@ export const Media: CollectionConfig = {
     update: isStaff,
     delete: isStaff,
   },
+  // Images only since M4 PR-2 (SECURITY-REVIEW-M4 §5 O7, DECISIONS §2.23
+  // item 3): a PDF goes through Publication Files or Toolkit Files (private
+  // bucket), never into the public cover bucket. Same list as the `media`
+  // bucket's MIME limit (payload/storage.ts MEDIA_BUCKET).
   upload: {
-    mimeTypes: ["application/pdf", "image/png", "image/jpeg", "image/webp"],
+    mimeTypes: ["image/png", "image/jpeg", "image/webp"],
   },
   fields: [
     {

@@ -4,8 +4,10 @@ import { expect, test } from "@playwright/test";
  * Anonymous smoke checks (`@smoke`, M4-01). They need no fixtures and no CMS,
  * so they also run against Production after a deploy:
  * `bun run test:e2e --smoke --base-url https://mahira.id --production`.
- * Pages that need the CMS or accounts (404 in Production until PR-2) are not
- * checked here.
+ * Pages that need the CMS data or accounts are not checked here; S4 (only
+ * with `--production`, M4 PR-2) checks the three things that must hold on the
+ * live site once the CMS is on: the first-user door is closed, `/admin/login`
+ * is `noindex`, and `/api/keepalive` refuses a request without the cron secret.
  */
 test.describe("smoke", () => {
   test.skip(({ isMobile }) => isMobile, "one viewport is enough for the smoke checks");
@@ -57,4 +59,16 @@ test.describe("smoke", () => {
     expect(sitemap.status()).toBe(200);
     expect(await sitemap.text()).not.toContain("/privacy");
   });
-});
+  test("S4 Production: the first-user door is closed, /admin/login is noindex, /api/keepalive refuses without the secret @smoke", async ({ request }) => {
+    test.skip(process.env.E2E_EXPECT_PRODUCTION !== "1", "Production only (--production)");
+    // proxy.ts firstUserGuard answers a closed 404 on Production while a staff user exists.
+    expect((await request.get("/admin/create-first-user", { maxRedirects: 0 })).status()).toBe(404);
+    const register = await request.post("/api/users/first-register", { data: {}, maxRedirects: 0 });
+    expect(register.status()).toBe(404);
+    const login = await request.get("/admin/login", { maxRedirects: 0 });
+    expect(login.status()).toBe(200);
+    expect(login.headers()["x-robots-tag"]).toMatch(/noindex/);
+    const keepalive = await request.get("/api/keepalive", { maxRedirects: 0 });
+    expect(keepalive.status()).toBe(401);
+    expect(keepalive.headers()["cache-control"]).toMatch(/no-store/);
+  });});

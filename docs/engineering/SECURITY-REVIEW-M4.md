@@ -82,6 +82,15 @@ Huruf Jalur I mengikuti urutan di rencana PR-1: A region function `dub1`, B rule
 | O9 | Kontak dan proses respons insiden belum ditetapkan (RELEASE-CHECKLIST §3). | Owner menetapkan kontak dan langkah singkat (siapa dihubungi, rotasi kunci, pemberitahuan pengguna). | Sebelum rilis 1.0.0 |
 | O10 | Kontak privasi, reviewer hukum, retensi log/analytics (DECISIONS §2.22 keputusan 9; jawaban Owner 2, 3). | Tetap OPEN; ditampilkan sebagai "belum ditetapkan" di draf halaman privasi. | Sebelum rilis 1.0.0 |
 
+**Status PR-2 (2026-11-29; DECISIONS §2.23 dan §2.24; bukti TEST-PLAN §12.2 "Hasil M4 PR-2").**
+- **O1 (csrf) — dikerjakan, Owner setuju (jawaban A).** `payload/csrf.ts`: `https://mahira.id`, di Preview `https://${VERCEL_URL}` dan `https://${VERCEL_BRANCH_URL}`, lokal `localhost` 3000/3100/3200. Efek bagi Owner: `/admin` hanya lewat `https://mahira.id`; tautan `/admin` dari situs lain menampilkan login. Diuji AD9, AD10 dan uji rusak `csrf: []`; `/admin` di Preview dicek Owner di Cek Preview PR-2 B.
+- **O2 (`noindex` untuk `/admin`) — dikerjakan.** Header `X-Robots-Tag: noindex` pada semua jawaban `/admin` dan `/admin/*` saat CMS hidup (PX14, G16, smoke S4); Owner mengecek di Cek Preview PR-2 C.
+- **O4 (masa sesi) — terverifikasi, langkah Owner.** Docs Supabase "User sessions": plan Free hanya punya JWT expiry (bawaan 3600 detik) dan deteksi pemakaian ulang refresh token; time-box, timeout tidak aktif, dan satu sesi per pengguna khusus Pro. Dibiarkan bawaan; Owner mencatat nilai di dashboard (ENVIRONMENTS §3.1 go-live G).
+- **O5 (Next 16.4.5) — dikerjakan.** Next dan `eslint-config-next` di-pin exact `16.4.5` (`059b8bc`); semua cek DEC-006 dijalankan dan lulus (TEST-PLAN §12.2); `.kiro/steering/tech.md` diperbarui.
+- **O7 (`application/pdf` di `media`) — dikerjakan, Owner setuju.** Koleksi `media` hanya menerima `image/png`, `image/jpeg`, `image/webp` (MDU1); PDF hanya lewat Publication Files atau File toolkit.
+- **O9 (kontak insiden) — dikerjakan.** `incident@mahira.id` dan runbook insiden (ENVIRONMENTS §8); kontak privasi `privacy@mahira.id` di halaman privasi draf (O10 sebagian: reviewer hukum dan retensi tetap OPEN).
+- **O3** mengikuti Jalur I (selesai kecuali WAF 429, go-live N); **O6** disampaikan langsung ke Owner; **O8** pasca-launch.
+
 ## 6. Verifikasi
 
 Rincian ada di pesan commit di atas. Ringkasnya, pada pohon kode Area S gabungan (Node v26.13.0):

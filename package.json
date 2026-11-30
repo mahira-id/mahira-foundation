@@ -15,7 +15,13 @@
     "test": "node --import tsx --test --test-reporter=spec \"tests/unit/**/*.test.ts\"",
     "test:build-matrix": "node --import tsx scripts/test-build-matrix.ts",
     "test:integration": "node --import tsx scripts/test-integration.ts",
-    "test:e2e": "node --import tsx scripts/test-e2e.ts"
+    "test:e2e": "node --import tsx scripts/test-e2e.ts",
+    "db:local": "node --import tsx scripts/local-db.ts",
+    "ops:backup": "node --import tsx scripts/ops/backup.ts",
+    "ops:restore-test": "node --import tsx scripts/ops/restore-test.ts",
+    "ops:preflight": "node --import tsx scripts/ops/preflight.ts",
+    "ops:migrate": "node --import tsx scripts/ops/migrate.ts",
+    "ops:cleanup": "node --import tsx scripts/ops/cleanup.ts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "3.1164.0",
@@ -29,7 +35,7 @@
     "@vercel/analytics": "2.0.1",
     "@vercel/speed-insights": "2.1.1",
     "graphql": "^16.8.1",
-    "next": "16.4.4",
+    "next": "16.4.5",
     "payload": "3.93.0",
     "react": "19.3.0",
     "react-dom": "19.3.0"
@@ -42,7 +48,7 @@
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^9",
-    "eslint-config-next": "16.4.4",
+    "eslint-config-next": "16.4.5",
     "tailwindcss": "^4",
     "tsx": "4.23.15",
     "typescript": "^5"

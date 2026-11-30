@@ -12,8 +12,8 @@ import {
 } from "./global-state";
 
 /**
- * Snapshot and restore of the `about` global (M3-09) on the shared
- * `mahira-cms`: `tests/integration/about.test.ts` snapshots it before its
+ * Snapshot and restore of the `about` global (M3-09) on the test
+ * database: `tests/integration/about.test.ts` snapshots it before its
  * first write and restores it afterwards, then proves equality with a
  * second snapshot. Since M3-11 a wrapper of tests/helpers/global-state.ts
  * (the same snapshot, restore and diff for any global); the About names

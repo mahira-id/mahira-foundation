@@ -19,7 +19,7 @@ import {
   randomPassword,
   totalOf,
 } from "../helpers/fixtures";
-import { BASE_URL, assertServerUp, getPage, login, pageFact, postForm, rest, restFact, type PageResult } from "../helpers/http";
+import { BASE_URL, assertServerUp, getPage, login, pageFact, postForm, rest, restFact, sameOriginHeaders, type PageResult } from "../helpers/http";
 import { closeTestPayload, getTestPayload } from "../helpers/payload";
 import { fixturePdf } from "../helpers/pdf";
 import { assertSafeAuthTarget, countAuthUsers, createAuthUser, sweepAuthUsers, type TestUser } from "../helpers/supabase-admin";
@@ -55,7 +55,7 @@ function describePage(page: PageResult): string {
 }
 
 async function download(id: number, headers: Record<string, string> = {}): Promise<{ status: number; storageHost: boolean }> {
-  const response = await fetch(`${BASE_URL}/api/files/${id}/download`, { headers, redirect: "manual" });
+  const response = await fetch(`${BASE_URL}/api/files/${id}/download`, { headers: sameOriginHeaders(headers), redirect: "manual" });
   await response.arrayBuffer();
   const location = response.headers.get("location");
   return { status: response.status, storageHost: location ? new URL(location).host.endsWith(".storage.supabase.co") : false };
@@ -171,10 +171,11 @@ describe("public and staff identity boundary (M5-01: SPIKE-002, DEC-008, DEC-009
       ["JWT", { Authorization: `JWT ${accessToken}` }],
       ["payload-token = access token", { Cookie: `payload-token=${accessToken}` }],
     ] as const) {
-      const response = await fetch(`${BASE_URL}/api/users/me`, { headers });
+      // Sec-Fetch-Site same-origin: the cookie reaches Payload's check (csrf allow-list, M4 PR-2).
+      const response = await fetch(`${BASE_URL}/api/users/me`, { headers: sameOriginHeaders(headers) });
       const body = (await response.json()) as { user?: unknown };
       assert.equal(body.user ?? null, null, `${name}: /api/users/me with the public ${label} (HTTP ${response.status})`);
-      const publications = await fetch(`${BASE_URL}/api/publications`, { headers });
+      const publications = await fetch(`${BASE_URL}/api/publications`, { headers: sameOriginHeaders(headers) });
       await publications.arrayBuffer();
       assert.equal(publications.status, 403, `${name}: /api/publications with the public ${label}`);
     }

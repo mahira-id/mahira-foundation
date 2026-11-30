@@ -7,7 +7,8 @@ import { isCmsEnabled } from "@/payload/env";
 
 /**
  * /sitemap.xml (M3-07, DEC-021, Owner M3-07 decision 4). With the CMS off
- * (Vercel Production today) it is static and lists only `/`. With the CMS on
+ * it is static and lists only `/`. With the CMS on (also in Vercel
+ * Production since M4 PR-2, DECISIONS §2.22 decision 6)
  * it is read at request time through the public read layer (no
  * `"use cache"`, so no cache tag to revalidate; a publish or unpublish shows
  * on the next request): `/`, both indexes, the About page of each locale

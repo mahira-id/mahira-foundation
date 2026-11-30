@@ -66,14 +66,15 @@ describe("privacy page content (M4-02 decision 9)", () => {
     assert.match(en, /within 14 days/);
   });
 
-  test("PRU5 contact, reviewer and retention stay OPEN: no email address, no invented period", () => {
+  test("PRU5 contact is privacy@mahira.id only; reviewer and retention stay OPEN: no invented period", () => {
     for (const locale of LOCALES) {
       const text = fullText(getPrivacyContent(locale));
-      assert.equal(/[\w.+-]+@[\w-]+\.[\w.-]+/.test(text), false, `${locale}: no email address in the text`);
+      const addresses = [...new Set((text.match(/[\w.+-]+@[\w-]+\.[\w.-]+/g) ?? []).map((address) => address.replace(/\.+$/, "")))];
+      assert.deepEqual(addresses, ["privacy@mahira.id"], `${locale}: privacy@mahira.id is the only address in the text`);
       assert.equal(/\b\d+\s*(hari|bulan|tahun|days|months|years)\b/i.test(text.replace(/14 (hari|days)/g, "")), false, `${locale}: no period besides the 14 days`);
     }
-    assert.match(fullText(getPrivacyContent("id")), /belum ditetapkan \(diisi sebelum rilis 1\.0\.0\)/);
-    assert.match(fullText(getPrivacyContent("en")), /not yet decided \(to be filled in before release 1\.0\.0\)/);
+    assert.match(fullText(getPrivacyContent("id")), /Alamat kontak privasi: privacy@mahira\.id\. Reviewer hukum belum ditetapkan\./);
+    assert.match(fullText(getPrivacyContent("en")), /Privacy contact address: privacy@mahira\.id\. The legal reviewer is not yet named\./);
     assert.match(fullText(getPrivacyContent("id")), /Lama penyimpanan log server dan data statistik belum ditetapkan/);
     assert.match(fullText(getPrivacyContent("en")), /How long server logs and statistics are kept is not yet decided/);
   });

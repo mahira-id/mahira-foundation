@@ -7,7 +7,9 @@
  *   accounts on: it also belongs to the CMS set (storage), so a Preview with
  *   only the CMS variables keeps building with accounts off.
  * - Key set, URL missing: readAuthEnv() throws, so build and start fail.
- * - VERCEL_ENV=production: off, whatever is set (accounts open in M4).
+ * - Vercel Production follows the same rules as Preview and local runs
+ *   (M4 PR-2, DECISIONS §2.22 decision 6): `VERCEL_ENV` no longer turns
+ *   accounts off.
  *
  * Both values are server-only: no NEXT_PUBLIC_ name, never sent to the
  * browser. Error messages name variables only, never a value.
@@ -24,16 +26,11 @@ function value(name: string): string {
   return process.env[name] ?? "";
 }
 
-function isVercelProduction(): boolean {
-  return process.env.VERCEL_ENV === "production";
-}
-
 /**
  * The account environment, or null when accounts are off.
  * Throws when the key is set without the URL.
  */
 export function readAuthEnv(): AuthEnv | null {
-  if (isVercelProduction()) return null;
   const publishableKey = value(AUTH_KEY_NAME);
   if (publishableKey === "") return null;
   const url = value(AUTH_URL_NAME);
@@ -45,5 +42,5 @@ export function readAuthEnv(): AuthEnv | null {
 
 /** True when the account routes are on. Never throws. */
 export function isAuthEnabled(): boolean {
-  return !isVercelProduction() && value(AUTH_KEY_NAME) !== "" && value(AUTH_URL_NAME) !== "";
+  return value(AUTH_KEY_NAME) !== "" && value(AUTH_URL_NAME) !== "";
 }

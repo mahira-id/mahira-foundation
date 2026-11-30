@@ -30,7 +30,11 @@ async function loginAsEditor(page: Page): Promise<void> {
 /** Opens the fixture publication's edit page (content locale: id) and returns its response. */
 async function openPublicationEdit(page: Page) {
   const { pub } = facts();
-  const found = await page.request.get(`/api/publications?where[slug][equals]=${pub.slug}&depth=0&limit=1`);
+  // A browser adds Sec-Fetch-Site itself; Playwright's request context does not, and with the csrf list
+  // (payload/csrf.ts, M4 PR-2) Payload ignores a staff cookie without it.
+  const found = await page.request.get(`/api/publications?where[slug][equals]=${pub.slug}&depth=0&limit=1`, {
+    headers: { "Sec-Fetch-Site": "same-origin" },
+  });
   expect(found.status()).toBe(200);
   const id = ((await found.json()) as { docs: { id: number }[] }).docs[0]?.id;
   expect(typeof id).toBe("number");

@@ -427,9 +427,14 @@ describe("payload/collections/PublicationFiles.ts and Publications.files", () =>
         assert.equal(await runAccess(publications, anonymousGraphql), false, "Publications: anonymous GraphQL");
       });
     }
+    // M4 PR-2 (DECISIONS §2.22 decision 6): Production follows the account env set like Preview.
     await withAccounts(true, async () => {
       process.env.VERCEL_ENV = "production";
-      assert.deepEqual(publicAccessLevels(), ["public"], "VERCEL_ENV=production: accounts off, registered hidden");
+      assert.deepEqual(publicAccessLevels(), ["public", "registered"], "VERCEL_ENV=production with accounts on: registered listed");
+    });
+    await withAccounts(false, async () => {
+      process.env.VERCEL_ENV = "production";
+      assert.deepEqual(publicAccessLevels(), ["public"], "VERCEL_ENV=production with accounts off: registered hidden");
     });
     for (const operation of ["create", "update", "delete"] as const) {
       const access = PublicationFiles.access?.[operation] as Access;

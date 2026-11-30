@@ -2,8 +2,9 @@ import { randomBytes } from "node:crypto";
 import type { Payload } from "payload";
 
 /**
- * Fixture isolation on the shared `mahira-cms` database (M3-10, Owner
- * 2026-11-11, P2 A).
+ * Fixture isolation on the test database (M3-10, Owner 2026-11-11, P2 A; the
+ * local test database since M4 PR-2, DECISIONS §2.23 decision 7). The Auth and
+ * Storage areas still write `fixture-test-` users and objects to `mahira.id`.
  *
  * Every record a test writes carries a prefix the existing data does not use
  * (`fixture-m2-*`, `fixture-topic-*`, `fixture-type-*`, `fixture-author-*`,
@@ -27,6 +28,7 @@ export type Area =
   | "account-pages"
   | "admin"
   | "auth-boundary"
+  | "cleanup"
   | "detail"
   | "downloads"
   | "e2e"

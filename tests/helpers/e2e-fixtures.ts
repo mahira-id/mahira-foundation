@@ -19,7 +19,7 @@ import { assertSafeAuthTarget, countAuthUsers, createAuthUser, sweepAuthUsers } 
 
 /**
  * Fixtures of the E2E suite (`bun run test:e2e`, M4-01, DECISIONS §2.22
- * decision 13), area `e2e`, written to the shared `mahira-cms` and to the
+ * decision 13), area `e2e`, written to the local test database and to the
  * APP project's Auth through the same guards as the integration tests: slugs,
  * file names and email local parts start with `fixture-test-e2e-`, the
  * Owner's account is never touched, and `cleanupE2eFixtures` removes

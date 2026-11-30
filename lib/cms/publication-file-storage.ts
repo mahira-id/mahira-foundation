@@ -66,6 +66,26 @@ function objectFolder(file: StoredFile): string {
   return prefix && objectKey ? `${prefix}/${objectKey}` : prefix || objectKey;
 }
 
+/**
+ * Object key of a stored file in its bucket, as plugin-cloud-storage 3.93.0
+ * reads and deletes it: `<prefix>/<_objectKey>/<filename>` with the empty
+ * parts left out, each part cleaned the same way. Throws FileStorageError
+ * for a missing name or one with nothing left. Also used by the pre-go-live
+ * cleanup (scripts/ops/cleanup-plan.ts) to match bucket objects to records.
+ */
+export function storedObjectKey(file: StoredFile): string {
+  if (typeof file.filename !== "string" || file.filename === "") throw new FileStorageError();
+  let name: string;
+  try {
+    // Same cleaning as the adapter's read path; throws on a name with nothing left.
+    name = sanitizeFilename(file.filename);
+  } catch {
+    throw new FileStorageError();
+  }
+  const folder = sanitizePrefix(objectFolder(file));
+  return folder ? `${folder}/${name}` : name;
+}
+
 let client: S3Client | undefined;
 
 /** One S3 client per process, built from the CMS env on first use. */
@@ -85,14 +105,11 @@ function storageClient(): S3Client {
 export async function signedFileUrl(file: StoredFile, s3?: S3Client): Promise<string> {
   let url: string;
   try {
-    if (typeof file.filename !== "string" || file.filename === "") throw new FileStorageError();
-    // Same cleaning as the adapter's read path; throws on a name with nothing left.
-    const name = sanitizeFilename(file.filename);
-    const folder = sanitizePrefix(objectFolder(file));
+    const key = storedObjectKey(file);
     const command = new GetObjectCommand({
       Bucket: FILES_BUCKET,
-      Key: folder ? `${folder}/${name}` : name,
-      ResponseContentDisposition: attachmentDisposition(name),
+      Key: key,
+      ResponseContentDisposition: attachmentDisposition(sanitizeFilename(file.filename as string)),
     });
     url = await getSignedUrl(s3 ?? storageClient(), command, { expiresIn: SIGNED_DOWNLOAD_TTL_SECONDS });
   } catch {

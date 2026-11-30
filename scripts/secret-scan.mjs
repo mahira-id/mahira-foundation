@@ -1,20 +1,24 @@
 #!/usr/bin/env node
-// Secret scan: fails if any value from .env.local appears in the given files
-// or directories. Prints key names and file paths only, never values.
+// Secret scan: fails if any value from .env.local, .env.prod-ops or .env.local-db
+// appears in the given files or directories. Prints key names and file paths
+// only, never values. .env.local is required (as before); .env.prod-ops
+// (production credentials for the ops scripts) and .env.local-db (local test
+// database URI) are read when they exist and skipped when they do not, since
+// M4 PR-2 moved the production DB URIs and passwords out of .env.local.
 //
 // Usage: node scripts/secret-scan.mjs <path> [<path> ...]
-
-import { readdirSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-
 const MIN_LENGTH = 12;
 const SKIP_DIRS = new Set(["node_modules", ".git"]);
-
-const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const envFile = path.join(repoRoot, ".env.local");
-
-function loadNeedles() {
+// SECRET_SCAN_ROOT is a test hook (tests/unit/secret-scan.test.ts): the folder that holds the env files.
+const repoRoot = process.env.SECRET_SCAN_ROOT
+  ? path.resolve(process.env.SECRET_SCAN_ROOT)
+  : path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const REQUIRED_ENV_FILE = ".env.local";
+const OPTIONAL_ENV_FILES = [".env.prod-ops", ".env.local-db"];
+function needlesFrom(envFile) {
   const needles = [];
   const text = readFileSync(envFile, "utf8").replace(/^\uFEFF/, "");
   for (const rawLine of text.split(/\r?\n/)) {
@@ -47,7 +51,14 @@ function loadNeedles() {
   }
   return needles;
 }
-
+function loadNeedles() {
+  const needles = needlesFrom(path.join(repoRoot, REQUIRED_ENV_FILE));
+  for (const name of OPTIONAL_ENV_FILES) {
+    const file = path.join(repoRoot, name);
+    if (existsSync(file)) needles.push(...needlesFrom(file));
+  }
+  return needles;
+}
 function* walk(target) {
   const stats = statSync(target);
   if (stats.isFile()) {
@@ -60,17 +71,14 @@ function* walk(target) {
     yield* walk(path.join(target, entry.name));
   }
 }
-
 const targets = process.argv.slice(2);
 if (targets.length === 0) {
   console.error("usage: node scripts/secret-scan.mjs <path> [<path> ...]");
   process.exit(2);
 }
-
 const needles = loadNeedles();
 let files = 0;
 let found = 0;
-
 for (const target of targets) {
   const absolute = path.resolve(process.cwd(), target);
   for (const file of walk(absolute)) {
@@ -84,7 +92,6 @@ for (const target of targets) {
     }
   }
 }
-
 if (found > 0) {
   process.exitCode = 1;
 } else {

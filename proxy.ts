@@ -9,8 +9,9 @@ import { isCmsEnabled } from "@/payload/env";
  * before the CMS gate. The public-account routes `/{id,en}/{login,register,
  * forgot-password,reset-password,account}` and the form handlers
  * `/{id,en}/auth/*` answer the same closed 404 while accounts are off (no
- * APP_SUPABASE_PUBLISHABLE_KEY, or VERCEL_ENV=production; lib/auth/env.ts),
- * also for POST. While they are on, only `GET /{locale}/account` touches the
+ * APP_SUPABASE_PUBLISHABLE_KEY; lib/auth/env.ts), also for POST. Since M4
+ * PR-2 Vercel Production follows the same env rules (DECISIONS §2.22
+ * decision 6). While they are on, only `GET /{locale}/account` touches the
  * session here: lib/auth/proxy-session.ts refreshes it with getClaims() or
  * answers 307 to `/{locale}/login`. Every other account path goes on with
  * `X-Robots-Tag: noindex`; the handlers check Origin and verify identity
@@ -20,11 +21,11 @@ import { isCmsEnabled } from "@/payload/env";
  *
  * CMS gate (M3-00, Owner 2026-11-10, Opsi A).
  *
- * When the CMS is off (no CMS env, or VERCEL_ENV=production; see
- * payload/env.ts), `/admin` and `/api/*` answer 404. Payload Server Functions
- * POST to `/admin`, so they are covered too. The CMS-backed public pages
- * `/id/publications` and `/en/publications` (M3-01) answer 404 as well, so
- * Production shows no publication pages until M4. The About page
+ * When the CMS is off (no CMS env; see payload/env.ts; since M4 PR-2 also
+ * in Vercel Production, DECISIONS §2.22 decision 6), `/admin` and `/api/*`
+ * answer 404. Payload Server Functions POST to `/admin`, so they are covered
+ * too. The CMS-backed public pages `/id/publications` and `/en/publications`
+ * (M3-01) answer 404 as well. The About page
  * `/id/about` and `/en/about` (M3-09, DECISIONS §2.15 decision 1) is
  * CMS-backed too and answers the same 404, and so do the Learning Hub
  * catalog and detail pages `/{id,en}/learning-hub/...` (M3-12, DECISIONS
@@ -49,9 +50,15 @@ import { isCmsEnabled } from "@/payload/env";
  * `/admin` ↔ `/admin/login` loop). This only checks that a cookie exists;
  * Payload still verifies the token on every request.
  *
+ * Admin noindex (M4 PR-2, SECURITY-REVIEW-M4 §5 O2): when the CMS is on,
+ * every `/admin` and `/admin/*` answer of this proxy (passed on or the 307)
+ * carries `X-Robots-Tag: noindex`, so no admin page is indexed now that the
+ * CMS is on in Production. The closed 404 carries it already.
+ *
  * First-user guard (M4-02, DECISIONS §2.22 decision 6): checked before both
- * gates, for every method, so it still holds when PR-2 opens the CMS gate in
- * Production. See firstUserGuard.
+ * gates, for every method. Since M4 PR-2 opened the CMS gate in Production
+ * it is what closes Payload's first-user page and endpoint there. See
+ * firstUserGuard.
  */
 export async function proxy(request: NextRequest) {
   const firstUser = firstUserGuard(request.nextUrl.pathname, process.env.VERCEL_ENV === "production");
@@ -65,7 +72,9 @@ export async function proxy(request: NextRequest) {
     return response;
   }
   if (isCmsEnabled()) {
-    return needsAdminLogin(request) ? redirectToAdminLogin(request) : NextResponse.next();
+    const response = needsAdminLogin(request) ? redirectToAdminLogin(request) : NextResponse.next();
+    if (isAdminPath(request.nextUrl.pathname)) response.headers.set("X-Robots-Tag", "noindex");
+    return response;
   }
   return closed();
 }
