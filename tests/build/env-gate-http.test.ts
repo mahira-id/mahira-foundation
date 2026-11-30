@@ -276,7 +276,16 @@ describe(`env gate over HTTP (GATE_MODE=${MODE || "unset"})`, () => {
     });
   }
 
-  for (const [index, path] of ["/robots.txt", "/icon.svg", "/favicon.ico"].entries()) {
+  // G2.4–G2.6 (Owner 2026-11-30): the new icon files and the manifest route
+  // are reachable in every mode, outside the CMS gate.
+  for (const [index, path] of [
+    "/robots.txt",
+    "/icon.svg",
+    "/favicon.ico",
+    "/icon1.png",
+    "/apple-icon.png",
+    "/manifest.webmanifest",
+  ].entries()) {
     test(`G2.${index + 1} GET ${path}: 200`, async () => {
       assert.equal((await request("GET", path)).status, 200);
     });
