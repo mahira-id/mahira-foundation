@@ -22,7 +22,7 @@ Gunakan checklist ini untuk setiap release candidate. Tandai N/A dengan alasan, 
 - [ ] Database ownership and migration authority documented.
 - [ ] Production migrations reviewed and rehearsed in staging.
 - [ ] Seed scripts do not include personal/sensitive production data.
-- [ ] Backup completed and restore procedure has recent evidence.
+- [x] Backup completed and restore procedure has recent evidence. (Uji restore 2026-11-29 PASS; backup Production 2026-11-30 set `20261130T084613Z` PASS; DEC-023 Accepted, DECISIONS §2.25.)
 - [ ] Storage object lifecycle and orphan cleanup understood.
 
 ## 3. Security and privacy
@@ -62,14 +62,14 @@ Status M4 PR-2 (2026-11-29; DECISIONS §2.23 dan §2.24): kontak privasi `privac
 
 ## 6. Reliability and operations
 
-- [ ] Production environment variables checked and isolated from staging. (Tujuh variabel Production, pasangan kunci S3 dan `PAYLOAD_SECRET` khusus Production, Preview dicabut: ENVIRONMENTS §3.1 go-live H dan K. Tidak ada project staging, DECISIONS §2.22 keputusan 3.)
+- [x] Production environment variables checked and isolated from staging. (Dicek 2026-11-30: tujuh variabel, semuanya Production-only dan Sensitive, 0 variabel Preview; DECISIONS §2.25. Tujuh variabel Production, pasangan kunci S3 dan `PAYLOAD_SECRET` khusus Production, Preview dicabut: ENVIRONMENTS §3.1 go-live H dan K. Tidak ada project staging, DECISIONS §2.22 keputusan 3.)
 - [ ] DNS/domain and TLS verified.
 - [ ] Email authentication and delivery smoke test performed if email is in scope.
-- [ ] Error monitoring and uptime check are active. (Vercel Logs, Analytics, Speed Insights, monitor uptime ke `/id/publications`, Search Console, cron keep-alive harian: ENVIRONMENTS §8 dan go-live M; tanpa Sentry, DECISIONS §2.22 keputusan 8.)
+- [x] Error monitoring and uptime check are active. (Aktif 2026-11-30: Vercel Logs, Analytics, Speed Insights, UptimeRobot ke `https://mahira.id` dan `https://mahira.id/admin`, Search Console, cron keep-alive harian; DEC-022 Accepted, DECISIONS §2.25; ENVIRONMENTS §8 dan go-live M; tanpa Sentry, DECISIONS §2.22 keputusan 8.)
 - [ ] Alert routing and runbook owner identified.
 - [ ] Cache invalidation/revalidation verified on publish/unpublish.
 - [ ] Rollback procedure and previous known-good release identified. (Vercel Instant Rollback atau Redeploy commit lama; Supabase "Resume project"; restore dari backup: ENVIRONMENTS §7 dan §8. Backup dan uji restore ke PostgreSQL lokal sudah dijalankan 2026-11-29, RPO 7 hari, RTO 1 hari kerja.)
-- [ ] Smoke tests pass after deployment.
+- [x] Smoke tests pass after deployment. (Go-live J 2026-11-30: smoke 9 lulus, 5 dilewati, 0 gagal; login admin, alur akun, dan **Run** cron lulus. Ulangi sesudah deploy rilis `1.0.0`.)
 - [ ] Known issues and support contact documented. Known issues yang diterima Owner (DECISIONS §2.22 keputusan 16; tidak diperbaiki di M4; tulis ulang di catatan rilis 1.0.0):
   - Redirect slug publikasi lama untuk pengunjung tanpa JavaScript (batas yang diketahui dari M3-07; DECISIONS §2.13 butir 8 dan §2.14 keputusan 16).
   - `/xx/publications` (locale tidak dikenal) dijawab 404 bawaan Next tanpa atribut `lang` (axe `html-has-lang`; tes E2E A4 mengizinkan tepat temuan ini; M3-07, §2.14 keputusan 16).
