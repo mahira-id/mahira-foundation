@@ -1,7 +1,7 @@
 import type { MetadataRoute } from "next";
 import { connection } from "next/server";
 
-import { getLearningHubSitemap, getPublicAboutLocales, getSitemapPublications } from "@/lib/cms/public-content";
+import { getEventsSitemap, getLearningHubSitemap, getPublicAboutLocales, getSitemapPublications } from "@/lib/cms/public-content";
 import { sitemapEntries } from "@/lib/seo/metadata";
 import { isCmsEnabled } from "@/payload/env";
 
@@ -15,11 +15,17 @@ import { isCmsEnabled } from "@/payload/env";
  * where it exists (M3-09, DECISIONS §2.15 decision 8), every published +
  * public detail page with its `updatedAt`, and the Learning Hub catalog of
  * each locale where it exists plus every visible guide (M3-12, DECISIONS
- * §2.16 decision 13A). A failed read throws (HTTP 500; the read layer logs
- * the error name only).
+ * §2.16 decision 13A), and the events index of both locales plus every
+ * visible event page (M8-02, DECISIONS §2.27). A failed read throws (HTTP
+ * 500; the read layer logs the error name only).
  */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   if (!isCmsEnabled()) return sitemapEntries(null);
   await connection();
-  return sitemapEntries(await getSitemapPublications(), await getPublicAboutLocales(), await getLearningHubSitemap());
+  return sitemapEntries(
+    await getSitemapPublications(),
+    await getPublicAboutLocales(),
+    await getLearningHubSitemap(),
+    await getEventsSitemap(),
+  );
 }

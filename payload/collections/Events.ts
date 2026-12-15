@@ -4,7 +4,7 @@ import { isAdmin, isAnonymousLocalRead, isStaff, staffRoleOf } from "../access/r
 import { validateSlug } from "../fields/slug";
 import { structuredSectionsField } from "../fields/structured-sections";
 import { denyPublicFallback } from "../hooks/deny-public-fallback";
-import { REGISTRATION_URL_MAX_LENGTH, validateEventEnd, validateRegistrationUrl } from "../../lib/events/event-view";
+import { REGISTRATION_URL_MAX_LENGTH, validateEventEnd, validateRegistrationUrl } from "../../lib/events/event-fields";
 
 /**
  * Event (M8-02, DECISIONS §2.27; Owner answers 9–12, 19–20).

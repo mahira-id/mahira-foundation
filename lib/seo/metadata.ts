@@ -2,6 +2,7 @@ import type { Metadata, MetadataRoute } from "next";
 
 import { aboutPath, type AboutPage } from "@/lib/about/about-view";
 import type { SitemapPublication } from "@/lib/cms/sitemap-query";
+import { eventPath, eventsPath, type EventsSitemap } from "@/lib/events/event-view";
 import { LOCALES, otherLocale, type Locale } from "@/lib/i18n/locales";
 import { learningHubPath, resourcePath, type CatalogPlan, type GuidePage, type LearningHubSitemap } from "@/lib/learning-hub/catalog-view";
 import type { PublicationDetail } from "@/lib/publications/detail-view";
@@ -209,12 +210,15 @@ export function guideMetadata(guide: GuidePage, alternates: Partial<Record<Local
  * every published + public detail page with its `updatedAt` (Owner M3-07
  * decision 4) and, since M3-12 (DECISIONS §2.16 decision 13A), the Learning
  * Hub catalog of every locale where it exists and every visible guide and,
- * since M3-13 (§2.17 decision 7A), every visible toolkit (never a PDF file).
+ * since M3-13 (§2.17 decision 7A), every visible toolkit (never a PDF file)
+ * and, since M8-02 (DECISIONS §2.27), the events index of both locales and
+ * every visible event page.
  */
 export function sitemapEntries(
   publications: SitemapPublication[] | null,
   aboutLocales: { locale: Locale; updatedAt: string | null }[] = [],
   learningHub: LearningHubSitemap = { catalogs: [], guides: [] },
+  events: EventsSitemap = { indexes: [], events: [] },
 ): MetadataRoute.Sitemap {
   const home = { url: `${SITE_URL}/` };
   if (publications === null) return [home];
@@ -235,6 +239,8 @@ export function sitemapEntries(
       const path = resourcePath(guide.locale, guide.slug);
       return path ? [{ url: `${SITE_URL}${path}`, ...lastModified(guide.lastModified) }] : [];
     }),
+    ...events.indexes.map((index) => ({ url: `${SITE_URL}${eventsPath(index.locale)}`, ...lastModified(index.lastModified) })),
+    ...events.events.map((event) => ({ url: `${SITE_URL}${eventPath(event.locale, event.slug)}`, ...lastModified(event.lastModified) })),
   ];
 }
 
