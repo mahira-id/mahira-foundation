@@ -25,6 +25,7 @@ Baseline kebutuhan produk untuk platform publikasi, Learning Hub, akun pengguna,
 | Penyusun awal      | Product & Engineering working draft                                      |
 | Status persetujuan | Belum disetujui; memerlukan validasi stakeholder                         |
 | Perubahan utama    | Dokumen awal berdasarkan percakapan teknis dan arahan visual 04 Nov 2026 |
+| Perubahan 2026-12-15 | Arahan Owner (DECISIONS §2.27): Acara dan Bergabung masuk cakupan pra-launch (milestone M8); Event keluar dari M6. Diubah: §6.1, §6.4, §7, §10, §13 |
 | Perubahan 2026-11-12 | Arahan Owner (DECISIONS §2.8): Learning Hub dan akun publik level `registered` masuk cakupan launch; entitlement subscriber dan pembayaran setelah launch (Phase 2). Diubah: §4, §6.2, §6.3, §7, §10, §12 D-04/D-06, §13, glosarium |
 | Relasi dokumen     | PDD-MID untuk keputusan desain; SRS-MID untuk spesifikasi sistem         |
 
@@ -110,6 +111,8 @@ Catatan: segmen mahasiswa/pendidik berasal dari referensi Learning Hub pada doku
 
 - **About:** informasi organisasi, fokus kerja, tim, kolaborasi, dan kontak; isi final perlu diberikan organisasi.
 
+- **Acara (pra-launch, M8-02; DECISIONS §2.27):** `/{locale}/events` memuat acara mendatang dan acara lampau dalam grid kartu, dengan halaman detail dan tautan pendaftaran eksternal; tanpa pendaftaran di situs.
+- **Bergabung (pra-launch, M8-03; DECISIONS §2.27):** `/{locale}/join` memuat peluang terbuka yang dikelola di CMS; tiap kartu menuju form lamaran tanpa login (CV PDF maksimal 2 MB). Di Production form dibuka hanya sesudah kebijakan privasi mencakup data lamaran (sakelar CMS; M8-04; DEC-020).
 - **SEO & sharing:** metadata halaman, canonical, sitemap, robots, Open Graph, dan URL yang stabil.
 
 ## 6.2 Learning Hub
@@ -144,6 +147,7 @@ Catatan: segmen mahasiswa/pendidik berasal dari referensi Learning Hub pada doku
 
 - **Peran staf:** minimum Admin dan Editor. Reviewer atau Finance bersifat opsional sesuai proses organisasi.
 
+- **Lamaran (M8-03):** peluang dikelola Admin dan Editor; lamaran dan CV hanya dapat dibaca Admin (DECISIONS §2.27).
 - **Pemisahan identitas:** akun staf dikelola melalui Payload; akun umum melalui Supabase Auth. Registrasi publik tidak boleh mengangkat pengguna menjadi staf.
 
 # 7. Prioritas dan rencana rilis
@@ -154,11 +158,12 @@ Catatan: segmen mahasiswa/pendidik berasal dari referensi Learning Hub pada doku
 | MVP — Publication platform        | Situs publik bilingual-ready, CMS/admin editorial, katalog dan detail publikasi, metadata SEO, search dasar, file publik, role staf. | Editor dapat menerbitkan publikasi nyata; halaman dapat ditemukan dan dibagikan; staging dapat didemokan. |
 | Learning Hub (pra-launch, M3-11–M3-13) | Katalog per tema, embed video/playlist YouTube, panduan, toolkit unduhan publik; tanpa login, progress, kuis, sertifikat (DEC-014). Detail model, route, dan storage toolkit diputuskan 2026-11-17 (DECISIONS §2.16). | AC 9 lulus di staging.                                                                                    |
 | Akses pengguna publik (pra-launch, M5, level `registered`) | Registrasi/login/logout/reset, verifikasi email (DEC-019), area akun minimal, evaluator akses server-side, unduhan file `registered` lewat private bucket dengan signed URL (DECISIONS §2.8 Q1 A). | Matriks akses kolom Visitor/Registered/Editor/Admin teruji otomatis; file privat tidak bocor; AC 5, 6 (file `registered`), 10 lulus. |
+| Pra-launch UI, Acara, Bergabung (M8) | Refresh UI publikasi (cover, grid, tab landing, navigasi header), Acara, dan Bergabung dengan form lamaran (DECISIONS §2.27). | AC 11 dan 12 lulus; harus DONE sebelum rilis 1.0.0. |
 | Launch hardening (M4)             | Performance, accessibility, security review, backup restore, monitoring, privacy/legal readiness, content migration.                 | Checklist rilis dan pemulihan teruji; AC 8 lulus; rilis produksi 1.0.0.                                   |
-| Expansion pasca-launch (M6)       | Event, newsletter, form jaringan dosen (DECISIONS §2.8 Q3 A), bookmark/riwayat/analitik sesuai prioritas.                            | Fitur didorong kebutuhan penggunaan aktual.                                                               |
+| Expansion pasca-launch (M6)       | Newsletter, form jaringan dosen (DECISIONS §2.8 Q3 A; Event dipindah ke M8-02, §2.27), bookmark/riwayat/analitik sesuai prioritas.                            | Fitur didorong kebutuhan penggunaan aktual.                                                               |
 | Phase 2 — Subscription pasca-launch (M7) | Entitlement manual subscriber, file subscriber, payment gateway, webhook idempotent, status subscription, tagihan, perpanjangan dan pembatalan. | Uji sukses/gagal bayar, webhook duplikat, kedaluwarsa, dan perubahan entitlement; kolom subscriber matriks akses teruji. |
 
-Urutan baris di atas adalah urutan eksekusi sejak 2026-11-12 (DECISIONS §2.8): M0–M2 → M3 → M5 → M4 (launch) → M6 / M7.
+Urutan baris di atas adalah urutan eksekusi sejak 2026-11-12 (DECISIONS §2.8): M0–M2 → M3 → M5 → M8 → M4 (launch) → M6 / M7 (§2.27).
 
 # 8. Model akses konten
 
@@ -194,6 +199,7 @@ Target bahasa yang dibahas adalah Bahasa Indonesia dan Bahasa Inggris, dengan UR
 
 - **Bukan LMS penuh saat launch:** belum mencakup progress tracking, sertifikasi, kelas berbayar, penilaian kompleks, atau learning path adaptif (DEC-014).
 
+- **Bukan sistem pendaftaran event dan bukan sistem rekrutmen penuh:** Acara hanya menautkan pendaftaran eksternal; Bergabung hanya menerima lamaran untuk ditinjau staf di `/admin`, tanpa email ke pelamar dan tanpa login (M8, DECISIONS §2.27).
 - **Bukan sistem pembayaran saat launch:** subscription dan entitlement subscriber setelah launch (Phase 2, M7); model akses tetap menyiapkan level `subscriber`.
 
 - **Bukan SPA murni untuk seluruh situs:** halaman publik memerlukan HTML yang siap diindeks dan metadata unik per halaman.
@@ -231,7 +237,7 @@ Target bahasa yang dibahas adalah Bahasa Indonesia dan Bahasa Inggris, dengan UR
 
 # 13. Kriteria penerimaan produk saat launch
 
-Pemetaan fase (DECISIONS §2.8): AC 1–4 dan 7 = MVP publikasi (M3); AC 9 = Learning Hub (M3-11–M3-13); AC 5, bagian `registered` AC 6, dan AC 10 = akun publik (M5); AC 8 = launch (M4); bagian subscriber AC 6 = Phase 2 (M7).
+Pemetaan fase (DECISIONS §2.8; AC 11 dan 12 = pra-launch M8, §2.27): AC 1–4 dan 7 = MVP publikasi (M3); AC 9 = Learning Hub (M3-11–M3-13); AC 5, bagian `registered` AC 6, dan AC 10 = akun publik (M5); AC 8 = launch (M4); bagian subscriber AC 6 = Phase 2 (M7).
 
 > **1.** Pengunjung anonim dapat menemukan katalog publikasi, membuka halaman detail, membaca ringkasan, dan memahami aturan akses.
 >
@@ -253,6 +259,10 @@ Pemetaan fase (DECISIONS §2.8): AC 1–4 dan 7 = MVP publikasi (M3); AC 9 = Lea
 >
 > **10.** *(Launch, M5; DECISIONS §2.8 Q1 A)* Pengguna terdaftar dapat memverifikasi email, mereset password, melihat area akun minimal, dan mengunduh file `registered` setelah cek sesi di server; pengunjung anonim ditolak; registrasi tidak memberi hak staf (DEC-009).
 
+>
+> **11.** *(Pra-launch, M8-02; DECISIONS §2.27)* Pengunjung dapat melihat acara mendatang lalu acara lampau, membuka detail acara, dan menuju pendaftaran eksternal.
+>
+> **12.** *(Pra-launch, M8-03; DECISIONS §2.27)* Pengunjung dapat melihat peluang yang terbuka dan mengirim lamaran tanpa login dengan validasi di server; lamaran dan CV hanya dapat dibuka Admin; form tertutup di Production sampai sakelar CMS dibuka.
 # Glosarium
 
 | **Istilah**    | **Definisi dalam konteks project**                                           |
