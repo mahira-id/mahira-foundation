@@ -63,8 +63,12 @@ export type E2eFacts = {
     /** A published toolkit with one ready PDF (page with the file panel, and the catalog's Toolkit section). */
     toolkit: { slug: Record<Locale, string>; title: Record<Locale, string> };
   };
+  /** An upcoming event with a registration link, and a past one (M8-02). */
+  events: { upcoming: E2eEvent; past: E2eEvent };
 };
 
+/** Facts of the two fixture events (M8-02): both in ID and EN. */
+export type E2eEvent = { slug: Record<Locale, string>; title: Record<Locale, string>; registerUrl: string };
 export type E2eSecrets = { editorPassword: string; userPassword: string };
 
 export function e2eEnvNames(): { editor: string; user: string; facts: string } {
@@ -249,6 +253,41 @@ export async function createE2eFixtures(payload: Payload): Promise<{ facts: E2eF
     sections: [{ label: `${LABEL}en Toolkit label` }],
   } as Partial<LearningResource>);
 
+  // Events (M8-02): one upcoming with an external registration link and one past, each with an EN version.
+  const eventsFacts = {} as E2eFacts["events"];
+  for (const [key, name, start, registerUrl] of [
+    ["upcoming", "acara", "2098-03-10T02:00:00.000Z", "https://example.invalid/daftar-e2e"],
+    ["past", "acara-lalu", "2001-05-05T03:00:00.000Z", "https://example.invalid/daftar-e2e-lalu"],
+  ] as const) {
+    const eventSlug: Record<Locale, string> = { id: slug(name), en: slug(`event-${key}`) };
+    const eventTitle: Record<Locale, string> = { id: `${LABEL}id Acara ${key}`, en: `${LABEL}en Event ${key}` };
+    const event = await payload.create({
+      collection: "events",
+      locale: "id",
+      data: {
+        title: eventTitle.id,
+        slug: eventSlug.id,
+        summary: `${LABEL}id ringkasan acara ${key}`,
+        location: `${LABEL}id tempat`,
+        startsAt: start,
+        startsAt_tz: "Asia/Makassar",
+        registrationUrl: registerUrl,
+        _status: "published",
+      },
+      depth: 0,
+      overrideAccess: true,
+    });
+    await payload.update({
+      collection: "events",
+      id: event.id,
+      locale: "en",
+      data: { title: eventTitle.en, slug: eventSlug.en, summary: `${LABEL}en event summary ${key}`, location: `${LABEL}en place`, _status: "published" },
+      depth: 0,
+      overrideAccess: true,
+    });
+    await payload.update({ collection: "events", id: event.id, locale: "id", data: { enReady: true, _status: "published" }, depth: 0, overrideAccess: true });
+    eventsFacts[key] = { slug: eventSlug, title: eventTitle, registerUrl };
+  }
   return {
     facts: {
       editorEmail,
@@ -261,6 +300,7 @@ export async function createE2eFixtures(payload: Payload): Promise<{ facts: E2eF
         guide: { slug: guideSlug, title: guideTitle, heading: guideHeading },
         toolkit: { slug: toolkitSlug, title: toolkitTitle },
       },
+      events: eventsFacts,
     },
     secrets,
   };

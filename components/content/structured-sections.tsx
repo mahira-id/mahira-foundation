@@ -9,13 +9,13 @@ import type { StructuredCta, StructuredList, StructuredSection } from "@/lib/con
  * Learning Hub guides (DECISIONS §2.16 decision 3A). Server components, no
  * data access. Moved out of components/about/about-content.tsx without a
  * change of markup: `marker` only picks the test hooks, `data-about-*` on the
- * About page and `data-lh-*` on a guide. Plain text only (no markup from the
+ * About page and `data-lh-*` on a guide, `data-event-*` on an event (M8-02). Plain text only (no markup from the
  * CMS); existing classes and tokens only.
  */
-export type SectionMarker = "about" | "guide";
+export type SectionMarker = "about" | "guide" | "event";
 
 function attributes(marker: SectionMarker) {
-  const prefix = marker === "about" ? "about" : "lh";
+  const prefix = marker === "about" ? "about" : marker === "event" ? "event" : "lh";
   return (name: string, value: string | true = true): Record<string, string | true> => ({ [`data-${prefix}-${name}`]: value });
 }
 

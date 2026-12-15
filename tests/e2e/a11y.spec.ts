@@ -20,7 +20,7 @@ type Case = {
 };
 
 function cases(): Case[] {
-  const { pub, enPub, hub } = facts();
+  const { pub, enPub, hub, events } = facts();
   const record = (locale: Locale) => (locale === "id" ? pub : enPub);
   return [
     { name: "publication index", path: (l) => `/${l}/publications` },
@@ -48,6 +48,31 @@ function cases(): Case[] {
       shows: async (page, l) => {
         await expect(page.getByRole("heading", { level: 1 })).toHaveText(hub.toolkit.title[l]);
         await expect(page.locator('a[href^="/api/learning-hub/files/"]').first(), "toolkit file link").toBeVisible();
+      },
+    },
+    {
+      name: "events index (fixtures and Coming Soon cards)",
+      path: (l) => `/${l}/events`,
+      shows: async (page, l) => {
+        await expect(page.getByRole("heading", { level: 2, name: events.upcoming.title[l] }), "an upcoming event card").toBeVisible();
+        await expect(page.locator("[data-event-coming-soon]").first(), "a Coming Soon card").toBeVisible();
+        await expect(page.locator("[data-event-past]"), "the past section").toHaveCount(1);
+      },
+    },
+    {
+      name: "event, upcoming (registration link)",
+      path: (l) => `/${l}/events/${events.upcoming.slug[l]}`,
+      shows: async (page, l) => {
+        await expect(page.getByRole("heading", { level: 1 })).toHaveText(events.upcoming.title[l]);
+        await expect(page.locator("a[data-event-register]"), "registration link").toHaveCount(1);
+      },
+    },
+    {
+      name: "event, past (no registration)",
+      path: (l) => `/${l}/events/${events.past.slug[l]}`,
+      shows: async (page, l) => {
+        await expect(page.getByRole("heading", { level: 1 })).toHaveText(events.past.title[l]);
+        await expect(page.locator("[data-event-ended]"), "past label").toHaveCount(1);
       },
     },
     { name: "about", path: (l) => `/${l}/about` },
@@ -215,7 +240,7 @@ test.describe("reflow at 320 px (WCAG 1.4.10)", () => {
 
   test("Z1 no horizontal scrolling on the public pages", async ({ page }) => {
     const { pub, hub } = facts();
-    const paths = ["/", "/id/publications", "/id/publications?view=grid", `/id/publications/${pub.slug}`, "/id/learning-hub", `/id/learning-hub/${hub.guide.slug.id}`, "/id/privacy", "/id/login", "/id/register", "/en/publications", "/en/privacy"];
+    const paths = ["/", "/id/publications", "/id/publications?view=grid", `/id/publications/${pub.slug}`, "/id/events", "/en/events", "/id/learning-hub", `/id/learning-hub/${hub.guide.slug.id}`, "/id/privacy", "/id/login", "/id/register", "/en/publications", "/en/privacy"];
     const wide: string[] = [];
     for (const path of paths) {
       await page.goto(path);

@@ -42,6 +42,10 @@ import { NEXT_BIN, isPortOpen, runCommand, startNextServer, type ChildEnv } from
  *   toolkits      toolkit files: private bucket under toolkits/, publish needs a ready file, one
  *                 toolkit per file, /api/learning-hub/files/{id}/download?locale= checks and 60 s
  *                 attachment URL, live-file rule, closed REST/GraphQL, client uploads (M3-13)
+ *   events        /{locale}/events[/{slug}] from `events`: published only, EN checkbox, upcoming before
+ *                 past by the dates, "Coming Soon" cards, external registration link only while
+ *                 upcoming, event timezone label, 4/2/1 grid, closed REST/GraphQL, sitemap,
+ *                 footer link (M8-02)
  *   auth          public accounts against the APP project's Supabase Auth: Origin check of the
  *                 form handlers, login, logout, session refresh and bad cookies on
  *                 /{locale}/account, email link, reset and change of password, input checks;
@@ -66,7 +70,7 @@ import { NEXT_BIN, isPortOpen, runCommand, startNextServer, type ChildEnv } from
  *   db-invariants users = 1 + Owner Admin, RLS, migrations ran, 0 fixtures left, no fixture
  *                 text in the About and Learning Hub globals (always last)
  *
- * Usage: bun run test:integration [--skip-build] [--only access,guards,...,index,search,detail,preview,redirect,seo,downloads,about,learning-hub,toolkits,auth,auth-boundary,account-pages,registered,keepalive,cleanup,db-invariants]
+ * Usage: bun run test:integration [--skip-build] [--only access,guards,...,index,search,detail,preview,redirect,seo,downloads,about,learning-hub,toolkits,events,auth,auth-boundary,account-pages,registered,keepalive,cleanup,db-invariants]
  * Never run two at once: the files share one database and one port.
  */
 const FILES = {
@@ -87,6 +91,7 @@ const FILES = {
   about: "tests/integration/about.test.ts",
   "learning-hub": "tests/integration/learning-hub.test.ts",
   toolkits: "tests/integration/toolkit-files.test.ts",
+  events: "tests/integration/events.test.ts",
   auth: "tests/integration/auth.test.ts",
   "auth-boundary": "tests/integration/auth-boundary.test.ts",
   "account-pages": "tests/integration/account-pages.test.ts",
