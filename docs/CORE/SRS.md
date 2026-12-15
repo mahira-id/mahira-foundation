@@ -26,7 +26,7 @@ Spesifikasi fungsional, nonfungsional, arsitektur target, aktor, integrasi, kont
 | Lingkungan      | Development, staging, production.                                                        |
 | Dokumen terkait | PRD-MID sebagai sumber kebutuhan; PDD-MID sebagai kontrak desain dan UX.                 |
 | Status          | Draft spesifikasi; belum menjadi kontrak implementasi final                              |
-| Perubahan 2026-12-15 | Keputusan Owner (DECISIONS §2.27): FR-021 menjadi pra-launch M8-02; FR-030 dan FR-031 baru (Bergabung); catatan FR-003, §5.1, §14. |
+| Perubahan 2026-12-15 | Keputusan Owner (DECISIONS §2.27): FR-021 menjadi pra-launch M8-02; FR-030 dan FR-031 baru (Bergabung); catatan FR-003, §5.1, §14; catatan penerapan M8-01 untuk FR-002, FR-003, FR-018. |
 | Perubahan 2026-11-19 | Keputusan Owner M3-13 (DECISIONS §2.17): catatan penerapan FR-029 (file toolkit, route unduhan, aturan terbit dan file tayang). |
 | Perubahan 2026-11-17 | Keputusan Owner M3-11/M3-12 (DECISIONS §2.16): catatan penerapan FR-018, FR-019, FR-029; model konten dan penyimpanan toolkit tidak lagi OPEN. |
 | Perubahan 2026-11-12 | Arahan Owner (DECISIONS §2.8): label fase FR-009–FR-013, FR-018/019, FR-021–FR-025, FR-028; FR-029 baru (Learning Hub panduan dan toolkit); catatan §3, §5.1, §13, §14. |
@@ -101,6 +101,8 @@ Sistem mencakup website publik yang SEO-oriented, katalog dan detail publikasi, 
 Prioritas: P0 = wajib untuk MVP; P1 = penting setelah inti MVP; P2 = opsional/ekspansi. Requirement harus diuji pada lingkungan staging sebelum dinyatakan selesai.
 
 Catatan fase (DECISIONS §2.8, 2026-11-12): label lama "MVP+ (DEC-002)" pada FR-009–FR-012 menjadi pra-launch M5 untuk level `registered`; FR-013 dan bagian subscriber dari FR-009 menjadi Phase 2 M7. FR-018, FR-019, dan FR-029 wajib saat launch (DEC-014).
+
+Catatan penerapan M8-01 (DECISIONS §2.27; branch lokal `feat/prelaunch-ui-refresh`, menunggu push Owner dan CI): FR-002 homepage menampilkan publikasi per tab Publication Type (maksimal 5 per tab) dan menu yang langsung membuka halaman; FR-003 indeks punya tampilan daftar (default) dan grid `?view=grid` dengan cover dan ringkasan 2 baris, `view` bukan filter; FR-018 menu Learning Hub tampil selama CMS hidup dan katalog tanpa materi menampilkan state kosong `noindex` (menggantikan keputusan 11A §2.16 untuk menu dan katalog). Bukti: TEST-PLAN §12.2 "Hasil M8-01", TRACEABILITY-MATRIX.
 
 | **ID** | **Fitur**                    | **Prioritas** | **Requirement**                                                                                                          | **Kriteria verifikasi**                                                                                       |
 |--------|------------------------------|---------------|--------------------------------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------|

@@ -81,6 +81,8 @@
 | `rightsStatement` | text/relation | TBD | Yes | Rights/licensing decision. |
 | `citationText` | text | No | Yes | Generated or editorial citation format; define policy. |
 
+Catatan M8-01 (DECISIONS §2.27; branch lokal `feat/prelaunch-ui-refresh`, menunggu push Owner dan CI): tanpa perubahan skema atau migrasi. Cover (`coverImage`, diterapkan dari `coverAsset`) kini juga dibaca di daftar: query indeks dan homepage memilih `coverImage` dan mempopulasi media (`url`, `alt`, ukuran, `mimeType`, serta `filename`, `prefix`, `_objectKey` yang dipakai adapter storage untuk membentuk `url` setelah pembacaan). Cover hanya dipakai bila media berupa gambar dengan `url` dan ukuran; selain itu placeholder bermerek. Logika ada di `lib/publications/cover.ts` (dipindah dari `detail-view.ts`, perilaku tetap).
+
 ### 4.2 PublicationAsset
 
 | Field | Proposed type | Required | Owner note |
