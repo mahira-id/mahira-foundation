@@ -34,5 +34,5 @@ State which commands were actually run, their exit status, what was not run, and
 
 ## References
 
-#[[file:docs/engineering/TEST-PLAN.md]]
-#[[file:docs/engineering/TRACEABILITY-MATRIX.md]]
+`docs/engineering/TEST-PLAN.md`
+`docs/engineering/TRACEABILITY-MATRIX.md`

@@ -50,10 +50,9 @@ Full rules: PRD §8, SRS access matrix, `docs/architecture/ACCESS-POLICY.md`.
 ## Source of truth
 
 Read the core context before proposing product behavior:
-
-#[[file:docs/CORE/PRD.md]]
-#[[file:docs/CORE/PDD.md]]
-#[[file:docs/CORE/SRS.md]]
+`docs/CORE/PRD.md`
+`docs/CORE/PDD.md`
+`docs/CORE/SRS.md`
 
 - `docs/MILESTONES.md`: current phase, status, and blockers.
 - `docs/CHANGELOG.md`: finished work and its evidence.
