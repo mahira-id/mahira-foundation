@@ -147,5 +147,5 @@ Jawaban Owner 2026-11-27: DECISIONS §2.22 (21 jawaban). Plan tetap Supabase Fre
 | ID | Blocker | Memblokir | Owner |
 |---|---|---|---|
 | B-03 | Belum ada Editorial Lead / Security owner / SEO owner | M1-08, M4 | PO |
-| B-04 | Nilai taksonomi belum ada; M3 memakai nilai fixture berlabel, nilai final saat M4-05 | M4-05 | Editorial Lead |
+| B-04 | Nilai taksonomi belum ada; M3 memakai nilai fixture berlabel, nilai final saat M4-05. Usulan nilai (PROPOSED, menunggu persetujuan Owner): `docs/architecture/CONTENT-ARCHITECTURE.md` §9.1, DECISIONS §2.26 butir 6 | M4-05 | Editorial Lead |
 | B-06 | Reviewer hukum belum ditunjuk (nama TBD); halaman privasi masih draf dan retensi log/statistik belum ditetapkan (DEC-020 Open). Peran didefinisikan di `docs/legal/DATA-PRIVACY-INVENTORY.md` §10 (usulan agen, DECISIONS §2.26) | Rilis `1.0.0`, M4-02, M4-05 | PO |

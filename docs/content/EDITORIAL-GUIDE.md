@@ -18,7 +18,7 @@ Menjaga kualitas, konsistensi, dan ketercarian konten Mahira. Panduan ini merupa
 
 ## 3. Publication type and metadata
 
-The final list of types is a stakeholder decision. Potential examples in the project discussion include research report, policy brief, working paper, commentary, and other types; do not create taxonomy values until the organization approves them.
+The final list of types is a stakeholder decision. Potential examples in the project discussion include research report, policy brief, working paper, commentary, and other types; do not create taxonomy values until the organization approves them. A proposed value set (PROPOSED, awaiting Owner approval, B-04) is in `docs/architecture/CONTENT-ARCHITECTURE.md` §9.1.
 
 Proposed minimum publication metadata:
 - title (per locale);
