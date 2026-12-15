@@ -4,7 +4,7 @@
 |---|---|
 | Status dokumen | Canonical (dokumen utama #1; pasangannya: `CHANGELOG.md`) |
 | Owner | Haidar (Product Owner) |
-| Terakhir diperbarui | 2026-11-30 |
+| Terakhir diperbarui | 2026-12-15 |
 | Menggantikan | `STATUS.md` (tidak ada lagi di repo) |
 
 ## 0. Aturan pakai (singkat)
@@ -148,3 +148,4 @@ Jawaban Owner 2026-11-27: DECISIONS §2.22 (21 jawaban). Plan tetap Supabase Fre
 |---|---|---|---|
 | B-03 | Belum ada Editorial Lead / Security owner / SEO owner | M1-08, M4 | PO |
 | B-04 | Nilai taksonomi belum ada; M3 memakai nilai fixture berlabel, nilai final saat M4-05 | M4-05 | Editorial Lead |
+| B-06 | Reviewer hukum belum ditunjuk (nama TBD); halaman privasi masih draf dan retensi log/statistik belum ditetapkan (DEC-020 Open). Peran didefinisikan di `docs/legal/DATA-PRIVACY-INVENTORY.md` §10 (usulan agen, DECISIONS §2.26) | Rilis `1.0.0`, M4-02, M4-05 | PO |

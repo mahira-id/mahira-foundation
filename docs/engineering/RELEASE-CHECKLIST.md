@@ -86,6 +86,6 @@ Status M4 PR-2 (2026-11-29; DECISIONS §2.23 dan §2.24): kontak privasi `privac
 | Product owner | TBD | Pending | — | — |
 | Technical owner | TBD | Pending | — | — |
 | Editorial owner | TBD | Pending | — | — |
-| Privacy/legal reviewer | TBD | Pending / N/A with reason | — | OPEN (2026-11-28): reviewer hukum belum ditunjuk; draf `/{locale}/privacy` (M4 PR-1) berlabel draf sampai disetujui. Kontak privasi dan retensi log/statistik juga OPEN; ketiganya menahan rilis 1.0.0 (DECISIONS §2.22 keputusan 9) |
+| Privacy/legal reviewer | TBD | Pending / N/A with reason | — | OPEN (2026-11-28; peran, tugas, dan keluaran persetujuan didefinisikan 2026-12-15 di `docs/legal/DATA-PRIVACY-INVENTORY.md` §10, nama TBD oleh Owner): reviewer hukum belum ditunjuk; draf `/{locale}/privacy` (M4 PR-1) berlabel draf sampai disetujui. Kontak privasi dan retensi log/statistik juga OPEN; ketiganya menahan rilis 1.0.0 (DECISIONS §2.22 keputusan 9) |
 
 A release is not approved while a critical security issue, private-file exposure, data corruption risk, or unreviewed destructive migration remains unresolved.

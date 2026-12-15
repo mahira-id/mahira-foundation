@@ -80,7 +80,7 @@ Huruf Jalur I mengikuti urutan di rencana PR-1: A region function `dub1`, B rule
 | O7 | Koleksi `media` (bucket publik) juga menerima PDF; staf bisa salah mengunggah PDF terbatas ke bucket publik. | Keputusan Owner: hapus `application/pdf` dari `media` (mengubah perilaku admin) atau cukup aturan editorial "PDF selalu lewat Publication Files". | Sebelum isi konten M4-05 |
 | O8 | Tanpa Content-Security-Policy penuh (jawaban Owner 9). | Tinjau CSP penuh (script-src dengan nonce) sesudah launch. | Pasca-launch |
 | O9 | Kontak dan proses respons insiden belum ditetapkan (RELEASE-CHECKLIST §3). | Owner menetapkan kontak dan langkah singkat (siapa dihubungi, rotasi kunci, pemberitahuan pengguna). | Sebelum rilis 1.0.0 |
-| O10 | Kontak privasi, reviewer hukum, retensi log/analytics (DECISIONS §2.22 keputusan 9; jawaban Owner 2, 3). | Tetap OPEN; ditampilkan sebagai "belum ditetapkan" di draf halaman privasi. | Sebelum rilis 1.0.0 |
+| O10 | Kontak privasi, reviewer hukum, retensi log/analytics (DECISIONS §2.22 keputusan 9; jawaban Owner 2, 3). | Tetap OPEN; ditampilkan sebagai "belum ditetapkan" di draf halaman privasi. Peran reviewer hukum didefinisikan 2026-12-15 di DATA-PRIVACY-INVENTORY §10 (nama TBD oleh Owner). | Sebelum rilis 1.0.0 |
 
 **Status PR-2 (2026-11-29; DECISIONS §2.23 dan §2.24; bukti TEST-PLAN §12.2 "Hasil M4 PR-2").**
 - **O1 (csrf) — dikerjakan, Owner setuju (jawaban A).** `payload/csrf.ts`: `https://mahira.id`, di Preview `https://${VERCEL_URL}` dan `https://${VERCEL_BRANCH_URL}`, lokal `localhost` 3000/3100/3200. Efek bagi Owner: `/admin` hanya lewat `https://mahira.id`; tautan `/admin` dari situs lain menampilkan login. Diuji AD9, AD10 dan uji rusak `csrf: []`; `/admin` di Preview dicek Owner di Cek Preview PR-2 B.
