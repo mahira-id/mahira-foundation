@@ -192,12 +192,12 @@ export interface Publication {
    */
   everPublished?: boolean | null;
   /**
-   * Dihitung sistem, tidak disimpan: Ya bila versi yang tayang berstatus published dan Access Level public (yang dilihat pengunjung, DEC-002). Status Changed + Ya = tayang dengan revisi tertunda.
+   * Diisi sistem. Ya = versi tayang terlihat pengunjung (public, atau registered saat akun publik aktif). Changed + Ya = ada revisi tertunda.
    */
   liveOnSite?: ('yes' | 'no') | null;
   coverImage?: (number | null) | Media;
   /**
-   * File PDF publikasi ini, sesuai urutan tampil. Satu file hanya untuk satu publikasi. Hanya file public yang tampil dan dapat diunduh pengunjung.
+   * File PDF publikasi ini, sesuai urutan tampil. Satu file hanya untuk satu publikasi. File public dapat diunduh semua pengunjung; file registered tampil terkunci dan hanya dapat diunduh dengan akun publik terverifikasi. File subscriber belum tampil sampai M7. Menambah atau mengganti file pada publikasi yang sudah tayang membuat draf: file itu baru tampil dan dapat diunduh pengunjung setelah Anda klik Publish changes / Publikasikan perubahan (status kembali Published, bukan Changed).
    */
   files?: (number | PublicationFile)[] | null;
   updatedAt: string;

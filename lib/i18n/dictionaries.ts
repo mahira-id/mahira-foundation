@@ -244,7 +244,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
       documentLanguage: "Bahasa dokumen",
       download: "Unduh PDF",
       downloadRegistered: "Unduh PDF (perlu akun)",
-      previewNote: "Unduhan aktif setelah publikasi diterbitkan.",
+      previewNote: "Unduhan untuk versi ini aktif setelah perubahan diterbitkan.",
     },
     preview: {
       notice: "Pratinjau draf: belum tentu terlihat pengunjung.",
@@ -442,7 +442,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
       documentLanguage: "Document language",
       download: "Download PDF",
       downloadRegistered: "Download PDF (account required)",
-      previewNote: "Downloads become active once the publication is published.",
+      previewNote: "Downloads for this version become active once the changes are published.",
     },
     preview: {
       notice: "Draft preview: visitors may not see this version.",

@@ -117,6 +117,47 @@ Each content type must have an owner, authoring role, reviewer/approver role, re
 ## 9. Seed taxonomy and migration
 
 Do not hardcode sample desks/types as production taxonomy. Create a stakeholder workshop using actual intended research areas and 10–20 representative publications (if available). Test whether users can classify and find each item consistently. Assign stable IDs; labels/slugs can evolve through redirects without changing identity.
+### 9.1 Usulan nilai taksonomi (PROPOSED, menunggu persetujuan Owner; blocker B-04)
+**Status:** PROPOSED, usulan agen 2026-12-15 (DECISIONS §2.26 butir 6). Bukan keputusan dan bukan nilai Production: tidak ada nilai yang dibuat di Production; Admin membuatnya sesudah Owner menyetujui (DEC-016: taksonomi hanya Admin). B-04 (MILESTONES §3) tetap terbuka sampai Owner menyetujui, dan DEC-003 tetap "structure only". Struktur tetap dua sumbu DEC-003: tepat satu Publication Type, satu atau lebih Topic berurutan (label publik ID "Bidang kerja"). Tanpa Desk, Tag, Category.
+
+**Dasar.** Singkatan sumber: **[About]** = halaman About Production `https://mahira.id/id/about` (global Payload `about`, diisi dari dokumen Owner 2026-11-17; DECISIONS §2.15 keputusan 14–15; dibaca 2026-12-15); **[CA §2]** = tabel §2 dokumen ini; **[EG §3]** = `docs/content/EDITORIAL-GUIDE.md` §3. Teks About belum lolos daftar periksa pra-publikasi (MILESTONES M4-05, lima butir, termasuk kata "dirancang" untuk program); bila teksnya berubah, usulan ini ditinjau ulang. Judul program di About (Growth Hub, RuralRise, Health & Social Care, AquaTerra Nexus) tidak dipakai sebagai nama nilai: nilai menamai subjek, bukan program. Publikasi simulasi "Refleksi 27 Tahun Maluku Utara" tidak dipakai sebagai dasar (DECISIONS §2.26 butir 2). Tidak ada klaim organisasi baru; setiap nilai di bawah menunjuk kalimat sumbernya.
+
+**Penerapan di CMS.** Koleksi `publication-types` dan `topics` (`payload/collections/`) punya `name` dan `description` berlokalisasi, `slug` unik tanpa lokalisasi (huruf kecil, angka, tanda hubung), dan `isActive`. Term aktif wajib bernama ID dan EN (DEC-004); slug sama untuk kedua locale dan tampil di `?type=` dan `?topic=`. Slug di bawah memakai bahasa Inggris agar netral antar-locale (alternatif: slug Indonesia; Owner boleh memilih).
+
+#### Publication Type (satu per publikasi; bentuk dokumen, bukan subjek)
+| Slug | Nama ID | Nama EN | Definisi singkat (untuk `description`) | Dasar | Saran |
+|---|---|---|---|---|---|
+| `policy-brief` | Ringkasan Kebijakan | Policy Brief | Dokumen ringkas untuk pembuat keputusan: persoalan, bukti inti, dan rekomendasi. | [About] "Cara Kami Bekerja", Tahap 3: "policy brief yang ringkas bagi pembuat keputusan"; "Apa yang Kami Kerjakan": produk pengetahuan dan publikasi | Aktifkan |
+| `working-paper` | Makalah Kerja | Working Paper | Kajian mendalam yang memuat metode dan analisis, untuk diskusi akademis. | [About] Tahap 3: "working paper yang mendalam untuk kebutuhan akademis" | Aktifkan |
+| `research-report` | Laporan Riset | Research Report | Laporan lengkap satu studi: pertanyaan, metode, data, temuan, dan kesimpulan. | [About] "Apa yang Kami Kerjakan": kajian, riset, dan analisis berbasis bukti; [CA §2]; [EG §3] | Aktifkan |
+| `periodical` | Terbitan Berkala | Periodical Issue | Satu edisi dari seri yang terbit berulang. | [About] "Apa yang Kami Kerjakan": "publikasi berkala" | Aktifkan hanya bila ada seri nyata |
+| `commentary` | Opini dan Ulasan | Commentary | Tulisan pendek tentang isu aktual tanpa data primer baru. | Tidak ada di [About]; hanya contoh di [CA §2] dan [EG §3] | Aktifkan hanya bila Owner menginginkan; bukti lebih lemah |
+
+Aturan pilih Publication Type:
+1. Pilih berdasarkan bentuk dan tujuan dokumen, bukan topiknya. Satu publikasi, satu jenis.
+2. Rekomendasi untuk pembuat keputusan sebagai tujuan utama → `policy-brief`. Studi lengkap dengan metode, data, dan temuan → `research-report`. Kajian untuk diskusi akademis → `working-paper`.
+3. `periodical` hanya untuk edisi seri berulang yang bentuknya tidak cocok dengan jenis lain. Bila ragu antara bentuk dan frekuensi terbit, bentuk yang menang.
+4. Dashboard, video, panduan, dan toolkit bukan Publication Type: dashboard belum punya model di MVP, sisanya adalah materi Learning Hub (DEC-014; [About] menyebut dashboard sebagai produk terpisah). Memasukkannya perlu keputusan sendiri.
+5. Jenis tidak dibuat lebih dulu dari konten: term dibuat aktif saat ada publikasi nyata yang memakainya (filter publik hanya menampilkan term aktif yang dipakai ≥ 1 publikasi; PAGE-SPECIFICATIONS §3).
+
+#### Topic / "Bidang kerja" (satu atau lebih, berurutan; yang pertama primer)
+| Slug | Nama ID | Nama EN | Definisi singkat (untuk `description`) | Dasar |
+|---|---|---|---|---|
+| `development-policy-planning` | Kebijakan dan Perencanaan Pembangunan | Development Policy and Planning | Analisis kebijakan dan perencanaan pembangunan di tingkat daerah, nasional, dan global. | [About] Visi dan Misi 1: menghubungkan realitas lokal dengan kebijakan daerah, nasional, dan global; "Fokus Advokasi": rekomendasi dalam dokumen perencanaan dan kebijakan formal |
+| `education-human-capacity` | Pendidikan dan Kapasitas Manusia | Education and Human Capacity | Pendidikan, pelatihan, pemberdayaan pemuda, dan penguatan kapasitas individu serta institusi. | [About] Misi 3 (pengembangan sumber daya manusia); "Apa yang Kami Kerjakan": pengembangan kapasitas manusia dan institusi; "Program dan Inisiatif": inisiatif pendidikan, bisnis, dan pemberdayaan |
+| `rural-economy-enterprise` | Ekonomi Desa dan Usaha | Rural Economy and Enterprise | Penguatan ekonomi desa dan ekosistem usaha, termasuk hilirisasi riset. | [About] "Program dan Inisiatif": penguatan ekonomi dan ekosistem usaha desa; "Kolaborasi": dunia usaha dan pelaku ekonomi |
+| `health-social-care` | Kesehatan dan Layanan Sosial | Health and Social Care | Kesehatan masyarakat, edukasi kesehatan, dan pelayanan sosial. | [About] "Program dan Inisiatif": kesehatan dan kemanusiaan, kampanye kesehatan, pelayanan sosial |
+| `environment-islands-coastal` | Lingkungan, Kepulauan, dan Pesisir | Environment, Islands, and Coastal Communities | Isu lingkungan dan keberlanjutan di wilayah kepulauan dan masyarakat pesisir. | [About] "Program dan Inisiatif": lingkungan hidup, wilayah kepulauan, masyarakat pesisir |
+| `data-spatial-analysis` | Data dan Analisis Spasial | Data and Spatial Analysis | Pengelolaan, visualisasi, dan analisis data, termasuk GIS dan dashboard. | [About] "Apa yang Kami Kerjakan": analisis data dan dashboard interaktif, analisis berbasis GIS; Misi 2: tata kelola data |
+
+Aturan pilih Topic:
+1. Topic primer (urutan pertama) adalah subjek yang dibahas temuan dan rekomendasi utama. Urutan berikutnya hanya untuk subjek yang dibahas substansial, bukan sekadar disebut. Disarankan paling banyak tiga (aturan editorial; skema tidak membatasi jumlah, hanya mewajibkan minimal satu).
+2. Topic menamai subjek, bukan jenis dokumen, program, atau kegiatan. `data-spatial-analysis` dipakai bila data atau metode spasial menjadi pokok bahasan; biasanya sekunder untuk publikasi yang pokoknya subjek lain.
+3. Wilayah (mis. Maluku Utara) bukan Topic: wilayah adalah sumbu geografis, bukan subjek, dan sumbu baru butuh keputusan sendiri (DEC-003: Tag/Category di luar MVP). Sebut wilayah di judul dan ringkasan; pencarian tetap menemukannya.
+4. Topic dipakai juga sebagai tema katalog Learning Hub, satu tema utama per materi (DECISIONS §2.16 keputusan 4); keenam nilai di atas harus layak sebagai tema, dan yang tidak punya materi atau publikasi tetap nonaktif.
+5. Subjek yang tidak cocok dengan keenam nilai ditangani Admin dengan menambah Topic baru lewat keputusan Owner. Contoh yang belum diusulkan karena belum ada dasarnya di sumber: komunikasi publik dan advokasi (kegiatan, bukan subjek riset di [About]); ekonomi makro, energi, pangan.
+
+**Yang diputuskan Owner (belum):** (a) apakah nilai dan nama di atas disetujui, diubah, atau dikurangi; (b) apakah `periodical` dan `commentary` dibuat; (c) slug Inggris atau Indonesia; (d) siapa yang bertindak sebagai Editorial Lead untuk menguji nilai terhadap publikasi nyata (B-03, §9: 10–20 publikasi contoh). Sampai itu terjadi, uji klasifikasi §9 belum dijalankan, sehingga usulan ini berdasar teks About dan dokumen proyek, bukan uji terhadap publikasi nyata.
 
 ## 10. Out of scope until approved
 
