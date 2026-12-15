@@ -10,6 +10,8 @@ export type Dictionary = {
   homeLinkLabel: string;
   languageSwitcherLabel: string;
   languageNames: Record<Locale, string>;
+  /** Header and footer menu labels (M8-01, DECISIONS §2.27; lib/site/navigation.ts). */
+  nav: { home: string; publications: string; learningHub: string; about: string };
   publications: {
     title: string;
     intro: string;
@@ -189,6 +191,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
     homeLinkLabel: "Beranda Mahira Indonesia Development",
     languageSwitcherLabel: "Pilih bahasa",
     languageNames: { id: "Bahasa Indonesia", en: "English" },
+    nav: { home: "Beranda", publications: "Publikasi", learningHub: "Learning Hub", about: "Tentang" },
     publications: {
       title: "Publikasi",
       intro: "Publikasi yang terbit dalam Bahasa Indonesia.",
@@ -387,6 +390,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
     homeLinkLabel: "Mahira Indonesia Development home",
     languageSwitcherLabel: "Choose language",
     languageNames: { id: "Bahasa Indonesia", en: "English" },
+    nav: { home: "Home", publications: "Publications", learningHub: "Learning Hub", about: "About" },
     publications: {
       title: "Publications",
       intro: "Publications published in English.",

@@ -7,6 +7,7 @@ import { fallbackExitTarget, findDraftDetail, findDraftResourceRef, previewExitT
 import {
   catalogTexts,
   compareResources,
+  emptyCatalog,
   isResourceVisible,
   LEARNING_HUB_NAME,
   newestCards,
@@ -461,6 +462,25 @@ describe("lib/learning-hub/catalog-view.ts", () => {
     assert.equal(toGuidePage(guide({ type: "toolkit" }), "id")?.type, "toolkit", "a toolkit has a page since M3-13 (files: TKU4)");
     assert.deepEqual(page.files, [], "a guide has no files");
   });
+
+  test("LHEU1 emptyCatalog (M8-01): no card, the published texts, else the product name; planCatalog still null without a visible resource", () => {
+    assert.deepEqual(emptyCatalog("en", null), {
+      title: LEARNING_HUB_NAME,
+      intro: [],
+      seoTitle: null,
+      seoDescription: null,
+      locale: "en",
+      toolkits: [],
+      themes: [],
+      cardCount: 0,
+    });
+    const published = emptyCatalog("id", { _status: "published", hero: { title: `${F} H1`, intro: `${F} intro` }, seo: { title: null, description: null } });
+    assert.equal(published.title, `${F} H1`);
+    assert.deepEqual(published.intro, [`${F} intro`]);
+    assert.equal(published.seoDescription, `${F} intro`, "the first intro paragraph");
+    assert.equal(emptyCatalog("id", { _status: "draft", hero: { title: `${F} draft` } }).title, LEARNING_HUB_NAME, "a draft global is never shown");
+    assert.equal(planCatalog([doc({ _status: "draft" })], "id", null), null);
+  });
 });
 
 type FindArgs = Record<string, unknown>;
@@ -660,6 +680,20 @@ describe("Learning Hub SEO (lib/seo/metadata.ts)", () => {
         { url: "https://mahira.id/id/learning-hub/fixture-guide", lastModified: "2090-01-06T00:00:00.000Z" },
       ],
     );
+  });
+
+  test("LHEU2 empty catalog metadata (M8-01): noindex, follow, no canonical and no hreflang (even with alternates), OG on the catalog path", () => {
+    for (const locale of ["id", "en"] as const) {
+      const meta = learningHubMetadata(emptyCatalog(locale, null), { id: "/id/learning-hub", en: "/en/learning-hub" });
+      assert.deepEqual(meta.robots, { index: false, follow: true }, locale);
+      assert.equal(meta.alternates, undefined, `${locale}: no canonical, no hreflang`);
+      assert.equal(meta.title, LEARNING_HUB_NAME);
+      assert.equal((meta.openGraph as Record<string, unknown>).url, `/${locale}/learning-hub`);
+    }
+    const seo = learningHubMetadata(emptyCatalog("id", { _status: "published", seo: { title: `${F} seo`, description: `${F} desc` } }), {});
+    assert.deepEqual(seo.title, { absolute: `${F} seo` });
+    assert.equal(seo.description, `${F} desc`);
+    assert.equal(learningHubMetadata(planCatalog([doc()], "id", null) as CatalogPlan, {}).robots, undefined, "a catalog with a card stays indexable");
   });
 });
 

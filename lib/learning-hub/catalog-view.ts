@@ -290,6 +290,15 @@ export function planCatalog(docs: ResourceDoc[], locale: Locale, global: Learnin
   };
 }
 
+/**
+ * The catalog of a locale without any visible resource (M8-01, DECISIONS
+ * §2.27): the published texts (else the product name), no card. The page
+ * shows its empty state; learningHubMetadata makes it `noindex`.
+ */
+export function emptyCatalog(locale: Locale, global: LearningHubDoc | null | undefined): CatalogPlan {
+  return { ...catalogTexts(global), locale, toolkits: [], themes: [], cardCount: 0 };
+}
+
 /** Up to `limit` newest visible resources of a locale as cards (homepage block, decision 11A). */
 export function newestCards(docs: ResourceDoc[], locale: Locale, limit: number = HOME_LEARNING_HUB_LIMIT): LearningCard[] {
   return docs

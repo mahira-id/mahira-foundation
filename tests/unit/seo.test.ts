@@ -3,6 +3,7 @@ import { afterEach, describe, test } from "node:test";
 
 import robots from "../../app/robots";
 import type { PublicationDetail } from "../../lib/publications/detail-view";
+import { readIndexQuery } from "../../lib/publications/index-params";
 import { detailMetadata, homeMetadata, indexMetadata, robotsFor, sitemapEntries } from "../../lib/seo/metadata";
 import { titleFontSize } from "../../lib/seo/og-image";
 import { isProductionDeployment, OG_IMAGE_SIZE, OG_LOCALE, SITE_URL } from "../../lib/seo/site";
@@ -85,6 +86,19 @@ describe("SEO metadata (M3-07)", () => {
     assert.equal(languages, undefined);
     assert.equal(robots, undefined);
     assert.equal(og.url, "/id/publications?page=2");
+  });
+
+  test("GRU4 index ?view=grid (M8-01): indexable, canonical = the list URL (no view), hreflang on page 1 only", () => {
+    const first = view(indexMetadata("id", TEXT, readIndexQuery({ view: "grid" }), "list"));
+    assert.equal(first.canonical, "/id/publications");
+    assert.deepEqual(first.languages, { id: "/id/publications", en: "/en/publications" });
+    assert.equal(first.robots, undefined);
+    assert.equal(first.og.url, "/id/publications");
+    const second = view(indexMetadata("en", TEXT, readIndexQuery({ view: "grid", page: "2" }), "list"));
+    assert.equal(second.canonical, "/en/publications?page=2");
+    assert.equal(second.languages, undefined);
+    assert.equal(second.robots, undefined);
+    assert.equal(second.og.url, "/en/publications?page=2");
   });
 
   test("SEU5 index with q or any filter, or an invalid/failed state: noindex, follow, no canonical, no hreflang, OG on the base URL", () => {

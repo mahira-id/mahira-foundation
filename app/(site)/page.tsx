@@ -284,6 +284,8 @@ function PublicationsLoading() {
 }
 
 function HomeSections({ plan }: { plan: HomepagePlan }) {
+  // Interim (M8-01 a-data): the tab rows feed the old "Indeks" block until the tabs section replaces it (plan U3).
+  const latest = plan.tabs.flatMap((tab) => tab.items).filter((item) => item.slug !== plan.lead?.slug).slice(0, 4);
   return (
     <>
       <section
@@ -292,7 +294,7 @@ function HomeSections({ plan }: { plan: HomepagePlan }) {
         id="publikasi"
       >
         <div className="container-editorial">
-          <PublicationsHeader withIndexLink={plan.latest.length > 0} />
+          <PublicationsHeader withIndexLink={latest.length > 0} />
           {plan.notice ? (
             <div className="mt-10 grid lg:grid-cols-12 lg:gap-8">
               <p
@@ -308,7 +310,7 @@ function HomeSections({ plan }: { plan: HomepagePlan }) {
         </div>
       </section>
 
-      {plan.latest.length > 0 ? (
+      {latest.length > 0 ? (
         <section
           aria-labelledby="indeks-publikasi-heading"
           className="bg-white pb-20 md:pb-28"
@@ -326,7 +328,7 @@ function HomeSections({ plan }: { plan: HomepagePlan }) {
               label="Indeks"
               title="Publikasi terbaru."
             />
-            <LatestPublications items={plan.latest} />
+            <LatestPublications items={latest} />
           </div>
         </section>
       ) : null}
