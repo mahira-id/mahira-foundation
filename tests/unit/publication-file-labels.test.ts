@@ -64,8 +64,8 @@ describe("file panel labels (M3-08: size, kind, document language)", () => {
     assert.equal(dictionaries.en.files.download, "Download PDF");
     assert.equal(dictionaries.id.files.downloadRegistered, "Unduh PDF (perlu akun)");
     assert.equal(dictionaries.en.files.downloadRegistered, "Download PDF (account required)");
-    assert.equal(dictionaries.id.files.previewNote, "Unduhan aktif setelah publikasi diterbitkan.");
-    assert.equal(dictionaries.en.files.previewNote, "Downloads become active once the publication is published.");
+    assert.equal(dictionaries.id.files.previewNote, "Unduhan untuk versi ini aktif setelah perubahan diterbitkan.");
+    assert.equal(dictionaries.en.files.previewNote, "Downloads for this version become active once the changes are published.");
   });
 
   test("FL3 file panel rows (M5-04, DECISIONS §2.19 decision 4): a registered row has the Terdaftar/Registered badge, data-file-access, the locked label on an outline button; a public row has none; preview has no link; the same HTML for every visitor", () => {

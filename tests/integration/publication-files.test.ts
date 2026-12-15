@@ -784,7 +784,7 @@ describe("publication files and public downloads (M3-08: private bucket, signed 
     assert.equal(hasLabel(html, "sub"), false, "the subscriber label stays hidden");
     assert.deepEqual(linkIds(html), [], "no download link");
     assert.equal(html.includes("/api/files/"), false, "no download path in the HTML");
-    assert.ok(html.includes("data-files-preview-note") && html.includes("Unduhan aktif setelah publikasi diterbitkan."), "note");
+    assert.ok(html.includes("data-files-preview-note") && html.includes("Unduhan untuk versi ini aktif setelah perubahan diterbitkan."), "note");
     assert.equal(html.includes("Unduh PDF"), false, "no download button");
 
     const live = await detailHtml(`/id/publications/${slug("live")}`);

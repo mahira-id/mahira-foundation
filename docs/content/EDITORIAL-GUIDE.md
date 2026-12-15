@@ -76,6 +76,7 @@ Distinguish publication date, last updated date, event date, and ingestion date.
 - Cover art must represent the actual publication and must not mislead.
 - Do not use stock/AI imagery as if it were a real event, person, field site, or research evidence.
 - Private file classification must be explicit; never infer from filename or directory.
+- Adding or replacing a file on a publication that is already live creates a draft. Visitors see and can download the file only after "Publish changes" / "Publikasikan perubahan"; the sidebar status must read Published, not Changed. A staff browser in preview shows the draft's files without download buttons until you click "Exit preview".
 
 ## 10. Editorial review checklist
 
@@ -91,6 +92,7 @@ Distinguish publication date, last updated date, event date, and ingestion date.
 - [ ] Asset-level access classification confirmed.
 - [ ] SEO and social metadata complete.
 - [ ] Preview checked on mobile and desktop.
+- [ ] After publishing: status is Published (not Changed), preview exited, and the public page shows a download button for each public file.
 
 ## 11. Governance items for stakeholder approval
 

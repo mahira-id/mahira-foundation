@@ -192,7 +192,7 @@ export const Publications: CollectionConfig = {
         disableListFilter: true,
         disableBulkEdit: true,
         description:
-          "Dihitung sistem, tidak disimpan: Ya bila versi yang tayang berstatus published dan Access Level public, atau registered saat akun publik aktif (yang dilihat pengunjung, DEC-002, M5-03). Subscriber belum tayang sampai M7. Status Changed + Ya = tayang dengan revisi tertunda.",
+          "Diisi sistem. Ya = versi tayang terlihat pengunjung (public, atau registered saat akun publik aktif). Changed + Ya = ada revisi tertunda.",
       },
     },
     {
@@ -212,7 +212,7 @@ export const Publications: CollectionConfig = {
       hasMany: true,
       admin: {
         description:
-          "File PDF publikasi ini, sesuai urutan tampil. Satu file hanya untuk satu publikasi. File public dapat diunduh semua pengunjung; file registered tampil terkunci dan hanya dapat diunduh dengan akun publik terverifikasi. File subscriber belum tampil sampai M7.",
+          "File PDF publikasi ini, sesuai urutan tampil. Satu file hanya untuk satu publikasi. File public dapat diunduh semua pengunjung; file registered tampil terkunci dan hanya dapat diunduh dengan akun publik terverifikasi. File subscriber belum tampil sampai M7. Menambah atau mengganti file pada publikasi yang sudah tayang membuat draf: file itu baru tampil dan dapat diunduh pengunjung setelah Anda klik Publish changes / Publikasikan perubahan (status kembali Published, bukan Changed).",
       },
     },
   ],
