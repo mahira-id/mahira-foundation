@@ -489,6 +489,15 @@ Sesudah langkah M: isi taksonomi (Publication Type dan Topic) dan konten pertama
 
 **Status 2026-11-30 (go-live):** A–M lulus (laporan Owner; DECISIONS §2.25). E dan F dijalankan Owner sendiri dengan hash daftar 48 record. M: UptimeRobot memantau `https://mahira.id` dan `https://mahira.id/admin` (300 detik), bukan `/id/publications`; aktivitas DB tetap dijaga cron keep-alive. N dijadwalkan sekitar 2026-12-07. Sejak go-live, jangan mengisi lagi enam variabel CMS dan akun di target Preview: Preview akan menulis ke DB produksi (§2.23 keputusan 6).
 
+#### Pra-launch M8 PR-B (Acara): langkah Owner
+
+Branch lokal `feat/prelaunch-events` (M8-02, DECISIONS §2.27 "Pelaksanaan PR-B") menambah koleksi `events`, migrasi `20261215_193815_prelaunch_events`, halaman `/{id,en}/events`, dan entri sitemap. Tanpa env var, dependency, atau perubahan `next.config.ts`. Migrasi hanya menambah tabel, enum, dan kolom nullable `payload_locked_documents_rels.events_id`, jadi aman bagi kode yang sedang berjalan. **Urutan: migrasi lebih dulu, baru merge** (merge lebih dulu mematahkan `/sitemap.xml` dan halaman acara sampai migrasi diterapkan). Migrasi belum diterapkan ke `mahira-cms`.
+
+- **A. Push dan PR.** Owner push `feat/prelaunch-events` dan membuka PR-B dengan basis `master` (bila PR-A sudah di-merge dan cabangnya dihapus, GitHub mengalihkan basis; periksa basis). ✅ lulus bila CI `check` hijau dan Preview **Ready** (`/id/events` 404 di Preview, wajar: Preview tanpa CMS).
+- **B. Backup.** `bun run ops:preflight`, lalu `bun run ops:backup` (§7). ✅ lulus bila `ops:backup` mencetak `PASS`.
+- **C. Migrasi.** Owner menulis "jalan". Dari checkout branch PR-B: `bun run ops:migrate` (harus hanya mendaftar `20261215_193815_prelaunch_events`), `bun run ops:migrate --apply --expect 20261215_193815_prelaunch_events`, lalu `bun run ops:migrate` lagi. ✅ lulus bila daftar kedua kosong dan `bun run ops:preflight` tetap PASS (1 Admin).
+- **D. Merge.** ✅ lulus bila Production **Ready**, `https://mahira.id/id/events` 200 dengan empat kartu "Coming Soon", dan `https://mahira.id/sitemap.xml` 200 memuat `/id/events`.
+
 #### Langkah Owner dari jawaban 2026-11-10 (M3-02)
 
 **P7 C — matikan Data API di `mahira-cms`.** Payload tidak memakai Data API; ia tersambung langsung ke Postgres lewat pooler. Project APP `mahira.id` jangan diubah (Storage dipakai Media).

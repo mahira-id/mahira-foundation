@@ -216,6 +216,8 @@ For each collection/global/action document anonymous read policy (normally false
 
 Do not assume hiding a navigation item enforces the action. Test API calls directly.
 
+**Katalog yang sudah diterapkan: `events` (M8-02, DATA-MODEL §4.9; belum di-merge).** Anonim: tanpa REST/GraphQL; Local API server-side membaca hanya acara published lewat `PUBLIC_EVENT_READ`. Staf (Editor dan Admin): membaca semua, termasuk draf dan versi; membuat, mengubah, dan menerbitkan. Hapus: hanya Admin. Tanpa field yang dibatasi; tanpa relasi yang membocorkan data privat (hanya `image` → `media`, bucket publik). Tes: ETU3, ETU3b, ET1, ET11.
+
 ## 13. Audit events
 
 Minimum audit-worthy actions:

@@ -243,6 +243,29 @@ Koleksi Payload `publication-slugs` (`payload/collections/PublicationSlugs.ts`, 
 - **Backfill migrasi:** record published + `public` yang tayang, lalu versi published + `public` di `_publications_v` (terbaru per `locale` + `slug`, versi record yang sudah dihapus dilewati); `ON CONFLICT DO NOTHING`. `down()` menghapus tabel, enum, dan kolom `payload_locked_documents_rels.publication_slugs_id` (riwayat hilang; `up()` ulang membangunnya lagi dari record dan versi yang masih ada, maksimal 25 versi per record).
 - **Pemakaian:** halaman detail membaca riwayat hanya bila tidak ada record published + `public` dengan URL itu (`lib/cms/public-content.ts` `getPublicationRedirect`), lalu membaca record tujuan sebagai pengunjung anonim; redirect hanya ke locale yang sama (IA-ROUTING-I18N §5).
 
+### 4.9 Event (M8-02, diterapkan di kode; migrasi belum diterapkan ke `mahira-cms`)
+
+Koleksi Payload `events` (`payload/collections/Events.ts`, label admin "Acara", tabel `events`, migrasi `20261215_193815_prelaunch_events`). Dasar: DECISIONS §2.27 (permintaan 4; jawaban 9–12, 19–20). **Satu record per acara dengan field berlokalisasi ID/EN dan fallback mati** (`denyPublicFallback`), seperti LearningResource (§4.5), bukan model dua record terhubung milik publikasi (DEC-004).
+
+| Field | Tipe | Lokalisasi | Wajib | Aturan |
+|---|---|---|---:|---|
+| `title` | text | Ya | Ya | Paling panjang 200. |
+| `slug` | text | Ya | Ya | `validateSlug`; unik per locale (indeks `slug` + `_locale` pada tabel locale); jangan diubah setelah terbit (belum ada riwayat slug). |
+| `summary` | textarea | Ya | Ya | Paling panjang 300; teks kartu dan meta description. |
+| `sections` | `structuredSectionsField` | Ya | Tidak | Bagian terstruktur halaman acara; tanpa `richText`. |
+| `startsAt` | date + zona waktu | Tidak | Ya | `dayAndTime`; zona waktu per acara dari WIB `Asia/Jakarta` (bawaan), WITA `Asia/Makassar`, WIT `Asia/Jayapura`; Payload menyimpan zona di kolom `startsAt_tz`. |
+| `endsAt` | date | Tidak | Tidak | Tidak boleh sebelum `startsAt` (`validateEventEnd`); tampil dalam zona `startsAt_tz`. |
+| `location` | text | Ya | Tidak | Paling panjang 200. |
+| `registrationUrl` | text | Tidak | Tidak | Hanya `https`, paling panjang 500 (`validateRegistrationUrl`); tautan luar, tanpa form di situs. |
+| `image` | upload → `media` | Tidak | Tidak | Catatan admin: bawaan 1350 × 1080 piksel (5:4). Orientasi poster potret masih terbuka (DECISIONS §2.27 butir terbuka). |
+| `enReady` | checkbox | Tidak | Tidak | Bawaan `false`; "Versi EN siap tayang". |
+| `_status` | draft/published | Tidak | Sistem | Satu status untuk ID dan EN (DEC-015); draf dengan paling banyak 25 versi (`_events_v*`). |
+
+- **Tampil di publik.** `isEventVisible` (`lib/events/event-view.ts`): published, judul, ringkasan, slug valid, `startsAt` valid; locale EN juga butuh `enReady`. Mendatang atau lampau dihitung saat request: mendatang bila `endsAt ?? startsAt` ≥ sekarang (`splitEvents`); tidak ada field status mendatang/lampau yang disimpan.
+- **Akses.** Staf membaca semua (draf termasuk); Local API anonim server-side hanya lewat `PUBLIC_EVENT_READ` (published); REST dan GraphQL anonim ditolak; create, update, dan `readVersions` untuk Editor dan Admin; delete hanya Admin (DEC-009, DEC-016). Pembacaan publik hanya lewat `lib/cms/events-query.ts` (tanpa user, `overrideAccess: false`, `draft: false`, `fallbackLocale: false`, `select` eksplisit, field cover `media` saja) dan `lib/cms/public-content.ts`.
+- **Migrasi.** Aditif: 7 enum, 10 tabel baru (`events`, `events_locales`, `events_sections*`, `_events_v*`), kolom nullable `payload_locked_documents_rels.events_id` dengan FK dan indeks; tanpa kolom lama yang diubah atau dihapus. `up()` memanggil `enableRlsOnPayloadTables` di akhir; `down()` memakai `IF EXISTS` (kolom `payload_locked_documents_rels` lebih dulu, lalu tabel, lalu enum). Up/down/up lolos di DB lokal; tidak diterapkan ke `mahira-cms` tanpa "jalan" Owner (DECISIONS §2.27 "Pelaksanaan PR-B").
+- **Pemakaian.** `/{locale}/events` dan `/{locale}/events/{slug}` (PAGE-SPECIFICATIONS §12), sitemap, tautan footer.
+
 ## 5. Application entities (Supabase/application-owned proposal)
 
 ### 5.1 PublicUserProfile
