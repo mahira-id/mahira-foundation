@@ -23,7 +23,7 @@ import { assertCleanPublishedGlobal, diffGlobal, restoreGlobal, snapshotGlobal, 
 import { BASE_URL, assertServerUp, getPage, login, pageFact, postForm, rest, restFact, type PageResult } from "../helpers/http";
 import { closeTestPayload, getTestPayload } from "../helpers/payload";
 import { fixturePdf } from "../helpers/pdf";
-import { assertNotFoundPage, decodeAmp, robotsContent } from "../helpers/publication-pages";
+import { assertNotFoundPage, decodeAmp, inlineSegments, robotsContent } from "../helpers/publication-pages";
 
 /**
  * Learning Hub (M3-11/12, DECISIONS §2.16) against `next start` with the
@@ -150,6 +150,18 @@ function assertPreviewDenied(result: PageResult, label: string): void {
   assert.equal(result.body, "Not Found", `${label}: body`);
   assert.equal(result.cacheControl, "no-store", `${label}: Cache-Control`);
   assert.equal(bypassCookie(result) !== undefined, false, `${label}: ${BYPASS} set`);
+}
+
+/** The empty catalog (M8-01, DECISIONS Â§2.27): 200, the empty-state text, noindex + follow, no canonical or hreflang, no fixture text. */
+function assertEmptyCatalog(result: PageResult, label: string): void {
+  assert.equal(result.status, 200, `${label}: ${pageFact(result)}`);
+  assert.equal(result.body.includes("data-lh-empty"), true, `${label}: data-lh-empty`);
+  assert.equal(result.body.includes("data-lh-theme"), false, `${label}: a theme section`);
+  assert.equal(robotsContent(result.body), "noindex, follow", `${label}: robots`);
+  assert.equal(result.body.includes('rel="canonical"'), false, `${label}: canonical`);
+  assert.equal(tags(result.body, "link").some((tag) => tag.rel === "alternate"), false, `${label}: hreflang alternates`);
+  // The published global may carry fixture texts; the cards are what must be absent.
+  assert.equal(result.body.includes("data-lh-card"), false, `${label}: a resource card`);
 }
 
 /** No Learning Hub page: the Mahira not-found page with noindex and no fixture text. */
@@ -316,21 +328,21 @@ describe("Learning Hub (M3-11/12: resources, catalog, guide pages, YouTube IDs, 
     }
   });
 
-  test("LH8 no visible resource: /id/learning-hub and /en/learning-hub not found (noindex, Googlebot 404), no menu href, out of the sitemap", async (t) => {
+  test("LHE1 no visible resource: /id/learning-hub and /en/learning-hub answer 200 with the empty state (noindex, no canonical), out of the sitemap", async (t) => {
     for (const locale of ["id", "en"] as const) {
       if (realCatalog[locale]) {
         t.diagnostic(`OBSERVED: real resources are visible in ${locale}; the empty-catalog check is skipped there`);
         continue;
       }
-      assert.equal((await visibleIn(locale)).length, 0, `${locale}: no visible resource (the menu href is null)`);
-      assertAbsent(await catalog(locale), `GET /${locale}/learning-hub`, locale);
+      assert.equal((await visibleIn(locale)).length, 0, `${locale}: no visible resource`);
+      assertEmptyCatalog(await catalog(locale), `GET /${locale}/learning-hub`);
       const crawler = await catalog(locale, { "User-Agent": GOOGLEBOT });
-      assert.equal(crawler.status, 404, `Googlebot GET /${locale}/learning-hub: ${pageFact(crawler)}`);
+      assert.equal(crawler.status, 200, `Googlebot GET /${locale}/learning-hub: ${pageFact(crawler)}`);
       assert.equal((await sitemapLocs()).includes(`${SITE}/${locale}/learning-hub`), false, `/${locale}/learning-hub in the sitemap`);
     }
   });
 
-  test("LHUI1a no catalog: no Learning Hub link in the header of the locale pages and no menu item in the homepage header and footer", async (t) => {
+  test("LHUI1a no catalog: the Learning Hub link is still in the header of the locale pages and in the homepage header and footer (M8-01, DECISIONS Â§2.27 request 6)", async (t) => {
     for (const locale of ["id", "en"] as const) {
       if (realCatalog[locale]) {
         t.diagnostic(`OBSERVED: real resources are visible in ${locale}; the no-menu check is skipped there`);
@@ -338,15 +350,15 @@ describe("Learning Hub (M3-11/12: resources, catalog, guide pages, YouTube IDs, 
       }
       const index = await getPage(`/${locale}/publications`);
       assert.equal(index.status, 200, `GET /${locale}/publications ${pageFact(index)}`);
-      // The attribute, not the substring: the About link's class list names the selector `[data-header-learning-hub]+&`.
-      assert.equal(index.body.includes('data-header-learning-hub="'), false, `/${locale}/publications: Learning Hub header link`);
-      assert.equal(index.body.includes(`/${locale}/learning-hub`), false, `/${locale}/publications: link to /${locale}/learning-hub`);
+      const links = tags(index.body, "a").filter((tag) => "data-header-learning-hub" in tag);
+      assert.deepEqual(links.map((tag) => tag.href), [`/${locale}/learning-hub`], `/${locale}/publications: Learning Hub header link`);
     }
     if (realCatalog.id) return;
     const home = await getPage("/");
     assert.equal(home.status, 200, `GET / ${pageFact(home)}`);
-    assert.equal(home.body.includes("data-home-nav-learning-hub"), false, "/: Learning Hub menu item (header or footer)");
-    assert.equal(home.body.includes("/learning-hub"), false, "/: any link to a Learning Hub page");
+    const items = tags(home.body, "a").filter((tag) => tag["data-nav-item"] === "learning-hub");
+    assert.equal(items.length >= 2, true, `homepage menu items (header and footer): ${items.length}`);
+    for (const item of items) assert.equal(item.href, "/id/learning-hub", "homepage menu item href");
   });
 
   test("LHUI2a no catalog: no Learning Hub block on the homepage", async (t) => {
@@ -358,7 +370,21 @@ describe("Learning Hub (M3-11/12: resources, catalog, guide pages, YouTube IDs, 
     assert.equal(home.status, 200, `GET / ${pageFact(home)}`);
     assert.equal(home.body.includes("data-home-learning-hub"), false, "/: Learning Hub block");
     assert.equal(home.body.includes("data-home-learning-card"), false, "/: Learning Hub card");
-    assert.equal(home.body.includes("Learning Hub"), false, "/: the text 'Learning Hub'");
+  });
+
+  test("MS1 no Learning Hub content: the section after About shows 3 skeleton cards (aria-hidden), no real card (M8-01 request 9)", async (t) => {
+    if (realCatalog.id) {
+      t.diagnostic("OBSERVED: real resources are visible in id; the skeleton check is skipped");
+      return;
+    }
+    const home = await getPage("/");
+    assert.equal(home.status, 200, `GET / ${pageFact(home)}`);
+    // The raw HTML holds the Suspense fallback and the streamed result: 3 skeletons each (a multiple of 3).
+    const html = inlineSegments(home.body);
+    const skeletons = html.match(/data-home-start-skeleton(?![-\w])/g)?.length ?? 0;
+    assert.equal(skeletons >= 3 && skeletons % 3 === 0, true, `skeleton cards: ${skeletons}`);
+    assert.equal(/<div[^>]*aria-hidden="true"[^>]*data-skeleton-card/.test(html), true, "skeleton cards are aria-hidden");
+    assert.equal(html.includes("data-home-start-card"), false, "a real card while there is no content");
   });
 
   test("LH1 an unpublished resource is not public: no anonymous Local API read, no catalog", async () => {
@@ -372,7 +398,7 @@ describe("Learning Hub (M3-11/12: resources, catalog, guide pages, YouTube IDs, 
     }
     assert.equal((await visibleIn("id")).some((doc) => doc.id === id("draft")), false, "draft visible");
     const result = await catalog("id");
-    if (!realCatalog.id) assertAbsent(result, "GET /id/learning-hub with a draft only", "id");
+    if (!realCatalog.id) assertEmptyCatalog(result, "GET /id/learning-hub with a draft only");
     assert.equal(result.body.includes(fx("id", "D", "title")), false, "draft title in the response");
   });
 
@@ -441,6 +467,7 @@ describe("Learning Hub (M3-11/12: resources, catalog, guide pages, YouTube IDs, 
     );
     assert.equal(html.includes(fx("id", "D", "title")), false, "draft title");
     assert.equal(robotsContent(html), null, "no robots meta on the public catalog");
+    assert.equal(html.includes("data-lh-empty"), false, "LHE2: no empty state on a catalog with a visible resource");
     assert.deepEqual(canonicals(html), [`${SITE}/id/learning-hub`], "canonical");
     assert.equal(realCatalog.en || Object.keys(hreflangs(html)).length === 0, true, "no hreflang without the EN catalog");
     assert.deepEqual(meta(html, "og:image"), [`${SITE}/og/site`], "og:image");
@@ -485,7 +512,7 @@ describe("Learning Hub (M3-11/12: resources, catalog, guide pages, YouTube IDs, 
     await updateResource(id("guide"), "en", { title: fx("en", "G", "title"), summary: fx("en", "G", "summary"), slug: GUIDE_SLUG.en }, "published");
     assert.equal((await visibleIn("en")).some((doc) => doc.id === id("video") || doc.id === id("guide")), false, "EN visible without the checkbox");
     let en = await catalog("en");
-    if (!realCatalog.en) assertAbsent(en, "GET /en/learning-hub without the checkbox", "en");
+    if (!realCatalog.en) assertEmptyCatalog(en, "GET /en/learning-hub without the checkbox");
     assert.equal(en.body.includes(fx("en", "V", "title")), false, "EN title without the checkbox");
     assertAbsent(await guidePage("en", GUIDE_SLUG.en), "EN guide without the checkbox", "en");
 
@@ -541,7 +568,7 @@ describe("Learning Hub (M3-11/12: resources, catalog, guide pages, YouTube IDs, 
     // Homepage (Indonesian): the desktop nav and the footer list (the mobile list renders only when open).
     const home = await getPage("/");
     assert.equal(home.status, 200, `GET / ${pageFact(home)}`);
-    const items = tags(home.body, "a").filter((tag) => "data-home-nav-learning-hub" in tag);
+    const items = tags(home.body, "a").filter((tag) => tag["data-nav-item"] === "learning-hub");
     assert.equal(items.length >= 2, true, `homepage menu items: ${items.length}`);
     for (const item of items) assert.equal(item.href, "/id/learning-hub", "homepage menu item href");
     assert.equal(home.body.includes('href="/en/learning-hub"'), false, "the Indonesian homepage never links to the EN catalog");
@@ -562,6 +589,8 @@ describe("Learning Hub (M3-11/12: resources, catalog, guide pages, YouTube IDs, 
     }
     assert.equal(home.status, 200, `GET / ${pageFact(home)}`);
     const html = home.body;
+    // MS2 (M8-01 request 9): with content the real cards come (that no skeleton is left in the final page is checked in the E2E spec R7, where the fallback is gone).
+    assert.equal(inlineSegments(html).includes("data-home-start-card"), true, "MS2: real cards in the Mulai dari sini section");
     const types = [...html.matchAll(/data-home-learning-card="([^"]+)"/g)].map((match) => match[1] as string);
     assert.equal(html.match(/<section[^>]*\sdata-home-learning-hub="/g)?.length, 1, "one block");
     assert.equal(types.length <= 3, true, `at most 3 cards: ${types.length}`);
@@ -891,7 +920,7 @@ describe("Learning Hub (M3-11/12: resources, catalog, guide pages, YouTube IDs, 
     }
     for (const locale of ["id", "en"] as const) {
       if (realCatalog[locale]) continue;
-      assertAbsent(await catalog(locale), `GET /${locale}/learning-hub after unpublishing everything`, locale);
+      assertEmptyCatalog(await catalog(locale), `GET /${locale}/learning-hub after unpublishing everything`);
     }
     assertAbsent(await guidePage("id", GUIDE_SLUG.id), "unpublished guide", "id");
     const locs = await sitemapLocs();

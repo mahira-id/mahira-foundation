@@ -24,6 +24,14 @@ function cases(): Case[] {
   const record = (locale: Locale) => (locale === "id" ? pub : enPub);
   return [
     { name: "publication index", path: (l) => `/${l}/publications` },
+    {
+      name: "publication index, grid view",
+      path: (l) => `/${l}/publications?view=grid`,
+      shows: async (page) => {
+        await expect(page.locator('[data-index-view="grid"]'), "grid layout").toHaveCount(1);
+        await expect(page.locator("[data-index-grid] > li").first(), "a grid card").toBeVisible();
+      },
+    },
     { name: "search results", path: (l) => `/${l}/publications?q=${record(l).searchWord}` },
     { name: "search no results", path: (l) => `/${l}/publications?q=zzqxnonexistentword` },
     { name: "publication detail with a locked file", path: (l) => `/${l}/publications/${record(l).slug}` },
@@ -207,7 +215,7 @@ test.describe("reflow at 320 px (WCAG 1.4.10)", () => {
 
   test("Z1 no horizontal scrolling on the public pages", async ({ page }) => {
     const { pub, hub } = facts();
-    const paths = ["/", "/id/publications", `/id/publications/${pub.slug}`, "/id/learning-hub", `/id/learning-hub/${hub.guide.slug.id}`, "/id/privacy", "/id/login", "/id/register", "/en/publications", "/en/privacy"];
+    const paths = ["/", "/id/publications", "/id/publications?view=grid", `/id/publications/${pub.slug}`, "/id/learning-hub", `/id/learning-hub/${hub.guide.slug.id}`, "/id/privacy", "/id/login", "/id/register", "/en/publications", "/en/privacy"];
     const wide: string[] = [];
     for (const path of paths) {
       await page.goto(path);

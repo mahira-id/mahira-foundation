@@ -22,7 +22,7 @@ import { closeTestPayload, getTestPayload } from "../helpers/payload";
 import { inlineSegments } from "../helpers/publication-pages";
 
 /**
- * Homepage `/` from CMS data (M3-04, DECISIONS §2.7): lead = newest dated
+ * Homepage `/` from CMS data (M3-04, DECISIONS §2.7; M8-01 tabs, §2.27): lead = newest dated
  * published + public Indonesian publication, then up to 4 more (dated before
  * undated, undated by createdAt), since M5-03 also `registered` records
  * (accounts on), no subscriber/draft/EN record, WIB dates,
@@ -68,15 +68,27 @@ function matches(html: string, attribute: string): string[] {
   return [...html.matchAll(new RegExp(`${attribute}="([^"]+)"`, "g"))].map((match) => match[1] as string);
 }
 
-/** Rows of the latest list in page order, with the row's <time datetime> if any. */
-function latestRows(html: string): { slug: string; dateTime?: string }[] {
-  const starts = [...html.matchAll(/data-home-latest="([^"]+)"/g)];
+
+/** The server-rendered panels of the Publication Type tabs (M8-01): tab key → the HTML of its panel. */
+function tabPanels(html: string): Map<string, string> {
+  const starts = [...html.matchAll(/<div[^>]*\sdata-home-tab-panel="([^"]+)"/g)];
+  return new Map(
+    starts.map((match, index) => {
+      const end = starts[index + 1]?.index ?? html.indexOf("</section>", match.index);
+      return [match[1] as string, html.slice(match.index, end)] as const;
+    }),
+  );
+}
+
+/** Rows of a tab panel in page order, with the row's <time datetime> if any. */
+function panelRows(panel: string): { slug: string; dateTime?: string; html: string }[] {
+  const starts = [...panel.matchAll(/data-home-row="([^"]+)"/g)];
   return starts.map((match, index) => {
-    const end = starts[index + 1]?.index ?? html.length;
-    const row = html.slice(match.index, end);
-    const close = row.indexOf("</details>");
-    const time = (close === -1 ? row : row.slice(0, close)).match(/<time[^>]*\sdatetime="([^"]+)"/i);
-    return { slug: match[1] as string, dateTime: time?.[1] };
+    const end = starts[index + 1]?.index ?? panel.length;
+    const row = panel.slice(match.index, end);
+    const close = row.indexOf("</li>");
+    const block = close === -1 ? row : row.slice(0, close);
+    return { slug: match[1] as string, dateTime: block.match(/<time[^>]*\sdatetime="([^"]+)"/i)?.[1], html: block };
   });
 }
 
@@ -89,6 +101,10 @@ describe("homepage (M3-04 / from CMS data)", () => {
   let payload: Payload | undefined;
   let relations: { publicationType: number; author: number; topic: number } | undefined;
   let fx: Fixtures | undefined;
+  /** Slug of the Publication Type the fixtures use: its tab holds the fixture rows (M8-01). */
+  let typeSlug = "";
+  /** Slug of a second active Publication Type with one older publication: the page then has two tabs (HT2). */
+  let typeTwoSlug = "";
 
   function p(): Payload {
     if (!payload) throw new Error("Payload not initialised (before hook failed)");
@@ -103,7 +119,8 @@ describe("homepage (M3-04 / from CMS data)", () => {
   async function home(): Promise<string> {
     const page = await getPage("/");
     assert.equal(page.status, 200, `GET / ${pageFact(page)}`);
-    return page.body;
+    // Streamed segments (Suspense) are put back in place first.
+    return inlineSegments(page.body);
   }
 
   /** Create in `id` (inactive), add the EN name, then activate (DEC-004 hook needs both names). */
@@ -172,6 +189,19 @@ describe("homepage (M3-04 / from CMS data)", () => {
       topic: a.id,
     };
 
+    const type = await p().findByID({ collection: "publication-types", id: relations.publicationType, depth: 0, locale: "id", overrideAccess: true });
+    typeSlug = type.slug;
+    typeTwoSlug = slug("type-two");
+    const typeTwo = await p().create({
+      collection: "publication-types",
+      data: { name: `${LABEL}Jenis Dua`, slug: typeTwoSlug },
+      locale: "id",
+      overrideAccess: true,
+    });
+    await p().update({ collection: "publication-types", id: typeTwo.id, data: { name: `${LABEL}Type Two` }, locale: "en", overrideAccess: true });
+    await p().update({ collection: "publication-types", id: typeTwo.id, data: { isActive: true }, locale: "id", overrideAccess: true });
+    // Older than every other fixture (2090), so the lead and the first tab are unchanged.
+    await createPub("two", { publishedAt: "2089-11-01T03:00:00.000Z", publicationType: typeTwo.id });
     const newest = await createPub("new", { publishedAt: "2090-01-05T03:00:00.000Z", topics: [off.id] });
     const old = await createPub("old", { publishedAt: "2090-01-01T18:30:00.000Z" });
     const undated1 = await clearPublishedAt(await createPub("undated-1", {}));
@@ -200,29 +230,29 @@ describe("homepage (M3-04 / from CMS data)", () => {
 
   // Checks order properties and the relative order of this file's fixtures,
   // not fixed positions: other published + public ID records in the shared
-  // database (dated or not) may share the four rows.
-  test("HP1 GET /: lead = newest dated, dated rows (newest first) before undated, fixtures in order, at most 4 rows", async () => {
+  // database (dated or not) may share the tab's five rows.
+  test("HP1 GET /: lead = newest dated; the tab of the fixtures' type lists dated rows (newest first) before undated, fixtures in order, at most 5 rows", async () => {
     const html = await home();
     const leads = matches(html, "data-home-lead");
     assert.deepEqual(leads, [slug("new")], `data-home-lead values: ${leads.join(", ")}`);
-    const rows = latestRows(html);
+    const rows = panelRows(tabPanels(html).get(typeSlug) ?? "");
     const fact = rows.map((row) => `${row.slug}@${row.dateTime ?? "-"}`).join(", ");
-    assert.equal(rows.length >= 1 && rows.length <= 4, true, `latest rows (${rows.length}): ${fact}`);
+    assert.equal(rows.length >= 1 && rows.length <= 5, true, `tab rows (${rows.length}): ${fact}`);
     const firstUndated = rows.findIndex((row) => row.dateTime === undefined);
     const datedAfterUndated = firstUndated !== -1 && rows.slice(firstUndated).some((row) => row.dateTime !== undefined);
     assert.equal(datedAfterUndated, false, `dated row after an undated row: ${fact}`);
     const dated = rows.flatMap((row) => (row.dateTime === undefined ? [] : [Date.parse(row.dateTime)]));
     assert.equal(dated.every((time, index) => index === 0 || (dated[index - 1] as number) >= time), true, `dated rows not newest first: ${fact}`);
-    // "old" (2090) is newer than every non-fixture record, so it is always shown.
-    const expected = [slug("old"), slug("undated-2"), slug("undated-1")];
+    // The 2090 fixtures are newer than every other record, so they fill the tab in this order.
+    const expected = [slug("new"), slug("registered"), slug("old"), slug("undated-2"), slug("undated-1")];
     const shown = rows.map((row) => row.slug).filter((rowSlug) => expected.includes(rowSlug));
-    assert.equal(shown[0], slug("old"), `"old" not the first fixture row: ${fact}`);
+    assert.equal(shown[0], slug("new"), `"new" not the first fixture row: ${fact}`);
     assert.deepEqual(shown, expected.slice(0, shown.length), `fixture rows out of order: ${fact}`);
   });
 
   test("HP2 registered is a row on / (M5-03); subscriber, draft and EN fixtures are not on / (DEC-002, no draft, locale id only)", async () => {
     const html = await home();
-    const rows = latestRows(html).map((row) => row.slug);
+    const rows = panelRows(tabPanels(html).get(typeSlug) ?? "").map((row) => row.slug);
     assert.equal(rows.includes(slug("registered")), true, `registered row on / (rows: ${rows.join(", ")})`);
     for (const name of ["subscriber", "draft", "en"]) {
       assert.equal(html.includes(slug(name)), false, `${slug(name)} on /`);
@@ -255,12 +285,11 @@ describe("homepage (M3-04 / from CMS data)", () => {
     assert.deepEqual(shown, [], `inactive topics listed: ${shown.join(", ")}`);
   });
 
-  test("HP5 the inactive primary topic of the lead still shows as its label (P10 A)", async () => {
+  test("HP5 the inactive primary topic of the lead still shows as its label in its row (P10 A)", async () => {
     const html = await home();
-    const leadStart = html.indexOf(`data-home-lead="${slug("new")}"`);
-    assert.notEqual(leadStart, -1, "lead block present");
-    const leadEnd = html.indexOf("</h3>", leadStart);
-    assert.equal(html.slice(leadStart, leadEnd).includes(TOPIC_OFF_NAME), true, `"${TOPIC_OFF_NAME}" in the lead block`);
+    const row = panelRows(tabPanels(html).get(typeSlug) ?? "").find((item) => item.slug === slug("new"));
+    assert.ok(row, "row of the lead in its tab");
+    assert.equal(row.html.includes(TOPIC_OFF_NAME), true, `"${TOPIC_OFF_NAME}" in the row of the lead`);
   });
 
   test("HP6 unpublishing the lead shows the next one as lead on the next request (request-time read)", async () => {
@@ -275,10 +304,10 @@ describe("homepage (M3-04 / from CMS data)", () => {
     });
     const html = await home();
     const leads = matches(html, "data-home-lead");
-    const latest = matches(html, "data-home-latest");
+    const rows = matches(html, "data-home-row");
     // The next newest dated ID record is the registered fixture (2090-01-03, visible since M5-03).
     assert.deepEqual(leads, [slug("registered")], `lead after unpublish: ${leads.join(", ")}`);
-    assert.equal(latest.includes(slug("new")), false, `unpublished record in the index: ${latest.join(", ")}`);
+    assert.equal(rows.includes(slug("new")), false, `unpublished record in a tab: ${rows.join(", ")}`);
   });
 
   test("HP7 no staff or internal field names in the HTML of /", async () => {
@@ -288,29 +317,73 @@ describe("homepage (M3-04 / from CMS data)", () => {
     }
   });
 
-  // M3-05 (DECISIONS §2.11 P10 A): runs after HP6, so the lead is "old";
-  // the checks hold for whichever record is the lead.
-  test("HP10 the lead title and each latest row link to /id/publications/<slug>; the row link is outside <summary>", async () => {
-    // Streamed rows can arrive as separate segments; put them back first.
-    const html = inlineSegments(await home());
-    const [lead] = matches(html, "data-home-lead");
-    assert.ok(lead, "a lead on /");
-    const leadStart = html.indexOf(`data-home-lead="${lead}"`);
-    const leadTitle = html.slice(leadStart, html.indexOf("</h3>", leadStart));
-    assert.equal(leadTitle.includes(`href="/id/publications/${lead}"`), true, `lead title link to /id/publications/${lead}`);
-    const rows = matches(html, "data-home-latest");
-    assert.equal(rows.length >= 1, true, "latest rows on /");
+  // M8-01 (DECISIONS §2.27 answer 7): runs after HP6, so the first row is "registered";
+  // the checks hold for whichever records are listed.
+  test("HP10 each tab row links to /id/publications/<slug>", async () => {
+    // Streamed rows can arrive as separate segments; `home()` puts them back first.
+    const html = await home();
+    const rows = panelRows(tabPanels(html).get(typeSlug) ?? "");
+    assert.equal(rows.length >= 1, true, "rows in the tab of the fixtures' type");
     for (const row of rows) {
-      const start = html.indexOf(`data-home-latest="${row}"`);
-      const block = html.slice(start, html.indexOf("</details>", start));
-      const summaryEnd = block.indexOf("</summary>");
-      assert.notEqual(summaryEnd, -1, `${row}: </summary>`);
-      assert.equal(block.slice(0, summaryEnd).includes("data-home-read"), false, `${row}: read link inside <summary>`);
-      const link = new RegExp(`<a\\s[^>]*data-home-read="${row}"[^>]*>`).exec(block.slice(summaryEnd))?.[0] ?? "";
-      assert.equal(link.includes(`href="/id/publications/${row}"`), true, `${row}: read link ${link || "missing"}`);
+      // The whole page, not the row block: streamed segments can split a row in the raw HTML.
+      const link = new RegExp(`<a\\s[^>]*data-home-read="${row.slug}"[^>]*>`).exec(html)?.[0] ?? "";
+      assert.equal(link.includes(`href="/id/publications/${row.slug}"`), true, `${row.slug}: read link ${link || "missing"}`);
     }
-    assert.equal(html.includes("Baca publikasi"), true, '"Baca publikasi" on /');
   });
+
+  // M8-01 request 7, answer 7: accessible tab pattern, all data server-rendered, "Lihat semua" per type.
+  test("HT1 the tabs are a tablist with tab/tabpanel roles wired by id; exactly one tab is selected and focusable", async () => {
+    const html = await home();
+    assert.equal(/<div[^>]*role="tablist"[^>]*aria-label="[^"]+"/.test(html) || /<div[^>]*aria-label="[^"]+"[^>]*role="tablist"/.test(html), true, "tablist with a name");
+    const tabs = [...html.matchAll(/<button\s[^>]*role="tab"[^>]*>/g)].map((match) => match[0]);
+    assert.equal(tabs.length >= 1, true, "at least one tab");
+    for (const tag of tabs) {
+      const id = /\sid="([^"]+)"/.exec(tag)?.[1];
+      const controls = /aria-controls="([^"]+)"/.exec(tag)?.[1];
+      assert.ok(id && controls, `tab id and aria-controls: ${tag}`);
+      const panel = new RegExp(`<div[^>]*\\sid="${controls}"[^>]*>`).exec(html)?.[0] ?? "";
+      assert.equal(panel.includes('role="tabpanel"') && panel.includes(`aria-labelledby="${id}"`), true, `panel of ${id}: ${panel || "missing"}`);
+    }
+    assert.equal(tabs.filter((tag) => tag.includes('aria-selected="true"')).length, 1, "one selected tab");
+    assert.equal(tabs.filter((tag) => tag.includes('tabindex="0"')).length, 1, "one tab in the tab order");
+  });
+
+  test("HT2 every tab's panel is in the HTML (server-rendered), at most 5 rows each, rows only inside their own type's panel", async () => {
+    const html = await home();
+    const panels = tabPanels(html);
+    const keys = [...html.matchAll(/data-home-tab="([^"]+)"/g)].map((match) => match[1] as string);
+    assert.equal(keys.length >= 2, true, "tabs on / (the fixtures add a second type)");
+    assert.equal(keys.includes(typeSlug) && keys.includes(typeTwoSlug), true, `fixture type tabs in ${keys.join(", ")}`);
+    assert.deepEqual(panelRows(panels.get(typeTwoSlug) ?? "").map((row) => row.slug), [slug("two")], "the second type lists only its own publication");
+    assert.deepEqual([...panels.keys()], keys, "one panel per tab, same order");
+    const seen = new Set<string>();
+    for (const [key, panel] of panels) {
+      const rows = panelRows(panel).map((row) => row.slug);
+      assert.equal(rows.length >= 1 && rows.length <= 5, true, `${key}: ${rows.length} rows`);
+      for (const row of rows) {
+        assert.equal(seen.has(row), false, `${row} in more than one panel`);
+        seen.add(row);
+      }
+    }
+  });
+
+  test("HT3 each tab has a 'Lihat semua' link to the index filtered by its type", async () => {
+    const html = await home();
+    const keys = [...html.matchAll(/data-home-tab="([^"]+)"/g)].map((match) => match[1] as string);
+    for (const key of keys) {
+      const link = new RegExp(`<a\\s[^>]*data-home-tab-all="${key}"[^>]*>`).exec(html)?.[0] ?? "";
+      assert.equal(link.includes(`href="/id/publications?type=${key}"`), true, `${key}: ${link || "missing"}`);
+    }
+    assert.equal(html.includes("Lihat semua publikasi"), true, "header link to the whole index");
+  });
+
+  test("NV1 header and footer menu items are pages (no # href)", async () => {
+    const html = await home();
+    const items = [...html.matchAll(/<a\s[^>]*data-nav-item="([^"]+)"[^>]*>/g)].map((match) => match[0]);
+    assert.equal(items.length >= 3, true, `menu items: ${items.length}`);
+    for (const tag of items) assert.equal(/href="#/.test(tag), false, `section link in the menu: ${tag}`);
+  });
+
 
   // Payload init order (fixed after M3-04; TEST-PLAN §12.5): a fresh
   // `next start` whose first request is a page or /admin must still return

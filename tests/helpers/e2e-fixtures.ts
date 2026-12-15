@@ -106,19 +106,19 @@ export async function createE2eFixtures(payload: Payload): Promise<{ facts: E2eF
     return label;
   }
 
-  async function publish(name: string, title: string, searchWord: string, locale: Locale, fileNames: string[]): Promise<void> {
+  async function publish(name: string, title: string, searchWord: string, locale: Locale, fileNames: string[], typeId?: number, publishedAt?: string): Promise<void> {
     const data: PubData = {
       title,
       slug: slug(name),
       locale,
       translationGroup: await createGroup(payload, AREA, name),
       summary: `${LABEL}${locale === "id" ? "ringkasan" : "summary"} ${name} ${searchWord}`,
-      publicationType: await firstId(payload, "publication-types"),
+      publicationType: typeId ?? (await firstId(payload, "publication-types")),
       topics: [await firstId(payload, "topics")],
       authors: [await firstId(payload, "authors")],
       accessLevel: "public",
       // Newer than any real record, so the fixture leads the first page of the index.
-      publishedAt: locale === "id" ? "2098-03-05T03:00:00.000Z" : "2098-03-06T03:00:00.000Z",
+      publishedAt: publishedAt ?? (locale === "id" ? "2098-03-05T03:00:00.000Z" : "2098-03-06T03:00:00.000Z"),
       files: fileNames.map((key) => {
         const id = files.get(key);
         if (id === undefined) throw new Error(`file ${key} not created`);
@@ -156,6 +156,17 @@ export async function createE2eFixtures(payload: Payload): Promise<{ facts: E2eF
   };
   await publish("pub", pub.title, idWord, "id", ["pubfile", "regfile"]);
   await publish("enpub", enPub.title, enWord, "en", ["enpubfile", "enregfile"]);
+
+  // A second active Publication Type with one ID publication, so the homepage shows two tabs (M8-01, tab keyboard test).
+  const typeTwo = await payload.create({
+    collection: "publication-types",
+    data: { name: `${LABEL}Jenis Dua`, slug: slug("type-two") },
+    locale: "id",
+    overrideAccess: true,
+  });
+  await payload.update({ collection: "publication-types", id: typeTwo.id, data: { name: `${LABEL}Type Two` }, locale: "en", overrideAccess: true });
+  await payload.update({ collection: "publication-types", id: typeTwo.id, data: { isActive: true }, locale: "id", overrideAccess: true });
+  await publish("tabpub", `${LABEL}Publikasi tab dua`, "nolvaxeri", "id", [], typeTwo.id, "2098-03-04T03:00:00.000Z");
 
   // Learning Hub: a fixture Topic, a video and a guide, each with an EN version.
   const topicName: Record<Locale, string> = { id: `${LABEL}Topik`, en: `${LABEL}Topic EN` };

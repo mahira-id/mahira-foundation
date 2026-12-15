@@ -319,6 +319,20 @@
     text-transform: uppercase;
   }
 
+  /* M8-01: the cover inside a row or card (index list and grid, homepage tabs). */
+  .publication-cover[data-size="sm"] {
+    padding: 0.75rem;
+  }
+
+  .publication-cover[data-size="sm"] .cover__title {
+    font-size: clamp(0.8rem, 8cqw, 1.25rem);
+    -webkit-line-clamp: 4;
+  }
+
+  .publication-cover[data-size="sm"] .cover__kicker {
+    display: none;
+  }
+
   .cover__bottom {
     border-top: 1px solid var(--color-white-a25);
   }

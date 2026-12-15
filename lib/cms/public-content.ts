@@ -621,22 +621,6 @@ export async function getPublicToolkitFileDownload(fileId: number, locale: Local
   }
 }
 
-/**
- * Path of this locale's Learning Hub catalog when it exists (at least one
- * visible resource), else null (decision 11A: the header and footer menu
- * item shows only then). Never throws: with the CMS off null; a failed read
- * is logged with the error name only and gives null.
- */
-export const getLearningHubHref = cache(async (locale: Locale): Promise<string | null> => {
-  if (!isCmsEnabled()) return null;
-  try {
-    return hasVisibleResource(await readPublicResources(locale), locale) ? learningHubPath(locale) : null;
-  } catch (error) {
-    console.error("[learning-hub-link] CMS read failed:", readErrorLabel(error));
-    return null;
-  }
-});
-
 export type HomeLearningHub = {
   /** `/id/learning-hub`. */
   href: string;

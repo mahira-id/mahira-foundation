@@ -232,23 +232,23 @@ describe(`env gate over HTTP (GATE_MODE=${MODE || "unset"})`, () => {
     // M3-04 (DECISIONS §2.7 P1, P2, P8): no sample publication, author, topic,
     // Learning Hub block or menu item. Case-sensitive: the metadata keyword
     // "learning hub" (app/(site)/layout.tsx) stays; M3-07 left the keywords as they were.
-    // M3-12 (DECISIONS §2.16 decision 11A, §2.7 P2 A): the "Learning Hub" text
-    // and link appear on `/` only with the CMS on and an Indonesian catalog
-    // (the homepage block, which carries `data-home-learning-hub`). With the
-    // CMS off (off, prod) they never appear; with it on and no visible
-    // resource there is none either (the block and the menu items are absent
-    // together, never one without the other).
+    // M3-12 (DECISIONS §2.16 decision 11A, §2.7 P2 A) as changed by M8-01
+    // (§2.27 request 6): the homepage block (`data-home-learning-hub`) still
+    // needs an Indonesian catalog, but the "Learning Hub" menu items (header
+    // and footer, `data-nav-item="learning-hub"`) show whenever the CMS is on,
+    // also without content. With the CMS off (off, prod) neither appears.
     const block = CMS_ON && home.body.includes("data-home-learning-hub");
-    const menu = CMS_ON && home.body.includes("data-home-nav-learning-hub");
-    assert.equal(menu, block, "menu items and block of the Learning Hub appear together (decision 11A)");
+    const menuCount = home.body.match(/data-nav-item="learning-hub"/g)?.length ?? 0;
+    assert.equal(menuCount >= 2, CMS_ON, `Learning Hub menu items (header and footer) on / with the CMS ${CMS_ON ? "on" : "off"}: ${menuCount}`);
     for (const sample of SAMPLE_TEXTS) {
-      if (sample === "Learning Hub" && block) continue;
+      if (sample === "Learning Hub" && CMS_ON) continue;
       assert.equal(home.body.includes(sample), false, `sample text "${sample}" on /`);
     }
-    if (block) {
-      assert.equal(home.body.includes('href="/id/learning-hub"'), true, "block links to /id/learning-hub");
+    if (CMS_ON) {
+      assert.equal(home.body.includes('href="/id/learning-hub"'), true, "menu links to /id/learning-hub");
+      if (block) assert.equal(home.body.includes("data-home-learning-hub-link"), true, "block links to the catalog");
     } else {
-      assert.equal(home.body.includes("/learning-hub"), false, "no Learning Hub link on / without the block");
+      assert.equal(home.body.includes("/learning-hub"), false, "no Learning Hub link on / with the CMS off");
     }
   });
 

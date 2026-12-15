@@ -26,6 +26,58 @@ test.describe("reader", () => {
     await expect(page.getByRole("link", { name: pub.title })).toHaveCount(0);
   });
 
+  test("R5 the homepage tabs by keyboard: Right/Left/Home/End move focus and selection between the Publication Type tabs, and the panel switches without navigating", async ({ page }) => {
+    await page.goto("/");
+    const tabs = page.getByRole("tab");
+    const count = await tabs.count();
+    expect(count, "at least two Publication Type tabs (the E2E fixtures create two types)").toBeGreaterThanOrEqual(2);
+    await expect(tabs.first()).toHaveAttribute("aria-selected", "true");
+    await expect(page.getByRole("tabpanel")).toHaveCount(1);
+    await tabs.first().focus();
+    await page.keyboard.press("ArrowRight");
+    await expect(tabs.nth(1)).toBeFocused();
+    await expect(tabs.nth(1)).toHaveAttribute("aria-selected", "true");
+    await expect(tabs.first()).toHaveAttribute("aria-selected", "false");
+    await expect(page.getByRole("tabpanel")).toHaveAttribute("aria-labelledby", (await tabs.nth(1).getAttribute("id")) ?? "");
+    await page.keyboard.press("ArrowLeft");
+    await expect(tabs.first()).toBeFocused();
+    await page.keyboard.press("End");
+    await expect(tabs.nth(count - 1)).toBeFocused();
+    await expect(tabs.nth(count - 1)).toHaveAttribute("aria-selected", "true");
+    await page.keyboard.press("Home");
+    await expect(tabs.first()).toBeFocused();
+    await expect(tabs.first()).toHaveAttribute("aria-selected", "true");
+    expect(new URL(page.url()).pathname, "no navigation").toBe("/");
+  });
+
+  test("R6 the index grid view: the toggle switches layout, keeps the filters and the same publications", async ({ page }) => {
+    const { pub } = facts();
+    await page.goto(`/id/publications?q=${pub.searchWord}`);
+    await expect(page.locator('[data-index-view="list"]')).toHaveCount(1, { timeout: 30_000 });
+    await Promise.all([page.waitForURL(/[?&]view=grid/), page.getByRole("link", { name: "Grid", exact: true }).click()]);
+    await expect(page.locator('[data-index-view="grid"]')).toHaveCount(1, { timeout: 30_000 });
+    expect(new URL(page.url()).searchParams.get("q"), "q kept").toBe(pub.searchWord);
+    await expect(page.getByRole("link", { name: pub.title }).first()).toBeVisible();
+    await Promise.all([page.waitForURL((url) => !url.searchParams.has("view")), page.getByRole("link", { name: "Daftar", exact: true }).click()]);
+    await expect(page.locator('[data-index-view="list"]')).toHaveCount(1, { timeout: 30_000 });
+  });
+
+  test("R7 the homepage Mulai dari sini section shows real Learning Hub cards (the E2E fixtures publish ID resources), no skeleton left", async ({ page }) => {
+    await page.goto("/");
+    await expect(page.locator("[data-home-start-card]").first()).toBeVisible();
+    await expect(page.locator("[data-home-start-skeleton]")).toHaveCount(0);
+  });
+
+  test("R8 the grid shows the same publications in the same DOM order as the list", async ({ page }) => {
+    const slugs = () => page.locator("[data-publication-slug]").evaluateAll((nodes) => nodes.map((node) => node.getAttribute("data-publication-slug")));
+    await page.goto("/id/publications");
+    const list = await slugs();
+    expect(list.length, "rows on the first page").toBeGreaterThan(0);
+    await page.goto("/id/publications?view=grid");
+    await expect(page.locator('[data-index-view="grid"]')).toHaveCount(1, { timeout: 30_000 });
+    expect(await slugs(), "grid order = list order").toEqual(list);
+  });
+
   test("R2 the search finds the fixture by its own word, shows the no-results state for a word nothing has, and keeps the query in the URL", async ({ page }) => {
     const { pub, enPub } = facts();
     await page.goto("/id/publications");

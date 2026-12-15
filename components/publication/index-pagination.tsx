@@ -2,7 +2,7 @@ import Link from "next/link";
 
 import { getDictionary } from "@/lib/i18n/dictionaries";
 import type { Locale } from "@/lib/i18n/locales";
-import { indexHref, type IndexFilters } from "@/lib/publications/index-params";
+import { indexHref, type IndexFilters, type IndexView } from "@/lib/publications/index-params";
 
 /**
  * Pagination of the publication index (M3-05, DECISIONS §2.11 P2 A):
@@ -14,11 +14,13 @@ export function IndexPagination({
   filters,
   page,
   pageCount,
+  view,
 }: {
   locale: Locale;
   filters: IndexFilters;
   page: number;
   pageCount: number;
+  view?: IndexView;
 }) {
   if (pageCount <= 1) return null;
   const dictionary = getDictionary(locale).publications.pagination;
@@ -32,7 +34,7 @@ export function IndexPagination({
       <ul className="flex flex-wrap items-center gap-2">
         <li>
           {page > 1 ? (
-            <Link className={linkClass} href={indexHref(locale, filters, page - 1)}>
+            <Link className={linkClass} href={indexHref(locale, filters, page - 1, view)}>
               {dictionary.previous}
             </Link>
           ) : (
@@ -49,7 +51,7 @@ export function IndexPagination({
                 <span aria-hidden="true">{number}</span>
               </span>
             ) : (
-              <Link aria-label={dictionary.page(number)} className={linkClass} href={indexHref(locale, filters, number)}>
+              <Link aria-label={dictionary.page(number)} className={linkClass} href={indexHref(locale, filters, number, view)}>
                 {number}
               </Link>
             )}
@@ -57,7 +59,7 @@ export function IndexPagination({
         ))}
         <li>
           {page < pageCount ? (
-            <Link className={linkClass} href={indexHref(locale, filters, page + 1)}>
+            <Link className={linkClass} href={indexHref(locale, filters, page + 1, view)}>
               {dictionary.next}
             </Link>
           ) : (

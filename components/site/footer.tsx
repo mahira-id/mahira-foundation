@@ -1,16 +1,15 @@
-import { Fragment, type ReactNode } from "react";
-
 import { Logo } from "@/components/brand/mahira";
 import { ArrowIcon } from "@/components/ui/icons";
-import { navigation } from "@/lib/landing-content";
 import { getPrivacyContent, privacyPath } from "@/lib/privacy/privacy-content";
+import type { NavItem } from "@/lib/site/navigation";
 
 /**
- * `learningHubItem` (M3-12, DECISIONS §2.16 decision 11A): the "Learning Hub"
- * list item before "Tentang", from `HomeNavLearningHub variant="footer"`;
- * the homepage passes it only with the CMS on.
+ * Homepage footer. `items` (M8-01, DECISIONS §2.27 requests 5, 8): the
+ * "Jelajahi" list from lib/site/navigation.ts `footerNav`; every item opens
+ * a page. Acara and Bergabung join this list with their pages (M8-02,
+ * M8-03), not the header.
  */
-export function Footer({ learningHubItem }: { learningHubItem?: ReactNode } = {}) {
+export function Footer({ items }: { items: NavItem[] }) {
   return (
     <footer className="on-dark border-t-2 border-orange bg-ink text-silver">
       <div className="container-editorial py-14 md:py-16">
@@ -33,18 +32,16 @@ export function Footer({ learningHubItem }: { learningHubItem?: ReactNode } = {}
             <nav aria-label="Jelajahi">
               <h2 className="eyebrow text-silver">Jelajahi</h2>
               <ul className="mt-4 space-y-3">
-                {navigation.map((item) => (
-                  <Fragment key={item.href}>
-                    {item.href === "#tentang" ? learningHubItem : null}
-                    <li>
-                      <a
-                        className="text-sm text-silver transition-colors hover:text-white"
-                        href={item.href}
-                      >
-                        {item.label}
-                      </a>
-                    </li>
-                  </Fragment>
+                {items.map((item) => (
+                  <li key={item.key}>
+                    <a
+                      className="text-sm text-silver transition-colors hover:text-white"
+                      data-nav-item={item.key}
+                      href={item.href}
+                    >
+                      {item.label}
+                    </a>
+                  </li>
                 ))}
               </ul>
             </nav>

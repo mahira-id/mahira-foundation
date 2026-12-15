@@ -11,7 +11,7 @@ export type Dictionary = {
   languageSwitcherLabel: string;
   languageNames: Record<Locale, string>;
   /** Header and footer menu labels (M8-01, DECISIONS §2.27; lib/site/navigation.ts). */
-  nav: { home: string; publications: string; learningHub: string; about: string };
+  nav: { label: string; home: string; publications: string; learningHub: string; about: string };
   publications: {
     title: string;
     intro: string;
@@ -35,6 +35,10 @@ export type Dictionary = {
     pageNotFound: string;
     firstPage: string;
     error: string;
+    /** Layout toggle of the index (M8-01, DECISIONS §2.27 answer 5). */
+    viewLabel: string;
+    viewList: string;
+    viewGrid: string;
     pagination: {
       label: string;
       previous: string;
@@ -112,6 +116,8 @@ export type Dictionary = {
     backToCatalog: string;
     /** Link to the catalog under the homepage block (decision 11A). */
     viewAll: string;
+    /** Empty state of the catalog while no resource is visible (M8-01, DECISIONS §2.27). */
+    empty: string;
   };
   /**
    * Public accounts (M5-02, DECISIONS §2.18 decisions 9, 13, 14): the pages
@@ -191,7 +197,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
     homeLinkLabel: "Beranda Mahira Indonesia Development",
     languageSwitcherLabel: "Pilih bahasa",
     languageNames: { id: "Bahasa Indonesia", en: "English" },
-    nav: { home: "Beranda", publications: "Publikasi", learningHub: "Learning Hub", about: "Tentang" },
+    nav: { label: "Navigasi utama", home: "Beranda", publications: "Publikasi", learningHub: "Learning Hub", about: "Tentang" },
     publications: {
       title: "Publikasi",
       intro: "Publikasi yang terbit dalam Bahasa Indonesia.",
@@ -213,6 +219,9 @@ export const dictionaries: Record<Locale, Dictionary> = {
       pageNotFound: "Halaman ini tidak ada.",
       firstPage: "Kembali ke halaman 1",
       error: "Publikasi belum dapat dimuat. Coba muat ulang halaman beberapa saat lagi.",
+      viewLabel: "Tampilan hasil",
+      viewList: "Daftar",
+      viewGrid: "Grid",
       pagination: {
         label: "Paginasi",
         previous: "Sebelumnya",
@@ -271,6 +280,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
       filesPreviewNote: "Unduhan aktif setelah diterbitkan.",
       backToCatalog: "Learning Hub",
       viewAll: "Lihat semua materi",
+      empty: "Belum ada materi Learning Hub. Materi akan tampil di sini setelah diterbitkan.",
     },
     account: {
       navLabel: "Akun",
@@ -390,7 +400,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
     homeLinkLabel: "Mahira Indonesia Development home",
     languageSwitcherLabel: "Choose language",
     languageNames: { id: "Bahasa Indonesia", en: "English" },
-    nav: { home: "Home", publications: "Publications", learningHub: "Learning Hub", about: "About" },
+    nav: { label: "Main navigation", home: "Home", publications: "Publications", learningHub: "Learning Hub", about: "About" },
     publications: {
       title: "Publications",
       intro: "Publications published in English.",
@@ -412,6 +422,9 @@ export const dictionaries: Record<Locale, Dictionary> = {
       pageNotFound: "This page does not exist.",
       firstPage: "Back to page 1",
       error: "Publications could not be loaded. Please reload the page in a moment.",
+      viewLabel: "Result layout",
+      viewList: "List",
+      viewGrid: "Grid",
       pagination: {
         label: "Pagination",
         previous: "Previous",
@@ -470,6 +483,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
       filesPreviewNote: "Downloads become active once published.",
       backToCatalog: "Learning Hub",
       viewAll: "View all resources",
+      empty: "No Learning Hub material yet. Material will appear here once published.",
     },
     account: {
       navLabel: "Account",

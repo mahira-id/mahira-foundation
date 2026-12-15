@@ -4,13 +4,13 @@ import { Suspense } from "react";
 
 import { SectionHeader } from "@/components/home/section-header";
 import { ArrowIcon } from "@/components/ui/icons";
-import { getHomepageLearningHub, getLearningHubHref } from "@/lib/cms/public-content";
+import { getHomepageLearningHub } from "@/lib/cms/public-content";
 import { getDictionary } from "@/lib/i18n/dictionaries";
 
 /**
  * The Learning Hub on the homepage `/` (M3-12, DECISIONS §2.16 decision
  * 11A): a block with up to three newest Indonesian resources and a link to
- * `/id/learning-hub`, and a menu item in the header and footer. All of it
+ * `/id/learning-hub`. The block
  * exists only while the Indonesian catalog exists (at least one visible
  * resource); otherwise nothing is rendered, so the homepage is unchanged
  * (DECISIONS §2.7 P2 A, gate G1). Request-time reads inside Suspense (the
@@ -79,50 +79,6 @@ export function HomeLearningHub() {
   return (
     <Suspense fallback={null}>
       <HomeLearningHubContent />
-    </Suspense>
-  );
-}
-
-type NavVariant = "desktop" | "mobile" | "footer";
-
-async function HomeNavLearningHubContent({ variant }: { variant: NavVariant }) {
-  await connection();
-  const href = await getLearningHubHref("id");
-  if (!href) return null;
-  if (variant === "desktop") {
-    return (
-      <Link className="text-[0.8125rem] font-semibold text-white underline-offset-4 transition-colors hover:underline" data-home-nav-learning-hub href={href}>
-        {labels.navLabel}
-      </Link>
-    );
-  }
-  if (variant === "mobile") {
-    return (
-      <li>
-        <Link className="flex items-center justify-between py-4 text-base font-semibold text-white" data-home-nav-learning-hub href={href}>
-          {labels.navLabel}
-          <ArrowIcon className="h-4 w-4 text-white/60" />
-        </Link>
-      </li>
-    );
-  }
-  return (
-    <li>
-      <Link className="text-sm text-silver transition-colors hover:text-white" data-home-nav-learning-hub href={href}>
-        {labels.navLabel}
-      </Link>
-    </li>
-  );
-}
-
-/**
- * The menu item of the homepage header (desktop and mobile list) and footer:
- * passed to `Header` / `Footer` as a slot before "Tentang", only with the CMS on.
- */
-export function HomeNavLearningHub({ variant }: { variant: NavVariant }) {
-  return (
-    <Suspense fallback={null}>
-      <HomeNavLearningHubContent variant={variant} />
     </Suspense>
   );
 }
