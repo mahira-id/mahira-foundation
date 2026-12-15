@@ -94,3 +94,11 @@ export const PUBLIC_TOOLKIT_FILE_READ: Where = { status: { equals: "ready" } };
  * intro, SEO fields) may see: the published version only, as for About.
  */
 export const PUBLIC_LEARNING_HUB_READ: Where = { _status: { equals: "published" } };
+
+/**
+ * What an anonymous Local API read of `events` may see (M8-02, DECISIONS
+ * §2.27): the published version. Events have no access level: every event
+ * page is public. Whether a locale shows the event also needs that locale's
+ * required fields, and for EN "Versi EN siap tayang" (lib/events/event-view.ts).
+ */
+export const PUBLIC_EVENT_READ: Where = { _status: { equals: "published" } };
