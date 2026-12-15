@@ -23,6 +23,7 @@ import {
   findPublicResources,
 } from "@/lib/cms/learning-hub-query";
 import { findPublicEvent, findPublicEventById, findPublicEvents } from "@/lib/cms/events-query";
+import { findApplicationsOpen, findPublicOpportunities, findPublicOpportunity, findPublicOpportunityById } from "@/lib/cms/join-query";
 import { findSitemapPublications, type SitemapPublication } from "@/lib/cms/sitemap-query";
 import { findDraftAbout, findDraftDetail, findDraftPublication, staffFromHeaders } from "@/lib/cms/staff-preview";
 import { findPublicToolkitFile } from "@/lib/cms/toolkit-file-query";
@@ -41,6 +42,17 @@ import {
 import { homepageIds, planHomepageTabs, toHomepageContent } from "@/lib/home/homepage-tabs";
 import { readErrorLabel, toHomeTopics, type HomepageData } from "@/lib/home/homepage-view";
 import { LOCALES, otherLocale, type Locale } from "@/lib/i18n/locales";
+import {
+  applyPath,
+  isOpportunityVisible,
+  joinPath,
+  opportunityCards,
+  toOpportunityPage,
+  type JoinSitemap,
+  type OpportunityCard,
+  type OpportunityDoc,
+  type OpportunityPage,
+} from "@/lib/join/opportunity-view";
 import {
   catalogTexts,
   emptyCatalog,
@@ -78,7 +90,7 @@ import { redirectPath } from "@/lib/publications/slug-redirect";
 import { isCmsEnabled } from "@/payload/env";
 import { SLUG_PATTERN } from "@/payload/fields/slug";
 
-export type { EventsSitemap, LearningHubSitemap, SitemapPublication };
+export type { EventsSitemap, JoinSitemap, LearningHubSitemap, SitemapPublication };
 
 /**
  * Server-only. Public read layer for locale-prefixed pages (DEC-005, DEC-021).
@@ -144,6 +156,17 @@ export type { EventsSitemap, LearningHubSitemap, SitemapPublication };
  * index page of both locales exists while the CMS is on, also without an
  * event. The index and the sitemap share one cached read per locale and
  * request.
+ *
+ * Join (M8-03, DECISIONS §2.27): `opportunities` is read anonymously too
+ * (published only, this locale only, lib/cms/join-query.ts); an
+ * opportunity shows in a locale only when isOpportunityVisible (EN also
+ * "Versi EN siap tayang"). The index page of both locales exists while the
+ * CMS is on, also without an opportunity. The form switch (`join-settings`
+ * global) is read anonymously and fails closed (getApplicationsOpen). The
+ * form endpoint re-reads the opportunity of a submitted form here
+ * (getOpportunityForApplication) before it stores anything; applications
+ * and their CVs are written by lib/cms/join-applications.ts and are never
+ * read by public code (Admin only).
  *
  * Returns `{ status: "off" }` (detail, redirect, title: `null`; sitemap:
  * `[]`) when the CMS is off (see payload/env.ts).
@@ -843,5 +866,150 @@ export const getEventsSitemap = cache(async (): Promise<EventsSitemap> => {
   } catch (error) {
     console.error("[sitemap] CMS read failed:", readErrorLabel(error));
     throw new EventReadError();
+  }
+});
+
+/**
+ * Thrown by getJoinIndex, getOpportunity, getOpportunityForApplication and
+ * getJoinSitemap when the CMS read fails (M8-03). Fixed message and no
+ * cause, as PublicationReadError.
+ */
+export class JoinReadError extends Error {
+  constructor() {
+    super("Join opportunities could not be loaded");
+    this.name = "JoinReadError";
+  }
+}
+
+/**
+ * Every published opportunity in this locale, read anonymously
+ * (lib/cms/join-query.ts); callers keep the visible ones
+ * (isOpportunityVisible). One read per locale and request (React `cache`),
+ * shared by the index and the sitemap; errors propagate to the caller,
+ * which logs the error name only.
+ */
+const readPublicOpportunities = cache(async (locale: Locale): Promise<OpportunityDoc[]> => {
+  const payload = await getPayload({ config });
+  return (await findPublicOpportunities(payload, locale)) as OpportunityDoc[];
+});
+
+export type JoinIndexResult = {
+  /** Visible opportunities in display order (`sortOrder`, then newest); empty: the page shows "Belum ada posisi yang dibuka." */
+  cards: OpportunityCard[];
+  /** Both index paths: the page exists in both locales while the CMS is on. */
+  alternates: Partial<Record<Locale, string>>;
+};
+
+/**
+ * The Join index `/{locale}/join` (M8-03, DECISIONS §2.27; Owner answers
+ * 4, 19, 20): this locale's visible opportunities as cards. The page exists
+ * while the CMS is on, also without any opportunity; null only when the
+ * CMS is off. Read at request time, so a publish or unpublish shows on the
+ * next request. Deduplicated per request by React `cache`. A failed read is
+ * logged with the error name only and throws JoinReadError (the page's
+ * error state). No staff preview (known limit).
+ */
+export const getJoinIndex = cache(async (locale: Locale): Promise<JoinIndexResult | null> => {
+  if (!isCmsEnabled()) return null;
+  try {
+    const cards = opportunityCards(await readPublicOpportunities(locale), locale);
+    const other = otherLocale(locale);
+    return { cards, alternates: { [locale]: joinPath(locale), [other]: joinPath(other) } };
+  } catch (error) {
+    console.error("[join] CMS read failed:", readErrorLabel(error));
+    throw new JoinReadError();
+  }
+});
+
+export type OpportunityResult = {
+  opportunity: OpportunityPage;
+  /** Apply paths of this opportunity in both locales when visitors can see both; else {} (the switcher goes to the other index). */
+  alternates: Partial<Record<Locale, string>>;
+};
+
+/**
+ * The opportunity of an apply page `/{locale}/join/{slug}/apply` (M8-03;
+ * Owner answers 19, 20): the published opportunity of this locale with this
+ * slug when it is visible, with its sections, or null (the page calls
+ * notFound()). The counterpart in the other locale (same record) is read
+ * anonymously for the language switcher. Deduplicated per request by React
+ * `cache`. A failed read is logged with the error name only and throws
+ * JoinReadError.
+ */
+export const getOpportunity = cache(async (locale: Locale, slug: string): Promise<OpportunityResult | null> => {
+  if (!isCmsEnabled() || !SLUG_PATTERN.test(slug)) return null;
+  try {
+    const payload = await getPayload({ config });
+    const doc = (await findPublicOpportunity(payload, locale, slug)) as OpportunityDoc | null;
+    if (!doc || !isOpportunityVisible(doc, locale)) return null;
+    const opportunity = toOpportunityPage(doc, locale);
+    const other = otherLocale(locale);
+    const counterpart = (await findPublicOpportunityById(payload, doc.id, other)) as OpportunityDoc | null;
+    const otherPath = counterpart && isOpportunityVisible(counterpart, other) ? applyPath(other, counterpart.slug as string) : null;
+    return { opportunity, alternates: otherPath ? { [locale]: opportunity.applyHref, [other]: otherPath } : {} };
+  } catch (error) {
+    console.error("[join] CMS read failed:", readErrorLabel(error));
+    throw new JoinReadError();
+  }
+});
+
+/**
+ * The opportunity a submitted form names (form endpoint
+ * `POST /api/join/applications`, M8-03): its id and this locale's slug when
+ * visitors can see it in this locale now (published, required texts, EN
+ * box), else null: a draft, unpublished, other-language-only or unknown
+ * position takes no application. Read anonymously on every request (no
+ * cache). A failed read is logged with the error name only and throws
+ * JoinReadError.
+ */
+export async function getOpportunityForApplication(locale: Locale, id: number): Promise<{ id: number; slug: string } | null> {
+  if (!isCmsEnabled()) return null;
+  try {
+    const payload = await getPayload({ config });
+    const doc = (await findPublicOpportunityById(payload, id, locale)) as OpportunityDoc | null;
+    return doc && isOpportunityVisible(doc, locale) ? { id: doc.id, slug: doc.slug as string } : null;
+  } catch (error) {
+    console.error("[join-application] CMS read failed:", readErrorLabel(error));
+    throw new JoinReadError();
+  }
+}
+
+/**
+ * Whether the application form is open (M8-03; Owner answer 18): the
+ * "Form lamaran dibuka" box of the `join-settings` global, read
+ * anonymously on every call (no cache: an Admin's change applies to the
+ * next request). Fails closed: with the CMS off, an unchecked box or any
+ * read failure the answer is false; a failure is logged with the error
+ * name only. Never throws.
+ */
+export async function getApplicationsOpen(): Promise<boolean> {
+  if (!isCmsEnabled()) return false;
+  try {
+    const payload = await getPayload({ config });
+    return await findApplicationsOpen(payload);
+  } catch (error) {
+    console.error("[join-settings] CMS read failed:", readErrorLabel(error));
+    return false;
+  }
+}
+
+/**
+ * The Join entries of the sitemap (M8-03): the index of both locales, with
+ * the latest `updatedAt` of its visible opportunities, or none. The apply
+ * pages are `noindex` and never listed. With the CMS off empty. A failed
+ * read is logged with the error name only and throws JoinReadError.
+ */
+export const getJoinSitemap = cache(async (): Promise<JoinSitemap> => {
+  const sitemap: JoinSitemap = { indexes: [] };
+  if (!isCmsEnabled()) return sitemap;
+  try {
+    for (const locale of LOCALES) {
+      const visible = (await readPublicOpportunities(locale)).filter((doc) => isOpportunityVisible(doc, locale));
+      sitemap.indexes.push({ locale, lastModified: latestTimestamp(visible.map((doc) => doc.updatedAt)) });
+    }
+    return sitemap;
+  } catch (error) {
+    console.error("[sitemap] CMS read failed:", readErrorLabel(error));
+    throw new JoinReadError();
   }
 });

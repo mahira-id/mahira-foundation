@@ -46,6 +46,14 @@ import { NEXT_BIN, isPortOpen, runCommand, startNextServer, type ChildEnv } from
  *                 past by the dates, "Segera Hadir" / "Coming Soon" cards, portrait 1080x1350 image frame, external registration link only while
  *                 upcoming, event timezone label, 4/2/1 grid, closed REST/GraphQL, sitemap,
  *                 footer link (M8-02)
+ *   join          Join opportunities from `opportunities`: anonymous reads (published only, this
+ *                 locale, no fallback, EN box), the anonymous read of the `join-settings` switch,
+ *                 closed REST/GraphQL (M8-03; the page tests come with the pages)
+ *   applications  the Join form endpoint POST /api/join/applications (Origin check, body limits,
+ *                 honeypot, switch, server-side validation, opportunity re-check), Admin-only
+ *                 `applications` / `application-cvs`, CVs in the private bucket `applications`
+ *                 of mahira.id (fixture-test- objects, swept and counted at the end), the staff
+ *                 60 s signed CV URL, one log line per request (M8-03)
  *   auth          public accounts against the APP project's Supabase Auth: Origin check of the
  *                 form handlers, login, logout, session refresh and bad cookies on
  *                 /{locale}/account, email link, reset and change of password, input checks;
@@ -70,7 +78,7 @@ import { NEXT_BIN, isPortOpen, runCommand, startNextServer, type ChildEnv } from
  *   db-invariants users = 1 + Owner Admin, RLS, migrations ran, 0 fixtures left, no fixture
  *                 text in the About and Learning Hub globals (always last)
  *
- * Usage: bun run test:integration [--skip-build] [--only access,guards,...,index,search,detail,preview,redirect,seo,downloads,about,learning-hub,toolkits,events,auth,auth-boundary,account-pages,registered,keepalive,cleanup,db-invariants]
+ * Usage: bun run test:integration [--skip-build] [--only access,guards,...,index,search,detail,preview,redirect,seo,downloads,about,learning-hub,toolkits,events,join,applications,auth,auth-boundary,account-pages,registered,keepalive,cleanup,db-invariants]
  * Never run two at once: the files share one database and one port.
  */
 const FILES = {
@@ -92,6 +100,8 @@ const FILES = {
   "learning-hub": "tests/integration/learning-hub.test.ts",
   toolkits: "tests/integration/toolkit-files.test.ts",
   events: "tests/integration/events.test.ts",
+  join: "tests/integration/join.test.ts",
+  applications: "tests/integration/applications.test.ts",
   auth: "tests/integration/auth.test.ts",
   "auth-boundary": "tests/integration/auth-boundary.test.ts",
   "account-pages": "tests/integration/account-pages.test.ts",

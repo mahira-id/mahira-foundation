@@ -13,7 +13,9 @@ import { globalNotFoundProblems, notFoundPageProblems } from "../helpers/publica
  *                                             /{id,en}/publications/{slug},
  *                                             /{id,en}/about (M3-09),
  *                                             /{id,en}/learning-hub[/{slug}] (M3-12) and
- *                                             /{id,en}/events[/{slug}] (M8-02) 404
+ *                                             /{id,en}/events[/{slug}] (M8-02),
+ *                                             /{id,en}/join[/{slug}/apply] and
+ *                                             POST /api/join/applications (M8-03) 404
  *            prod = VERCEL_ENV=production without CMS env -> same as off, Production robots
  *            prodon = VERCEL_ENV=production + full .env.local (M4 PR-2, DECISIONS
  *                     §2.22 decision 6) -> same as on, except Production robots
@@ -342,6 +344,8 @@ describe(`env gate over HTTP (GATE_MODE=${MODE || "unset"})`, () => {
       // endpoint; in prod the first-user guard of proxy.ts closes them too.
       ["GET", "/admin/create-first-user"],
       ["POST", "/api/users/first-register"],
+      // M8-03 (DECISIONS §2.27): the Join form endpoint.
+      ["POST", "/api/join/applications"],
     ];
     for (const [index, [method, path]] of rows.entries()) {
       test(`G3.${index + 1} ${method} ${path}: 404, noindex, no-store`, async () => {
@@ -369,6 +373,11 @@ describe(`env gate over HTTP (GATE_MODE=${MODE || "unset"})`, () => {
       "/en/events",
       "/id/events/gate-check",
       "/en/events/gate-check",
+      // G5.16–G5.19 (M8-03, DECISIONS §2.27): the Join index and apply pages.
+      "/id/join",
+      "/en/join",
+      "/id/join/gate-check/apply",
+      "/en/join/gate-check/apply",
     ];
     for (const [index, path] of closedPages.entries()) {
       test(`G5.${index + 1} GET ${path}: 404, noindex, no-store`, async () => {
@@ -577,6 +586,15 @@ describe(`env gate over HTTP (GATE_MODE=${MODE || "unset"})`, () => {
         assert.equal(result.location, "", `${path}: Location`);
       });
     }
+    // M8-03 (DECISIONS §2.27): the Join form endpoint refuses a POST without
+    // a same-origin Origin header before it reads the body or the database.
+    test("G4.10 POST /api/join/applications without Origin with the CMS on: 403, noindex, no-store, no Location", async () => {
+      const result = await request("POST", "/api/join/applications");
+      assert.equal(result.status, 403, "POST /api/join/applications");
+      assert.equal(result.headers?.get("x-robots-tag"), "noindex", "X-Robots-Tag");
+      assert.equal(result.headers?.get("cache-control"), "no-store", "Cache-Control");
+      assert.equal(result.location, "", "Location");
+    });
   }
 
   // M4 PR-2 (DECISIONS §2.22 decision 6): Production with the CMS on. The
