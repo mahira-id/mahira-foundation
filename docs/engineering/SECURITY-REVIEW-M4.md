@@ -89,7 +89,7 @@ Huruf Jalur I mengikuti urutan di rencana PR-1: A region function `dub1`, B rule
 - **O5 (Next 16.4.5) — dikerjakan.** Next dan `eslint-config-next` di-pin exact `16.4.5` (`059b8bc`); semua cek DEC-006 dijalankan dan lulus (TEST-PLAN §12.2); `.kiro/steering/tech.md` diperbarui.
 - **O7 (`application/pdf` di `media`) — dikerjakan, Owner setuju.** Koleksi `media` hanya menerima `image/png`, `image/jpeg`, `image/webp` (MDU1); PDF hanya lewat Publication Files atau File toolkit.
 - **O9 (kontak insiden) — dikerjakan.** `incident@mahira.id` dan runbook insiden (ENVIRONMENTS §8); kontak privasi `privacy@mahira.id` di halaman privasi draf (O10 sebagian: reviewer hukum dan retensi tetap OPEN).
-- **O3** mengikuti Jalur I (selesai kecuali WAF 429, go-live N); **O6** disampaikan langsung ke Owner; **O8** pasca-launch.
+- **O3** mengikuti Jalur I (selesai; WAF 429, go-live N, dilaporkan Owner berlaku per 2026-12-15, DECISIONS §2.26 butir 7); **O6** disampaikan langsung ke Owner; **O8** pasca-launch.
 
 ## 6. Verifikasi
 
