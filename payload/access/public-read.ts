@@ -102,3 +102,11 @@ export const PUBLIC_LEARNING_HUB_READ: Where = { _status: { equals: "published" 
  * required fields, and for EN "Versi EN siap tayang" (lib/events/event-view.ts).
  */
 export const PUBLIC_EVENT_READ: Where = { _status: { equals: "published" } };
+
+/**
+ * What an anonymous Local API read of `opportunities` may see (M8-03,
+ * DECISIONS §2.27): the published version. Opportunities have no access
+ * level. Whether a locale shows the opportunity also needs that locale's
+ * required fields, and for EN "Versi EN siap tayang".
+ */
+export const PUBLIC_OPPORTUNITY_READ: Where = { _status: { equals: "published" } };

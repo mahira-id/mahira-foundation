@@ -7,6 +7,7 @@ import {
   isAdminField,
   isAdminOrSelf,
   isAnonymousLocalRead,
+  isAnonymousLocalWrite,
   isStaff,
   isStaffField,
   isStaffOrAnonymousLocalRead,
@@ -94,6 +95,16 @@ describe("payload/access/roles.ts", () => {
     assert.equal(await run(isStaffOrAnonymousLocalRead, anonymousLocal()), true);
     assert.equal(await run(isStaffOrAnonymousLocalRead, anonymousRest()), false);
     assert.equal(await run(isStaffOrAnonymousLocalRead, fakeReq({ payloadAPI: "GraphQL" })), false);
+  });
+
+  test("isAnonymousLocalWrite (M8-03 applications): only no user + Local API; anonymous REST/GraphQL and every staff user denied", async () => {
+    assert.equal(await run(isAnonymousLocalWrite, anonymousLocal()), true);
+    assert.equal(await run(isAnonymousLocalWrite, anonymousRest()), false);
+    assert.equal(await run(isAnonymousLocalWrite, fakeReq({ payloadAPI: "GraphQL" })), false);
+    assert.equal(await run(isAnonymousLocalWrite, admin()), false);
+    assert.equal(await run(isAnonymousLocalWrite, editor()), false);
+    assert.equal(await run(isAnonymousLocalWrite, fakeReq({ payloadAPI: "local", user: fakeUser("admin", 1) })), false);
+    assert.equal(await run(isAnonymousLocalWrite, fakeReq({ payloadAPI: "local", user: fakeUser("editor", 2) })), false);
   });
 
   test("isAdminOrSelf: admin all, editor own id, anonymous nothing", async () => {
