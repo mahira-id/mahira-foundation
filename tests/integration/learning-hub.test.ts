@@ -361,15 +361,16 @@ describe("Learning Hub (M3-11/12: resources, catalog, guide pages, YouTube IDs, 
     for (const item of items) assert.equal(item.href, "/id/learning-hub", "homepage menu item href");
   });
 
-  test("LHUI2a no catalog: no Learning Hub block on the homepage", async (t) => {
-    if (realCatalog.id) {
-      t.diagnostic("OBSERVED: real resources are visible in id; the no-block check is skipped");
-      return;
-    }
+  test("LHUI2a no catalog: no real Learning Hub card on the homepage, and the old block (removed 2026-12-16, DECISIONS §2.27 answer 3) is never there", async (t) => {
     const home = await getPage("/");
     assert.equal(home.status, 200, `GET / ${pageFact(home)}`);
-    assert.equal(home.body.includes("data-home-learning-hub"), false, "/: Learning Hub block");
-    assert.equal(home.body.includes("data-home-learning-card"), false, "/: Learning Hub card");
+    assert.equal(home.body.includes("data-home-learning-hub"), false, "/: old Learning Hub block");
+    assert.equal(home.body.includes("data-home-learning-card"), false, "/: old Learning Hub card");
+    if (realCatalog.id) {
+      t.diagnostic("OBSERVED: real resources are visible in id; the no-card check is skipped");
+      return;
+    }
+    assert.equal(home.body.includes("data-home-start-card"), false, "/: real Mulai dari sini card");
   });
 
   test("MS1 no Learning Hub content: the section after About shows 3 skeleton cards (aria-hidden), no real card (M8-01 request 9)", async (t) => {
@@ -493,7 +494,8 @@ describe("Learning Hub (M3-11/12: resources, catalog, guide pages, YouTube IDs, 
     assert.equal(page.body.includes('data-lh-page="guide"'), true, "guide main");
     assert.equal(page.body.includes('data-preview="false"'), true, "not a preview");
     assert.deepEqual(texts(page.body, "h1"), [fx("id", "G", "title")], "guide H1");
-    assert.deepEqual(texts(page.body, "h2"), [fx("id", "G", "s1 heading"), fx("id", "G", "s2 label")], "H2 = heading, else label");
+    // The page content only: the site footer (2026-12-16, §2.27 answer 2) has its own "Jelajahi" H2.
+    assert.deepEqual(texts(page.body.split("<footer")[0] as string, "h2"), [fx("id", "G", "s1 heading"), fx("id", "G", "s2 label")], "H2 = heading, else label");
     for (const part of ["summary one", "summary two", "s1 body", "s1 quote", "item title", "item text"]) {
       assert.equal(page.body.includes(fx("id", "G", part)), true, `guide "${part}"`);
     }
@@ -574,7 +576,7 @@ describe("Learning Hub (M3-11/12: resources, catalog, guide pages, YouTube IDs, 
     assert.equal(home.body.includes('href="/en/learning-hub"'), false, "the Indonesian homepage never links to the EN catalog");
   });
 
-  test("LHUI2b the homepage block: the 3 newest Indonesian resources (guide, video, playlist; the 4th stays out), newest first, the global's H1 and first intro paragraph, link to the catalog", async (t) => {
+  test("LHUI2b the homepage Mulai dari sini cards: the 3 newest Indonesian resources (guide, video, playlist; the 4th stays out), newest first, links to the guide and YouTube; no old block, no global H1 or intro", async (t) => {
     // A 4th (oldest) published resource: it must not reach the block. Deleted right after the read so later tests see the same catalog.
     const extra = await createResource(
       "id",
@@ -591,8 +593,9 @@ describe("Learning Hub (M3-11/12: resources, catalog, guide pages, YouTube IDs, 
     const html = home.body;
     // MS2 (M8-01 request 9): with content the real cards come (that no skeleton is left in the final page is checked in the E2E spec R7, where the fallback is gone).
     assert.equal(inlineSegments(html).includes("data-home-start-card"), true, "MS2: real cards in the Mulai dari sini section");
-    const types = [...html.matchAll(/data-home-learning-card="([^"]+)"/g)].map((match) => match[1] as string);
-    assert.equal(html.match(/<section[^>]*\sdata-home-learning-hub="/g)?.length, 1, "one block");
+    const types = [...html.matchAll(/data-home-start-card="([^"]+)"/g)].map((match) => match[1] as string);
+    assert.equal(html.includes("data-home-learning-hub"), false, "the old block is gone (2026-12-16, DECISIONS §2.27 answer 3)");
+    assert.equal(html.includes("data-home-learning-card"), false, "no old-block card");
     assert.equal(types.length <= 3, true, `at most 3 cards: ${types.length}`);
     if (realCatalog.id) {
       t.diagnostic("OBSERVED: real resources are visible in id; the card order and the fixture texts are not asserted");
@@ -602,12 +605,10 @@ describe("Learning Hub (M3-11/12: resources, catalog, guide pages, YouTube IDs, 
     for (const tag of ["G", "V", "P"]) assert.equal(html.includes(fx("id", tag, "title")), true, `card ${tag}`);
     assert.equal(html.includes(fx("id", "X", "title")), false, "the 4th resource is not on the homepage");
     assert.equal(html.includes(fx("id", "D", "title")), false, "the draft is not on the homepage");
-    const block = /<section[^>]*\sdata-home-learning-hub[^>]*>([\s\S]*?)<\/section>/.exec(html)?.[1] ?? "";
-    assert.deepEqual(texts(block, "h2"), [fx("id", "H", "H1")], "block title = the ID global's H1");
-    assert.equal(block.includes(`>${fx("id", "H", "intro one")}<`), true, "block description = the first intro paragraph");
-    assert.equal(block.includes(fx("id", "H", "intro two")), false, "only the first paragraph");
+    assert.equal(html.includes(fx("id", "H", "H1")), false, "the global's H1 is not on the homepage any more");
+    assert.equal(html.includes(fx("id", "H", "intro one")), false, "the global's intro is not on the homepage any more");
+    const block = html;
     const links = tags(block, "a");
-    assert.deepEqual(links.filter((tag) => "data-home-learning-hub-link" in tag).map((tag) => tag.href), ["/id/learning-hub"], "link to the catalog");
     assert.equal(links.some((tag) => tag.href === `/id/learning-hub/${GUIDE_SLUG.id}`), true, "the guide card links to its page");
     assert.equal(links.some((tag) => tag.href === `https://www.youtube.com/watch?v=${VIDEO_ID}`), true, "the video card links to YouTube (built from the ID)");
     assert.equal(block.includes("<iframe"), false, "no iframe on the homepage");

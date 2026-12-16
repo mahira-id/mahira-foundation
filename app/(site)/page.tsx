@@ -4,7 +4,6 @@ import { Suspense } from "react";
 import { MahiraMark } from "@/components/brand/mahira";
 import { HeroCover } from "@/components/home/hero-cover";
 import { HomeAboutLink } from "@/components/home/home-about-link";
-import { HomeLearningHub } from "@/components/home/home-learning-hub";
 import { HomePublicationRows } from "@/components/home/home-publication-rows";
 import { PublicationTabs } from "@/components/home/publication-tabs";
 import { SectionHeader } from "@/components/home/section-header";
@@ -29,7 +28,9 @@ export const metadata: Metadata = homeMetadata();
  * from the CMS at request time when it is on (P1 A, P3 A). With the CMS off
  * the page is fully static and shows the empty notice. The header and footer
  * menus open pages (HomeHeader, HomeFooter); "Mulai dari sini" shows
- * Learning Hub cards or skeleton cards (answer 8).
+ * Learning Hub cards or skeleton cards (answer 8) and is the only Learning
+ * Hub block of the page (the old block was removed, §2.27 answer 3 of
+ * 2026-12-16).
  */
 export default function Home() {
   const cmsOn = isCmsEnabled();
@@ -106,7 +107,6 @@ export default function Home() {
           <HomeSections cmsOn={false} plan={planHomepage({ status: "off" })} />
         )}
 
-        {cmsOn ? <HomeLearningHub /> : null}
 
         <section
           aria-labelledby="tentang-heading"

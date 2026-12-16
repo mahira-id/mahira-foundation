@@ -21,7 +21,7 @@ import { isCmsEnabled } from "@/payload/env";
 async function HomeChrome({ part }: { part: "header" | "footer" }) {
   await connection();
   const options = { cms: true, aboutHref: await getAboutHref("id"), withHome: true };
-  return part === "header" ? <HomeHeaderBar items={primaryNav("id", options)} /> : <Footer items={footerNav("id", options)} />;
+  return part === "header" ? <HomeHeaderBar items={primaryNav("id", options)} /> : <Footer home items={footerNav("id", options)} />;
 }
 
 function HomeHeaderBar({ items }: { items: ReturnType<typeof primaryNav> }) {
@@ -49,7 +49,7 @@ export function HomeHeader() {
 
 export function HomeFooter() {
   const cms = isCmsEnabled();
-  const fallback = <Footer items={footerNav("id", { cms, aboutHref: null, withHome: true })} />;
+  const fallback = <Footer home items={footerNav("id", { cms, aboutHref: null, withHome: true })} />;
   if (!cms) return fallback;
   return (
     <Suspense fallback={fallback}>

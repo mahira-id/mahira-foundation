@@ -385,6 +385,31 @@ describe("homepage (M3-04 / from CMS data)", () => {
   });
 
 
+  // M8-01, DECISIONS §2.27 answer 2 of 2026-12-16: the locale pages have the footer too, in their locale.
+  test("FT1 /id and /en pages have the footer in their locale: labels, same-locale page links, privacy link, hrefLang on links to the Indonesian homepage, no Acara/Bergabung yet", async () => {
+    for (const locale of ["id", "en"] as const) {
+      const page = await getPage(`/${locale}/publications`);
+      assert.equal(page.status, 200, `GET /${locale}/publications ${pageFact(page)}`);
+      const footers = [...page.body.matchAll(/<footer\s[^>]*data-site-footer="([^"]+)"[^>]*>([\s\S]*?)<\/footer>/g)];
+      assert.equal(footers.length >= 1, true, `/${locale}/publications: footer present`);
+      for (const footer of footers) assert.equal(footer[1], locale, `footer locale on /${locale}/publications`);
+      // The streamed copy (About link resolved) comes last; the fallback, if present, is the same bar without "Tentang".
+      const html = footers[footers.length - 1]?.[2] ?? "";
+      const items = [...html.matchAll(/<a\s[^>]*data-nav-item="([^"]+)"[^>]*>/g)].map((match) => match[0]);
+      const keys = items.map((tag) => /data-nav-item="([^"]+)"/.exec(tag)?.[1]);
+      assert.deepEqual(keys.slice(0, 3), ["home", "publications", "learning-hub"], `${locale}: footer item order`);
+      for (const tag of items) {
+        const href = /href="([^"]+)"/.exec(tag)?.[1] ?? "";
+        assert.equal(href === "/" || href.startsWith(`/${locale}/`), true, `${locale}: footer link stays in the locale: ${tag}`);
+        assert.equal(/href="#/.test(tag), false, `section link in the footer: ${tag}`);
+        assert.equal(/hreflang="id"/i.test(tag), href === "/" && locale === "en", `${locale}: hrefLang on ${tag}`);
+      }
+      assert.equal(html.includes(`href="/${locale}/privacy"`), true, `${locale}: privacy link`);
+      assert.equal(html.includes(locale === "id" ? "Jelajahi" : "Explore"), true, `${locale}: list heading`);
+      assert.equal(html.includes(locale === "id" ? "Seluruh hak cipta" : "All rights reserved"), true, `${locale}: copyright line`);
+      assert.equal(/data-nav-item="(events|join)"/.test(html), false, `${locale}: Acara/Bergabung are not on this branch`);
+    }
+  });
   // Payload init order (fixed after M3-04; TEST-PLAN §12.5): a fresh
   // `next start` whose first request is a page or /admin must still return
   // REST ValidationErrors with their field details (`errors[0].data`).

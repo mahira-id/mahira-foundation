@@ -66,6 +66,31 @@ test.describe("reader", () => {
     await page.goto("/");
     await expect(page.locator("[data-home-start-card]").first()).toBeVisible();
     await expect(page.locator("[data-home-start-skeleton]")).toHaveCount(0);
+    // §2.27 answer 3 of 2026-12-16: the old homepage Learning Hub block is gone; this section is the only one.
+    await expect(page.locator("[data-home-learning-hub]")).toHaveCount(0);
+    await expect(page.locator("[data-home-learning-card]")).toHaveCount(0);
+  });
+  test("R9 the locale pages have the footer in their locale; its links stay in the locale and an English visitor can reach the other pages from it", async ({ page }) => {
+    for (const [locale, explore, rights] of [
+      ["id", "Jelajahi", "Seluruh hak cipta"],
+      ["en", "Explore", "All rights reserved"],
+    ] as const) {
+      await page.goto(`/${locale}/privacy`);
+      const footer = page.locator(`footer[data-site-footer="${locale}"]`);
+      await expect(footer).toBeVisible();
+      await expect(footer.getByRole("navigation", { name: explore })).toBeVisible();
+      await expect(footer).toContainText(rights);
+      await expect(footer.locator("[data-footer-privacy]")).toHaveAttribute("href", `/${locale}/privacy`);
+      await expect(footer.locator('a[data-nav-item="learning-hub"]')).toHaveAttribute("href", `/${locale}/learning-hub`);
+      await expect(footer.locator("[data-nav-item=\"events\"], [data-nav-item=\"join\"]")).toHaveCount(0);
+    }
+    await page.goto("/en/privacy");
+    await Promise.all([
+      page.waitForURL("**/en/publications"),
+      page.locator('footer[data-site-footer="en"] a[data-nav-item="publications"]').click(),
+    ]);
+    await expect(page.locator("html")).toHaveAttribute("lang", "en");
+    await expect(page.locator('footer[data-site-footer="en"]')).toBeVisible();
   });
 
   test("R8 the grid shows the same publications in the same DOM order as the list", async ({ page }) => {

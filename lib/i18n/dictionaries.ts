@@ -12,6 +12,18 @@ export type Dictionary = {
   languageNames: Record<Locale, string>;
   /** Header and footer menu labels (M8-01, DECISIONS §2.27; lib/site/navigation.ts). */
   nav: { label: string; home: string; publications: string; learningHub: string; about: string };
+  /** Site footer of every page (M8-01, DECISIONS §2.27, 2026-12-16 answer 2; components/site/footer.tsx). */
+  footer: {
+    /** Heading and accessible name of the footer link list. */
+    explore: string;
+    /** Short description under the logo. */
+    about: string;
+    /** "Site under development" marker. */
+    development: string;
+    copyright: string;
+    motto: string;
+    backToTop: string;
+  };
   publications: {
     title: string;
     intro: string;
@@ -198,6 +210,15 @@ export const dictionaries: Record<Locale, Dictionary> = {
     languageSwitcherLabel: "Pilih bahasa",
     languageNames: { id: "Bahasa Indonesia", en: "English" },
     nav: { label: "Navigasi utama", home: "Beranda", publications: "Publikasi", learningHub: "Learning Hub", about: "Tentang" },
+    footer: {
+      explore: "Jelajahi",
+      about:
+        "Riset, analisis kebijakan, dan pembelajaran untuk memahami persoalan pembangunan Indonesia dan mendorong perubahan yang berbasis bukti.",
+      development: "Situs dalam tahap pengembangan",
+      copyright: "© 2026 Mahira Indonesia Development. Seluruh hak cipta.",
+      motto: "Riset · Kebijakan · Pembelajaran",
+      backToTop: "Kembali ke atas",
+    },
     publications: {
       title: "Publikasi",
       intro: "Publikasi yang terbit dalam Bahasa Indonesia.",
@@ -401,6 +422,15 @@ export const dictionaries: Record<Locale, Dictionary> = {
     languageSwitcherLabel: "Choose language",
     languageNames: { id: "Bahasa Indonesia", en: "English" },
     nav: { label: "Main navigation", home: "Home", publications: "Publications", learningHub: "Learning Hub", about: "About" },
+    footer: {
+      explore: "Explore",
+      about:
+        "Research, policy analysis and learning to understand Indonesia's development challenges and drive evidence-based change.",
+      development: "Site under development",
+      copyright: "© 2026 Mahira Indonesia Development. All rights reserved.",
+      motto: "Research · Policy · Learning",
+      backToTop: "Back to top",
+    },
     publications: {
       title: "Publications",
       intro: "Publications published in English.",

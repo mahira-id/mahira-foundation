@@ -844,10 +844,10 @@ describe("toolkit files and the toolkit download (M3-13: private bucket under to
     if (!inBlock) {
       t.diagnostic("OBSERVED: real resources outrank the fixture toolkit; the homepage card check is skipped");
     } else {
-      const item = /<li[^>]*\sdata-home-learning-card="toolkit"[^>]*>([\s\S]*?)<\/li>/g;
+      const item = /<li[^>]*\sdata-home-start-card="toolkit"[^>]*>([\s\S]*?)<\/li>/g;
       const cards = [...home.body.matchAll(item)].map((match) => match[1] as string);
       const card = cards.find((html) => html.includes(`>${titleOf("ui", "id")}<`));
-      assert.ok(card, "the toolkit is a card of the homepage block");
+      assert.ok(card, "the toolkit is a card of the Mulai dari sini section");
       const hrefs = [...card.matchAll(/<a[^>]*\shref="([^"]+)"/g)].map((match) => match[1]);
       assert.deepEqual(hrefs, [`/id/learning-hub/${slug("ui")}`], "the card links to the detail page only");
     }
