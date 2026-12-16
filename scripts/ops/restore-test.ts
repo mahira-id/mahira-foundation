@@ -5,6 +5,8 @@ import { parseEnv } from "node:util";
 import pg from "pg";
 import { isLocalClusterUri, maintenanceUri } from "../local-db";
 import { NEXT_BIN, REPO_ROOT, isPortOpen, runCommand, startNextServer, type ChildEnv } from "../lib/processes";
+import { APPLICATIONS_BUCKET } from "../../payload/storage";
+import { REQUIRED_BUCKETS } from "./backup";
 import { isEntryModule, readOpsEnv } from "./env";
 /**
  * Restore test of a backup set (M4-03; DECISIONS §2.22 decision 7, §2.23
@@ -12,9 +14,12 @@ import { isEntryModule, readOpsEnv } from "./env";
  * scratch database `mahira_restore` on the LOCAL test cluster, never into a
  * Supabase project, and proves the result:
  *
- *   1. the backup folder: manifest, SHA-256 of both dumps and of every object
+ *   1. the backup folder: manifest, SHA-256 of both dumps and of every object; the buckets
+ *      `media`, `publication-files` and `applications` (Join CVs) were copied, each with as
+ *      many objects as it counted
  *   2. `pg_restore --clean --if-exists` into `mahira_restore` (the dump holds CREATE SCHEMA public;\n *      time = the restore part of the RTO)
- *   3. every public table has the manifest's row count
+ *   3. every public table has the manifest's row count; every `application_cvs` record has
+ *      its file in the `applications` copy (counts only, never a key)
  *   4. `app-auth.dump` lists the data of auth.users and auth.identities
  *      (its restore target is a Supabase project, which owns the auth schema)
  *   5. `next build` + `next start` on port 3300 against the restored database:
@@ -43,6 +48,40 @@ type Manifest = {
 };
 function sha256(file: string): string {
   return createHash("sha256").update(readFileSync(file)).digest("hex");
+}
+type BackupObjects = Pick<Manifest, "buckets" | "objects">;
+/**
+ * The object copies of a backup set: every REQUIRED_BUCKETS bucket was
+ * copied (the bucket `applications` holds the Join CVs, Owner answer 5,
+ * DECISIONS §2.27), each bucket lists as many objects as it counted, and
+ * every object file has its manifest SHA-256. Failures name a bucket and a
+ * position, never a key (CV keys carry applicant file names).
+ */
+export function verifyBackupObjects(set: BackupObjects, from: string): { failures: string[]; verified: Record<string, number> } {
+  const failures: string[] = [];
+  const verified: Record<string, number> = {};
+  for (const bucket of REQUIRED_BUCKETS) {
+    if (typeof set.buckets[bucket] !== "number") failures.push(`bucket ${bucket} is not copied in this backup set`);
+  }
+  set.objects.forEach((object, index) => {
+    const file = path.join(from, object.file);
+    if (existsSync(file) && sha256(file) === object.sha256) verified[object.bucket] = (verified[object.bucket] ?? 0) + 1;
+    else failures.push(`object ${object.bucket}#${index + 1} missing or SHA-256 differs`);
+  });
+  for (const [bucket, count] of Object.entries(set.buckets)) {
+    const listed = set.objects.filter((object) => object.bucket === bucket).length;
+    if (count !== null && listed !== count) failures.push(`bucket ${bucket}: the manifest lists ${listed} objects instead of ${count}`);
+  }
+  return { failures, verified };
+}
+/** Pure: the storage key of a CV record (the S3 adapter's `prefix/filename`). */
+export function cvObjectKey(prefix: string | null, filename: string): string {
+  return path.posix.join(prefix ?? "", filename);
+}
+/** Pure: how many CV keys have no object in the backup's `applications` copy. */
+export function cvRecordsWithoutObject(set: BackupObjects, cvKeys: string[]): number {
+  const copied = new Set(set.objects.filter((object) => object.bucket === APPLICATIONS_BUCKET).map((object) => object.key));
+  return cvKeys.filter((key) => !copied.has(key)).length;
 }
 function escapeHtml(text: string): string {
   return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#x27;");
@@ -91,14 +130,12 @@ async function main(): Promise<number> {
   let t0 = Date.now();
   if (sha256(path.join(from, manifest.cms.file)) !== manifest.cms.sha256) failures.push("cms.dump SHA-256 differs from the manifest");
   if (sha256(path.join(from, manifest.app.file)) !== manifest.app.sha256) failures.push("app-auth.dump SHA-256 differs from the manifest");
-  let objectsOk = 0;
-  for (const object of manifest.objects) {
-    const file = path.join(from, object.file);
-    if (existsSync(file) && sha256(file) === object.sha256) objectsOk++;
-    else failures.push(`object ${object.bucket}#${manifest.objects.indexOf(object) + 1} missing or SHA-256 differs`);
-  }
+  const objectCheck = verifyBackupObjects(manifest, from);
+  failures.push(...objectCheck.failures);
+  const objectsOk = Object.values(objectCheck.verified).reduce((sum, n) => sum + n, 0);
   timings.verifyFiles = Date.now() - t0;
   log(`backup folder: dumps match the manifest; objects verified ${objectsOk}/${manifest.objects.length} (SHA-256), ${seconds(timings.verifyFiles)} s`);
+  log(`buckets: ${Object.entries(manifest.buckets).map(([bucket, n]) => `${bucket}=${n === null ? "not found" : `${objectCheck.verified[bucket] ?? 0}/${n}`}`).join(" ")}`);
 
   // 2. restore
   const admin = new pg.Client({ connectionString: maintenanceUri(localUri) });
@@ -152,8 +189,18 @@ async function main(): Promise<number> {
     if (mismatches.length > 0) failures.push(`row counts differ: ${mismatches.join("; ")}`);
     if (Number(rls) !== 0) failures.push(`${rls} restored tables without RLS`);
     log(`row counts: ${Object.keys(manifest.cms.tables).length - mismatches.length}/${Object.keys(manifest.cms.tables).length} tables equal the manifest (${rows} rows); tables without RLS: ${rls}`);
-    const keyTables = ["publications", "topics", "publication_types", "authors", "media", "publication_files", "toolkit_files", "lh_resources", "users", "about", "learning_hub"];
+    const keyTables = ["publications", "topics", "publication_types", "authors", "media", "publication_files", "toolkit_files", "lh_resources", "users", "about", "learning_hub", "applications", "application_cvs"];
     log(`key tables: ${keyTables.map((name) => `${name}=${manifest.cms.tables[name] ?? "-"}`).join(" ")}`);
+    // Join CVs (M8-03): every restored CV record has its file in the backup's `applications` copy.
+    if (tables.includes("application_cvs")) {
+      const cvRows = (await client.query(`SELECT prefix, filename FROM public.application_cvs WHERE filename IS NOT NULL`)).rows;
+      const cvKeys = cvRows.map((row) => cvObjectKey(row.prefix as string | null, String(row.filename)));
+      const missing = cvRecordsWithoutObject(manifest, cvKeys);
+      if (missing > 0) failures.push(`${missing} of ${cvKeys.length} CV records have no file in the applications copy`);
+      log(`CV records with their file in the applications copy: ${cvKeys.length - missing}/${cvKeys.length}`);
+    } else {
+      log("CV records: no application_cvs table in this backup (taken before the Join migration)");
+    }
     const pick = await client.query(
       `SELECT title, locale FROM publications WHERE _status = 'published' AND access_level = 'public' AND title IS NOT NULL ORDER BY (locale = 'id') DESC, published_at DESC NULLS LAST, id DESC LIMIT 1`,
     );

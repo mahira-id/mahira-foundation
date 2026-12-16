@@ -1,13 +1,28 @@
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import path from "node:path";
 import { describe, test } from "node:test";
 import { isLocalClusterUri, maintenanceUri } from "../../scripts/local-db";
-import { assertOutsideRepo, defaultBackupDir, isInside, objectFilePath, parseBackupArgs, utcStamp } from "../../scripts/ops/backup";
-import { parseRestoreArgs } from "../../scripts/ops/restore-test";
+import {
+  BACKUP_BUCKETS,
+  REQUIRED_BUCKETS,
+  assertOutsideRepo,
+  defaultBackupDir,
+  isInside,
+  missingBucketProblems,
+  objectFilePath,
+  parseBackupArgs,
+  utcStamp,
+} from "../../scripts/ops/backup";
+import { cvObjectKey, cvRecordsWithoutObject, parseRestoreArgs, verifyBackupObjects } from "../../scripts/ops/restore-test";
 /**
  * Backup script helpers (M4-03; DECISIONS §2.23 decision 9): the destination
  * is never inside the repository, and an object key maps to a safe Windows
- * path. Pure functions only; nothing connects.
+ * path. Since M8-03 (Owner answer 5, DECISIONS §2.27) the bucket
+ * `applications` (Join CVs) is copied and the restore test verifies it
+ * (OBU6, OBU7; OBU7 writes one fixture file into a temp folder). Nothing connects.
  */
 const REPO = path.resolve("C:/work/mahira-foundation");
 describe("backup helpers (OBU)", () => {
@@ -45,6 +60,39 @@ describe("backup helpers (OBU)", () => {
     assert.deepEqual(parseRestoreArgs(["--from", "D:/b", "--evidence", "e.md", "--skip-build", "--keep"]), { from: "D:/b", evidence: "e.md", skipBuild: true, keep: true });
     assert.throws(() => parseRestoreArgs([]), /--from/);
     assert.throws(() => parseRestoreArgs(["--from", "D:/b", "--drop"]), /Unknown option/);
+  });
+  test("OBU6 the backup copies the bucket applications (Join CVs) and fails when a required bucket is missing", () => {
+    assert.deepEqual([...REQUIRED_BUCKETS], ["media", "publication-files", "applications"]);
+    for (const bucket of REQUIRED_BUCKETS) assert.ok((BACKUP_BUCKETS as readonly string[]).includes(bucket), `${bucket} is copied`);
+    assert.deepEqual(missingBucketProblems({ media: 1, "publication-files": 2, applications: 0, "spike-m2-public": null }), []);
+    assert.deepEqual(missingBucketProblems({ media: 1, "publication-files": 2, applications: null, "spike-m2-public": null }), [
+      "bucket applications not found; its objects are not in this backup",
+    ]);
+    assert.equal(missingBucketProblems({ media: 1, "publication-files": 2 }).length, 1);
+  });
+  test("OBU7 the restore test verifies the applications copy: bucket present, SHA-256 per object, counts, and a file for every CV record", () => {
+    const from = mkdtempSync(path.join(tmpdir(), "mahira-obu7-"));
+    try {
+      const cv = Buffer.from("%PDF-1.4 fixture-test-obu7 cv");
+      const relative = objectFilePath("applications", "fixture-test-obu7-cv.pdf");
+      mkdirSync(path.dirname(path.join(from, relative)), { recursive: true });
+      writeFileSync(path.join(from, relative), cv);
+      const entry = { bucket: "applications", key: "fixture-test-obu7-cv.pdf", size: cv.length, sha256: createHash("sha256").update(cv).digest("hex"), file: relative.split(path.sep).join("/") };
+      const set = { buckets: { media: 0, "publication-files": 0, applications: 1, "spike-m2-public": null }, objects: [entry] };
+      assert.deepEqual(verifyBackupObjects(set, from), { failures: [], verified: { applications: 1 } });
+      assert.equal(cvRecordsWithoutObject(set, [cvObjectKey("", "fixture-test-obu7-cv.pdf")]), 0);
+      assert.equal(cvRecordsWithoutObject(set, [cvObjectKey(null, "fixture-test-obu7-cv.pdf"), "fixture-test-obu7-other.pdf"]), 1);
+      assert.equal(cvObjectKey("cvs", "a.pdf"), "cvs/a.pdf");
+      const withoutBucket = { buckets: { media: 0, "publication-files": 0 }, objects: [] };
+      assert.deepEqual(verifyBackupObjects(withoutBucket, from).failures, ["bucket applications is not copied in this backup set"]);
+      assert.deepEqual(verifyBackupObjects({ ...set, objects: [] }, from).failures, ["bucket applications: the manifest lists 0 objects instead of 1"]);
+      writeFileSync(path.join(from, relative), Buffer.concat([cv, Buffer.from("x")]));
+      assert.deepEqual(verifyBackupObjects(set, from), { failures: ["object applications#1 missing or SHA-256 differs"], verified: {} });
+      rmSync(path.join(from, relative));
+      assert.deepEqual(verifyBackupObjects(set, from).failures, ["object applications#1 missing or SHA-256 differs"]);
+    } finally {
+      rmSync(from, { recursive: true, force: true });
+    }
   });
   test("OBU5 db:local only touches the local cluster database", () => {
     assert.equal(isLocalClusterUri("postgresql://postgres:x@127.0.0.1:54329/mahira_test"), true);

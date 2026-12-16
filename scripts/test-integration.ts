@@ -53,7 +53,8 @@ import { NEXT_BIN, isPortOpen, runCommand, startNextServer, type ChildEnv } from
  *                 honeypot, switch, server-side validation, opportunity re-check), Admin-only
  *                 `applications` / `application-cvs`, CVs in the private bucket `applications`
  *                 of mahira.id (fixture-test- objects, swept and counted at the end), the staff
- *                 60 s signed CV URL, one log line per request (M8-03)
+ *                 60 s signed CV URL, one log line per request (M8-03); the ops:backup copy of the
+ *                 bucket (fixture prefix only) and the restore-test checks of that copy (JA15)
  *   auth          public accounts against the APP project's Supabase Auth: Origin check of the
  *                 form handlers, login, logout, session refresh and bad cookies on
  *                 /{locale}/account, email link, reset and change of password, input checks;

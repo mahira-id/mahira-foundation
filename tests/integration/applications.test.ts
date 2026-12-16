@@ -1,5 +1,8 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
 import { after, before, describe, test } from "node:test";
 import { DeleteObjectCommand, GetObjectCommand, HeadObjectCommand, ListObjectsV2Command, S3Client } from "@aws-sdk/client-s3";
 import type { Payload } from "payload";
@@ -8,6 +11,8 @@ import { APPLICATION_CV_MAX_BYTES, MAX_BODY_BYTES, MAX_READ_BYTES } from "../../
 import { readCmsEnv } from "../../payload/env";
 import type { ApplicationCv, Opportunity } from "../../payload/payload-types";
 import { APPLICATIONS_BUCKET, storageClientConfig } from "../../payload/storage";
+import { copyBuckets, missingBucketProblems } from "../../scripts/ops/backup";
+import { cvObjectKey, cvRecordsWithoutObject, verifyBackupObjects } from "../../scripts/ops/restore-test";
 import {
   areaEmail,
   areaLabel,
@@ -35,7 +40,10 @@ import { fixturePdf } from "../helpers/pdf";
  * opportunity re-check), the Admin-only `applications` and
  * `application-cvs` collections and the CVs in the private bucket
  * `applications` of the APP project (`mahira.id`), opened by staff only
- * through the adapter's 60 s signed URL.
+ * through the adapter's 60 s signed URL. JA15 runs the `ops:backup` bucket
+ * copy with the ja1 fixture prefix (no other object is listed or
+ * downloaded) into a temp folder outside the repository and the
+ * `ops:restore-test` checks on it (Owner answer 5, DECISIONS §2.27).
  *
  * Fixtures: Admin fixture-test-applications-admin@example.invalid and Editor
  * fixture-test-applications-editor@example.invalid (REST tokens, never
@@ -554,6 +562,38 @@ describe("Join applications (M8-03: form endpoint, Admin-only records, CVs in th
       const result = await rawGet(url);
       assert.equal(result.status === 200 || result.status === 206, false, `${label}: HTTP ${result.status}`);
       assert.equal(result.bytes.includes(Buffer.from("%PDF-")), false, `${label}: PDF bytes`);
+    }
+  });
+
+  // ------------------------------------------------------------ backup (Owner answer 5)
+  test("JA15 ops:backup copies the bucket applications (only the ja1 fixture- key listed) with its SHA-256, and the restore-test checks accept the copy and catch a changed file and a CV record without a file", async () => {
+    const [record] = await applicationsOf("ja1");
+    assert.ok(record, "JA1 record");
+    const cv = record.cv as ApplicationCv;
+    const key = cvObjectKey(cv.prefix ?? null, cv.filename as string);
+    const dest = mkdtempSync(path.join(tmpdir(), "mahira-ja15-"));
+    try {
+      const set = await copyBuckets(storage(), dest, `${PREFIX}ja1-`);
+      assert.equal(set.buckets[APPLICATIONS_BUCKET], 1, "applications: one object under the ja1 prefix");
+      assert.equal(set.buckets.media, 0, "media: nothing under the fixture prefix");
+      assert.equal(set.buckets["publication-files"], 0, "publication-files: nothing under the fixture prefix");
+      assert.deepEqual(missingBucketProblems(set.buckets), [], "every required bucket found");
+      assert.equal(set.objects.length, 1);
+      const [entry] = set.objects;
+      assert.equal(entry.bucket, APPLICATIONS_BUCKET);
+      assert.equal(entry.key === key, true, "the copied key is the CV record's key");
+      const object = await storage().send(new GetObjectCommand({ Bucket: APPLICATIONS_BUCKET, Key: key }));
+      const stored = Buffer.from(await (object.Body as { transformToByteArray(): Promise<Uint8Array> }).transformToByteArray());
+      assert.equal(entry.sha256, createHash("sha256").update(stored).digest("hex"), "manifest SHA-256 = stored object");
+      assert.equal(entry.size, stored.length);
+      assert.equal(createHash("sha256").update(readFileSync(path.join(dest, entry.file))).digest("hex"), entry.sha256, "copied file = stored object");
+      assert.deepEqual(verifyBackupObjects(set, dest), { failures: [], verified: { [APPLICATIONS_BUCKET]: 1 } }, "restore-test object check");
+      assert.equal(cvRecordsWithoutObject(set, [key]), 0, "restore-test CV check");
+      writeFileSync(path.join(dest, entry.file), Buffer.concat([stored, Buffer.from("x")]));
+      assert.equal(verifyBackupObjects(set, dest).failures.length, 1, "a changed CV file fails the object check");
+      assert.equal(cvRecordsWithoutObject({ ...set, objects: [] }, [key]), 1, "a CV record without a file fails the CV check");
+    } finally {
+      rmSync(dest, { recursive: true, force: true });
     }
   });
 
