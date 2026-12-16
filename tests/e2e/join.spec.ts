@@ -144,3 +144,17 @@ test.describe("join", () => {
     await expect(page.locator("[data-join-form]")).toHaveCount(0);
   });
 });
+test.describe("join, both viewports", () => {
+  test("J8 the footer of the /id and /en pages links to Bergabung / Join in its own locale; the link opens the Join index", async ({ page }) => {
+    for (const [from, locale, label] of [["/id/publications", "id", "Bergabung"], ["/en/publications", "en", "Join"], ["/en/learning-hub", "en", "Join"]] as const) {
+      await page.goto(from);
+      const link = page.locator('footer a[data-nav-item="join"]').last();
+      await expect(link, `${from}: footer Join link`).toHaveText(label);
+      await expect(link).toHaveAttribute("href", `/${locale}/join`);
+      await expect(page.locator('header a[data-nav-item="join"]'), `${from}: no Join item in the header`).toHaveCount(0);
+    }
+    await page.goto("/en/publications");
+    await Promise.all([page.waitForURL("**/en/join"), page.locator('footer a[data-nav-item="join"]').last().click()]);
+    await expect(page.getByRole("heading", { level: 1, name: "Join" })).toBeVisible();
+  });
+});

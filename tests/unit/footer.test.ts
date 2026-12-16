@@ -54,6 +54,15 @@ describe("components/site/footer.tsx", () => {
     const off = renderToStaticMarkup(createElement(Footer, { items: footerNav("en", { cms: false, aboutHref: null, withHome: true }), locale: "en" }));
     assert.equal(off.includes("events"), false, "CMS off: no Events link");
   });
+  test("FTU7 M8-03: the locale footer links to Bergabung / Join in its own locale, after Acara / Events; the CMS-off footer has no Join link", () => {
+    assert.match(render("id"), /href="\/id\/join"[^>]*>Bergabung</);
+    const en = render("en");
+    assert.match(en, /href="\/en\/join"[^>]*>Join</);
+    assert.equal(en.includes("/id/join"), false, "no Indonesian Join link on an English page");
+    assert.equal(en.indexOf('data-nav-item="join"') > en.indexOf('data-nav-item="events"'), true, "Join comes after Events");
+    const off = renderToStaticMarkup(createElement(Footer, { items: footerNav("en", { cms: false, aboutHref: null, withHome: true }), locale: "en" }));
+    assert.equal(off.includes("/join"), false, "CMS off: no Join link");
+  });
   test("FTU3 DEC-005: on an English page every link to the Indonesian homepage `/` has hrefLang=id; Indonesian pages have none", () => {
     const en = render("en");
     const enLinks = [...en.matchAll(/<a\s[^>]*href="\/"[^>]*>/g)].map((match) => match[0]);
