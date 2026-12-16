@@ -112,7 +112,7 @@ Catatan: segmen mahasiswa/pendidik berasal dari referensi Learning Hub pada doku
 - **About:** informasi organisasi, fokus kerja, tim, kolaborasi, dan kontak; isi final perlu diberikan organisasi.
 
 - **Acara (pra-launch, M8-02; DECISIONS §2.27):** `/{locale}/events` memuat acara mendatang dan acara lampau dalam grid kartu, dengan halaman detail dan tautan pendaftaran eksternal; tanpa pendaftaran di situs.
-- **Bergabung (pra-launch, M8-03; DECISIONS §2.27):** `/{locale}/join` memuat peluang terbuka yang dikelola di CMS; tiap kartu menuju form lamaran tanpa login (CV PDF maksimal 2 MB). Di Production form dibuka hanya sesudah kebijakan privasi mencakup data lamaran (sakelar CMS; M8-04; DEC-020).
+- **Bergabung (pra-launch, M8-03; DECISIONS §2.27):** `/{locale}/join` memuat peluang terbuka yang dikelola di CMS; tiap kartu menuju form lamaran tanpa login (CV PDF maksimal 2 MB). Di Production form dibuka hanya sesudah kebijakan privasi mencakup data lamaran (sakelar CMS; M8-04). Kebijakan final MVP yang mencakupnya diputuskan 2026-12-16 (DEC-020 Accepted untuk MVP, DECISIONS §2.29).
 - **SEO & sharing:** metadata halaman, canonical, sitemap, robots, Open Graph, dan URL yang stabil.
 
 ## 6.2 Learning Hub
@@ -262,7 +262,7 @@ Pemetaan fase (DECISIONS §2.8; AC 11 dan 12 = pra-launch M8, §2.27): AC 1–4 
 >
 > **11.** *(Pra-launch, M8-02; DECISIONS §2.27)* Pengunjung dapat melihat acara mendatang lalu acara lampau, membuka detail acara, dan menuju pendaftaran eksternal. *(Status 2026-12-15: diterapkan di kode dan lolos gerbang lokal pada branch lokal `feat/prelaunch-events`, menunggu push Owner, CI, dan migrasi Owner; belum di-merge. Bukti: TEST-PLAN §12.2 "Hasil M8-02".)*
 >
-> **12.** *(Pra-launch, M8-03; DECISIONS §2.27)* Pengunjung dapat melihat peluang yang terbuka dan mengirim lamaran tanpa login dengan validasi di server; lamaran dan CV hanya dapat dibuka Admin; form tertutup di Production sampai sakelar CMS dibuka. *(Status 2026-12-15: diterapkan di kode dan lolos gerbang lokal pada branch lokal `feat/prelaunch-join`, menunggu push Owner, CI, dan migrasi Owner; belum di-merge; form tetap tertutup di Production sampai M8-04 dan DEC-020. Bukti: TEST-PLAN §12.2 "Hasil M8-03".)*
+> **12.** *(Pra-launch, M8-03; DECISIONS §2.27)* Pengunjung dapat melihat peluang yang terbuka dan mengirim lamaran tanpa login dengan validasi di server; lamaran dan CV hanya dapat dibuka Admin; form tertutup di Production sampai sakelar CMS dibuka. *(Status 2026-12-15: diterapkan di kode dan lolos gerbang lokal pada branch lokal `feat/prelaunch-join`, menunggu push Owner, CI, dan migrasi Owner; belum di-merge; form tetap tertutup di Production sampai M8-04; sejak 2026-12-16 M8-04 tidak lagi menunggu persetujuan hukum, DECISIONS §2.29. Bukti: TEST-PLAN §12.2 "Hasil M8-03".)*
 # Glosarium
 
 | **Istilah**    | **Definisi dalam konteks project**                                           |

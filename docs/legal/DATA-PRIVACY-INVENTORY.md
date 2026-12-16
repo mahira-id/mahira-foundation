@@ -1,8 +1,8 @@
 # Data Privacy Inventory & Governance Register
 
-**ID:** LEGAL-PRIV-001 · **Status:** Initial inventory / requires legal review · **Version:** 0.1.0
+**ID:** LEGAL-PRIV-001 · **Status:** Inventory for the MVP privacy policy (DEC-020 Accepted for MVP 2026-12-16, DECISIONS §2.29) · **Version:** 0.2.0
 
-> Dokumen ini adalah inventaris teknis dan operasional awal, bukan pendapat hukum atau pernyataan kepatuhan. Organisasi harus meminta tinjauan penasihat hukum/privasi yang memahami hukum Indonesia, termasuk UU Pelindungan Data Pribadi, peraturan pelaksana, kontrak provider, serta konteks organisasi.
+> Dokumen ini adalah inventaris teknis dan operasional, bukan pendapat hukum atau pernyataan kepatuhan. Sejak 2026-12-16 kebijakan privasi MVP final tanpa reviewer hukum (DEC-020 Accepted untuk MVP, DECISIONS §2.29). Tinjauan penasihat hukum/privasi yang memahami hukum Indonesia (UU Pelindungan Data Pribadi, peraturan pelaksana, kontrak provider, konteks organisasi) menjadi opsional dan diperlukan bila salah satu pemicu §10 terjadi.
 
 ## 1. Purpose
 
@@ -12,15 +12,15 @@ Mencatat data pribadi yang mungkin diproses, tujuan, dasar pemrosesan yang perlu
 
 | Data category | Potential fields | Purpose | System/owner | Access | Retention decision |
 |---|---|---|---|---|---|
-| Public account identity | Auth UUID, email, verification status | Login/account identity | Supabase Auth | User and authorized server operations | TBD with legal/business need. |
+| Public account identity | Auth UUID, email, verification status | Login/account identity | Supabase Auth | User and authorized server operations | Sampai pengguna meminta hapus; Admin menghapus manual paling lambat 14 hari kerja (DECISIONS §2.29 keputusan 4, 5; runbook ENVIRONMENTS §8). |
 | Profile | Display name, optional organization/role/preferences | Personalize account and attribution | Supabase app profile | Own user; authorized staff only if justified | TBD; minimize fields. |
 | Authentication/security events | Login timestamps, failed attempts, session metadata | Account security and abuse prevention | Auth/provider/security logs | Restricted ops | Provider limits and legal review. |
 | Entitlement | User reference, scope, source, validity, status | Enforce document access | Supabase app-owned data | User may read sanitized own status; staff permission for grants | Keep while needed to prove access rights; exact period TBD. |
 | Download audit | User/asset reference, time, decision, request correlation | Security, abuse investigation, usage reporting if approved | Supabase app-owned data | Restricted; minimize exposure | TBD; do not collect unnecessary device fingerprint. |
 | Staff account | Email, role, status, MFA/security events | CMS operation and accountability | Payload | Admin and authorized staff | Employment/contract lifecycle policy TBD. |
 | Editorial attribution | Author name, biography, affiliation, portrait | Publication metadata | Payload | Public when published; editor manages | Publication/archive policy; image consent/rights required. |
-| Join application (M8-03, draf) | Nama lengkap, email, telepon/WhatsApp, kota domisili, status saat ini, institusi atau organisasi, bidang studi atau keahlian, motivasi, ketersediaan (tanggal mulai dan durasi), URL LinkedIn/portofolio, pengalaman relevan, sumber tahu Mahira, waktu persetujuan, locale halaman, peluang yang dilamar, status lamaran | Meninjau lamaran bergabung ke Mahira | Payload `applications` di DB `mahira-cms` (Supabase `eu-west-1`) | Admin saja (bukan Editor); tidak ada pembaca publik; pelamar hanya melihat konfirmasi di layar | **TBD (DEC-020)**: menunggu reviewer hukum; penghapusan atas permintaan lewat `privacy@mahira.id`. Form tertutup di Production sampai M8-04. Salinan ikut set `ops:backup` (§5). |
-| Join application CV (M8-03, draf) | Berkas PDF CV (paling besar 2 MB; isinya dikendalikan pelamar dan dapat memuat data pribadi lain) | Meninjau lamaran | Payload `application-cvs`, objek di bucket privat `applications` (Supabase project `mahira.id`, `eu-central-1`) | Admin saja lewat signed URL 60 detik | **TBD (DEC-020)**; sama dengan baris di atas. Sejak jawaban Owner 5 (DECISIONS §2.27) `ops:backup` juga menyalin file CV bucket `applications` (§5). |
+| Join application (M8-03) | Nama lengkap, email, telepon/WhatsApp, kota domisili, status saat ini, institusi atau organisasi, bidang studi atau keahlian, motivasi, ketersediaan (tanggal mulai dan durasi), URL LinkedIn/portofolio, pengalaman relevan, sumber tahu Mahira, waktu persetujuan, locale halaman, peluang yang dilamar, status lamaran | Meninjau lamaran bergabung ke Mahira | Payload `applications` di DB `mahira-cms` (Supabase `eu-west-1`) | Admin saja (bukan Editor); tidak ada pembaca publik; pelamar hanya melihat konfirmasi di layar | Dihapus 12 bulan sesudah peluang ditutup; pelamar yang diterima: selama keterlibatan (DECISIONS §2.29 keputusan 4). Penghapusan atas permintaan lewat `privacy@mahira.id` dalam 14 hari kerja. Form tertutup di Production sampai M8-04. Salinan ikut set `ops:backup` (§5). |
+| Join application CV (M8-03) | Berkas PDF CV (paling besar 2 MB; isinya dikendalikan pelamar dan dapat memuat data pribadi lain) | Meninjau lamaran | Payload `application-cvs`, objek di bucket privat `applications` (Supabase project `mahira.id`, `eu-central-1`) | Admin saja lewat signed URL 60 detik | Sama dengan baris di atas (DECISIONS §2.29 keputusan 4). Sejak jawaban Owner 5 (DECISIONS §2.27) `ops:backup` juga menyalin file CV bucket `applications` (§5). |
 | Contact/newsletter | Email, message, consent/unsubscribe state | Reply or newsletter delivery | Provider TBD | Limited editorial/communications role | Purpose-specific retention and unsubscribe rules. |
 | Payment (Phase 2) | Provider reference, transaction status, invoice/receipt data | Billing and entitlement | Payment provider + Supabase reference data | Finance/authorized admin | Legal/accounting requirements to be confirmed. |
 
@@ -28,7 +28,7 @@ Mencatat data pribadi yang mungkin diproses, tujuan, dasar pemrosesan yang perlu
 
 - Collect only fields required for a defined product purpose.
 - Avoid collecting date of birth, identity number, home address, phone, sensitive traits, or precise location unless a documented necessity and legal approval exist.
-- Form Bergabung (M8-03): tidak pernah dikumpulkan NIK/KTP, tanggal lahir, foto, agama, status perkawinan, dan alamat lengkap (DECISIONS §2.27); tidak ada field untuk itu. Nomor telepon/WhatsApp dikumpulkan dengan kebutuhan terdokumentasi (menghubungi pelamar) dan menunggu persetujuan reviewer hukum (§10.2). CV dapat memuat data lain yang dipilih pelamar sendiri; aplikasi tidak memprosesnya.
+- Form Bergabung (M8-03): tidak pernah dikumpulkan NIK/KTP, tanggal lahir, foto, agama, status perkawinan, dan alamat lengkap (DECISIONS §2.27); tidak ada field untuk itu. Nomor telepon/WhatsApp dikumpulkan dengan kebutuhan terdokumentasi (menghubungi pelamar); disetujui Owner bersama kebijakan final (DECISIONS §2.27 field form, §2.29). CV dapat memuat data lain yang dipilih pelamar sendiri; aplikasi tidak memprosesnya.
 - Do not store payment card data; use provider-hosted/tokenized flow where selected and validated.
 - Separate public author profile data from private account profile data.
 - Never expose internal entitlement notes, security logs, staff details, or billing metadata publicly.
@@ -49,12 +49,12 @@ Define and test workflows for:
 - complaint/contact escalation.
 
 Account deletion must account for dependent records, publication authorship, audit integrity, billing references, and provider retention. Decide whether to delete, anonymize, or retain restricted records under approved legal obligations. Do not cascade-delete records blindly.
-Lamaran Bergabung (M8-03): penghapusan atas permintaan lewat `privacy@mahira.id`, dilakukan Admin di `/admin` (hapus lamaran, lalu CV-nya). Jadwal hapus dan retensi lamaran **TBD** sampai reviewer hukum menetapkannya (DEC-020, §10.2); sejak jawaban Owner 5 (DECISIONS §2.27, 2026-12-16) setiap set `bun run ops:backup` memuat baris lamaran (`pg_dump` tabel `applications` dan `application_cvs`) dan file CV (salinan bucket `applications`, SHA-256 per file di `manifest.json`), disimpan Owner di drive eksternal terenkripsi (BitLocker To Go, empat set mingguan terakhir; ENVIRONMENTS §7). Penghapusan dan retensi salinan backup itu **TBD** untuk reviewer hukum: lamaran yang dihapus di `/admin` tetap ada di set lama sampai set itu dihapus.
+Lamaran Bergabung (M8-03): penghapusan atas permintaan lewat `privacy@mahira.id`, dilakukan Admin di `/admin` (hapus lamaran, lalu CV-nya) paling lambat 14 hari kerja; tanpa permintaan, lamaran dan CV dihapus 12 bulan sesudah peluang ditutup, atau disimpan selama keterlibatan bagi pelamar yang diterima (DECISIONS §2.29; runbook dan rutin bulanan di ENVIRONMENTS §8). Sejak jawaban Owner 5 (DECISIONS §2.27, 2026-12-16) setiap set `bun run ops:backup` memuat baris lamaran (`pg_dump` tabel `applications` dan `application_cvs`) dan file CV (salinan bucket `applications`, SHA-256 per file di `manifest.json`), disimpan Owner di drive eksternal terenkripsi (BitLocker To Go, empat set mingguan terakhir; ENVIRONMENTS §7). Retensi salinan backup: empat set mingguan bergulir (DECISIONS §2.29 keputusan 4); lamaran atau akun yang dihapus tetap ada di set lama sampai set itu dihapus, dan kebijakan privasi menyebutnya.
 
 ## 6. Security and vendor register
 
 For each vendor (hosting, database, storage, email, analytics, monitoring, payment), record service, data categories, region/location, subprocessor information, contract/DPA status, retention/deletion behavior, incident notification path, and access owner. Provider features and region claims must be verified from current contracts/settings, not copied from old AI chat.
-Bucket `applications` (M8-03): privat, project APP `mahira.id` (Supabase Storage, `eu-central-1`), hanya untuk CV lamaran; data lamaran di DB `mahira-cms` (`eu-west-1`). Keduanya di luar Indonesia dan dinilai bersama penyedia lain di §10.2 dan §10.3. Status: draf, menunggu reviewer; lokasi diverifikasi dari pengaturan penyedia, bukan dari repo.
+Bucket `applications` (M8-03): privat, project APP `mahira.id` (Supabase Storage, `eu-central-1`), hanya untuk CV lamaran; data lamaran di DB `mahira-cms` (`eu-west-1`). Keduanya di luar Indonesia dan dinilai bersama penyedia lain di §10.2 dan §10.3. Status: disebut di kebijakan privasi final (DECISIONS §2.29); lokasi diverifikasi dari pengaturan penyedia, bukan dari repo.
 
 ## 7. Access and logging
 
@@ -71,26 +71,36 @@ Identify incident owner, legal/privacy contact, technical responder, provider es
 
 | Item | Owner | Status |
 |---|---|---|
-| Data controller identity and contact | Organization/legal | TBD |
-| Privacy notice | Legal/product | TBD |
-| Data processing purposes/lawful basis | Legal | TBD |
-| Retention schedule | Legal/operations | TBD |
-| User deletion/request workflow | Engineering/legal | TBD |
-| Vendor and cross-border review | Legal/operations | TBD |
+| Data controller identity and contact | Organization/legal | Untuk MVP: "Mahira Indonesia Development" + `privacy@mahira.id` (DECISIONS §2.29 keputusan 3); nama legal TBD (DEC-001) |
+| Privacy notice | Legal/product | Final untuk MVP 2026-12-16 (`/{id,en}/privacy`, DEC-020 Accepted untuk MVP) |
+| Data processing purposes/lawful basis | Legal | Tujuan di kebijakan; pemetaan dasar Pasal 20 ayat (2) OPEN (DECISIONS §2.29 butir terbuka) |
+| Retention schedule | Legal/operations | Ditetapkan Owner (DECISIONS §2.29 keputusan 4) |
+| User deletion/request workflow | Engineering/legal | Penghapusan: runbook ENVIRONMENTS §8 (14 hari kerja); tenggat hak lain OPEN (§2.29) |
+| Vendor and cross-border review | Legal/operations | Penyedia dan region disebut di kebijakan; DPA dan penilaian transfer OPEN (tinjauan opsional, §10) |
 | Incident response plan | Legal/security | TBD |
 | Phase 2 payment data review | Legal/finance | Future |
 
-Peran yang mengisi kolom "Legal" di tabel ini didefinisikan di §10. Nama pemegang peran: **TBD (Owner)**.
+Peran yang mengisi kolom "Legal" di tabel ini didefinisikan di §10. Sejak 2026-12-16 peran itu opsional (DECISIONS §2.29 keputusan 1); untuk MVP Owner memutuskan sebagai PO.
 
 ## 10. Peran reviewer hukum (DEC-020)
 
-Ditambahkan 2026-12-15 atas permintaan Owner ("siapa yang jadi reviewer hukum, tugas, maksud dan tujuannya"; DECISIONS §2.26). Bagian ini mendefinisikan peran. Ia tidak menunjuk orang atau firma, tidak menyebut kredensial siapa pun, dan bukan pendapat hukum. Penafsiran hukum sepenuhnya milik reviewer. Status bagian ini: **usulan agen yang menunggu persetujuan Owner**; belum ada keputusan Owner atas isinya selain bahwa peran ini diminta.
+Ditambahkan 2026-12-15 atas permintaan Owner ("siapa yang jadi reviewer hukum, tugas, maksud dan tujuannya"; DECISIONS §2.26). Bagian ini mendefinisikan peran. Ia tidak menunjuk orang atau firma, tidak menyebut kredensial siapa pun, dan bukan pendapat hukum. Penafsiran hukum sepenuhnya milik reviewer. Status bagian ini: **usulan agen**; belum ada keputusan Owner atas isinya selain bahwa peran ini diminta (2026-12-15) dan bahwa peran ini opsional (2026-12-16, §10.0).
+
+### 10.0 Status sejak 2026-12-16: reviewer opsional (DECISIONS §2.29)
+
+DEC-020 Accepted untuk MVP tanpa reviewer hukum. Kebijakan privasi `/{id,en}/privacy` final, tanpa label draf, dapat diindeks, dan di sitemap. Peran di bawah tetap berlaku sebagai definisi untuk saat tinjauan hukum dibutuhkan. **Pemicu tinjauan hukum** (salah satu cukup; Owner menunjuk reviewer sebelum langkah yang memicu dijalankan):
+
+1. Skala pengguna atau data tumbuh sampai ribuan pengguna aktif, atau ada pemrosesan massal.
+2. Data pribadi spesifik/sensitif dikumpulkan: keuangan, kesehatan, biometrik, NIK/KTP (jenis data spesifik di UU 27/2022 Pasal 4 ayat (2)).
+3. Kemitraan B2B atau due diligence pendanaan.
+
+Pemicu lama di §10.7 (penyedia baru, region atau plan berubah, kolom data baru, CAPTCHA atau analitik baru, buletin M6, pembayaran M7, insiden data) tetap menjadi alasan memperbarui kebijakan dan inventaris ini; tinjauan hukum untuk pemicu itu menjadi keputusan Owner. Butir yang dulu tertahan (§10.8) kini dilepas; butir terbuka tanpa tafsir agen ada di DECISIONS §2.29.
 
 ### 10.1 Tujuan
 
-- Akun publik (alamat email) hidup di Production sejak go-live 2026-11-30, sedangkan `/{id,en}/privacy` masih berlabel draf. Agen dapat mencatat data apa yang diproses dan oleh siapa (§2, §6), tetapi tidak dapat menyatakan bahwa pemrosesan itu sah. Itu syarat DEC-020, SRS NFR-012, dan catatan di atas dokumen ini.
-- Reviewer hukum adalah satu pihak berkualifikasi yang menilai fakta yang disiapkan agen terhadap hukum yang berlaku, lalu menyetujui atau mengoreksi teks dan aturannya secara tertulis. Persetujuan itu membuka rilis `1.0.0` (§10.8).
-- Pemegang peran: **TBD (Owner menetapkan).** Entitas pengendali data (nama legal organisasi) juga TBD dan tidak boleh disimpulkan dari nama repositori (butir 1 daftar periksa About, MILESTONES M4-05).
+- Akun publik (alamat email) hidup di Production sejak go-live 2026-11-30; `/{id,en}/privacy` berlabel draf sampai 2026-12-16 dan final sejak itu (§10.0). Agen dapat mencatat data apa yang diproses dan oleh siapa (§2, §6), tetapi tidak dapat menyatakan bahwa pemrosesan itu sah. Itu syarat DEC-020, SRS NFR-012, dan catatan di atas dokumen ini.
+- Reviewer hukum adalah satu pihak berkualifikasi yang menilai fakta yang disiapkan agen terhadap hukum yang berlaku, lalu menyetujui atau mengoreksi teks dan aturannya secara tertulis. Sejak 2026-12-16 persetujuan itu tidak lagi menjadi syarat rilis `1.0.0` (§10.0).
+- Pemegang peran: **tidak ada untuk MVP**; Owner menunjuk bila pemicu §10.0 terjadi. Entitas pengendali data (nama legal organisasi) juga TBD dan tidak boleh disimpulkan dari nama repositori (butir 1 daftar periksa About, MILESTONES M4-05).
 
 ### 10.2 Lingkup
 
@@ -98,33 +108,33 @@ Setiap baris memuat keputusan yang diminta dari reviewer. Fakta teknisnya sudah 
 
 | Bidang | Fakta di repo | Keputusan reviewer |
 |---|---|---|
-| Kebijakan privasi | Teks ID/EN di `lib/privacy/privacy-content.ts` (draf, `noindex`, di luar sitemap); catatan singkat berlabel draf di form registrasi | Menyetujui atau mengoreksi kedua bahasa dan catatan di form |
+| Kebijakan privasi | Teks ID/EN final di `lib/privacy/privacy-content.ts` (dapat diindeks, di sitemap, sejak 2026-12-16); catatan singkat di form registrasi tanpa label draf | Menyetujui atau mengoreksi kedua bahasa dan catatan di form |
 | Pengendali dan prosesor | Entitas legal belum ada (TBD); penyedia di §10.3 | Menetapkan siapa pengendali, siapa prosesor, dan isi pemberitahuan |
 | Dasar pemrosesan | Draf menyebut tujuan, belum menyebut dasar hukum per aktivitas (SECURITY-REVIEW-M4 baris Privasi) | Dasar per aktivitas: akun, log server, statistik, thumbnail YouTube, email ke `privacy@mahira.id`, data penulis publikasi |
-| Retensi | Akun: sampai dihapus. Log server, statistik, log Auth, backup: belum ditetapkan (DECISIONS §2.22 keputusan 9 dan butir OPEN 3) | Nilai per kategori, dan apakah akun tidak aktif perlu batas waktu |
-| Aturan hapus akun | Manual lewat `privacy@mahira.id`, Admin menghapus di dashboard Supabase paling lambat 14 hari (§2.22 keputusan 10) | Apakah 14 hari dan cara verifikasi pemohon cukup; perlakuan salinan backup dan pemberitahuan penghapusan |
+| Retensi | Ditetapkan Owner 2026-12-16 (DECISIONS §2.29 keputusan 4): akun sampai diminta hapus; lamaran dan CV 12 bulan sesudah peluang ditutup atau selama keterlibatan; backup empat set mingguan; log dan statistik bawaan penyedia | Nilai per kategori, dan apakah akun tidak aktif perlu batas waktu |
+| Aturan hapus akun | Manual lewat `privacy@mahira.id`, Admin menghapus di dashboard Supabase paling lambat 14 hari kerja (DECISIONS §2.29 keputusan 5; runbook ENVIRONMENTS §8) | Apakah 14 hari dan cara verifikasi pemohon cukup; perlakuan salinan backup dan pemberitahuan penghapusan |
 | Hak subjek data | Akun hanya menyimpan email dan status verifikasi (§2.18 keputusan 8); belum ada prosedur tertulis untuk akses, koreksi, dan tarik persetujuan | Prosedur dan tenggatnya |
 | Transfer lintas batas | Supabase `eu-central-1` (`mahira.id`) dan `eu-west-1` (`mahira-cms`), Resend `ap-northeast-1`, function Vercel `dub1` (DEC-017, §2.22 keputusan 4) | Penilaian pengiriman data ke luar Indonesia dan dasar yang dipakai |
 | Insiden data | Kontak `incident@mahira.id` dan runbook di ENVIRONMENTS §8 (butir 6 menunggu reviewer) | Isi dan penerima pemberitahuan, siapa memutuskan, templat |
 | Petugas pelindungan data | Belum ada | Apakah penunjukan petugas diperlukan, dan apakah reviewer atau pihak lain yang menjalankannya |
 | Data penulis dan staf | Penulis: nama, bio, afiliasi, foto (§2 baris Editorial attribution); staf: email dan peran | Dasar, izin tampil, dan retensi |
-| Lamaran Bergabung (M8-03, draf) | Field dan CV di §2 (dua baris "Join application"); hanya Admin; teks draf bagian "applications" di `lib/privacy/privacy-content.ts` (ID dan EN, berlabel draf; menyebut field, data yang tidak dikumpulkan, hanya Admin, tanpa email, wilayah penyimpanan, retensi "belum ditetapkan", penghapusan lewat `privacy@mahira.id`); form tertutup di Production lewat sakelar CMS (M8-04) | Dasar pemrosesan, retensi lamaran dan CV, aturan hapus (termasuk salinan backup), lama simpan sesudah keputusan, kelayakan mengumpulkan telepon/WhatsApp, transfer lintas batas, dan persetujuan teks "applications" sebelum sakelar dibuka |
+| Lamaran Bergabung (M8-03) | Field dan CV di §2 (dua baris "Join application"); hanya Admin; bagian "applications" dan "retention" di `lib/privacy/privacy-content.ts` (final sejak 2026-12-16); form tertutup di Production lewat sakelar CMS sampai Owner membukanya (M8-04) | Dasar pemrosesan, retensi lamaran dan CV, aturan hapus (termasuk salinan backup), lama simpan sesudah keputusan, kelayakan mengumpulkan telepon/WhatsApp, transfer lintas batas, dan persetujuan teks "applications" sebelum sakelar dibuka |
 | Opsional (Owner memutuskan) | Syarat penggunaan, hak cipta publikasi dan potret (FEATURE-AND-PAGE-INVENTORY menandai "legal review required") | Masuk lingkup atau ditunda |
 
 Di luar lingkup sampai Owner membukanya: buletin/kontak (§2 baris Contact/newsletter, M6) dan pembayaran (M7). Keduanya perlu tinjauan sendiri sebelum dibangun.
 
 ### 10.3 Pihak ketiga yang dinilai
 
-Kolom "Di draf" menunjukkan apakah teks privasi saat ini menyebut penyedia itu. Lokasi data dan isi kontrak yang tidak tercatat di repo diverifikasi dari kontrak atau pengaturan penyedia (§6), bukan dari ingatan atau chat AI.
+Kolom "Di kebijakan" menunjukkan apakah teks privasi saat ini menyebut penyedia itu (diperbarui 2026-12-16). Lokasi data dan isi kontrak yang tidak tercatat di repo diverifikasi dari kontrak atau pengaturan penyedia (§6), bukan dari ingatan atau chat AI.
 
-| Penyedia | Peran di Mahira | Di draf | Catatan untuk reviewer |
+| Penyedia | Peran di Mahira | Di kebijakan | Catatan untuk reviewer |
 |---|---|---|---|
 | Supabase | Auth dan Storage (`mahira.id`), DB CMS (`mahira-cms`); email, kredensial, sesi, file, konten, akun staf | Ya | Plan Free tanpa backup otomatis; DPA dan retensi log Auth belum dikumpulkan |
 | Vercel | Hosting, log request, Web Analytics, Speed Insights, Cron | Ya | Plan Hobby dibatasi untuk penggunaan non-komersial dan risikonya diterima Owner (§2.22 keputusan 5); isi dan masa simpan log platform tidak tercatat di repo |
 | Resend | Mengirim email verifikasi dan reset lewat SMTP Supabase (DEC-019) | Ya | Alamat penerima diproses di `ap-northeast-1` |
 | YouTube / Google | Thumbnail dari server gambar YouTube (IP terlihat); pemutar `youtube-nocookie.com` sesudah tombol putar | Ya | Google Search Console juga terverifikasi (M4-04) dan tidak disebut |
-| UptimeRobot | Monitor HTTP ke `https://mahira.id` dan `https://mahira.id/admin` tiap 300 detik; peringatan email | **Tidak** | Tidak ada data pengunjung dari aplikasi; menyimpan email pemilik akun monitor. Reviewer menilai apakah perlu disebut |
-| Cloudflare | DNS; Email Routing untuk `privacy@mahira.id` dan `incident@mahira.id` (MX ke Cloudflare, §2.23 butir 4) | Hanya DNS | Email dari pengguna ke alamat privasi lewat Cloudflare; Email Routing belum disebut |
+| UptimeRobot | Monitor HTTP ke `https://mahira.id` dan `https://mahira.id/admin` tiap 300 detik; peringatan email | Ya (sejak 2026-12-16) | Tidak ada data pengunjung dari aplikasi; menyimpan email pemilik akun monitor. Kebijakan privasi UptimeRobot tidak menyebut lokasi penyimpanan |
+| Cloudflare | DNS; Email Routing untuk `privacy@mahira.id` dan `incident@mahira.id` (MX ke Cloudflare, §2.23 butir 4) | Ya, DNS dan penerusan `privacy@mahira.id` (sejak 2026-12-16) | Tujuan penerusan dan masa simpan kotak surat tidak tercatat di repo |
 
 ### 10.4 Tugas
 
@@ -154,13 +164,13 @@ Agen menyiapkan, tanpa menafsirkan hukum:
 - Teks privasi saat ini (ID/EN) dan teks catatan di form registrasi, dengan hash commit.
 - Tabel aliran data: §2 dan §10.3, dengan sumber untuk setiap lokasi dan peran.
 - Daftar pertanyaan terbuka yang agen temukan:
-  1. UptimeRobot dan Cloudflare Email Routing belum ada di draf (§10.3).
-  2. `ops:backup` menyalin `auth.users` dan `auth.identities` (email) dan menyimpan empat set terakhir di drive terenkripsi Owner (MILESTONES M4-03). Aturan hapus 14 hari belum menyebut salinan itu. Sejak M8-03 (jawaban Owner 5, DECISIONS §2.27) set yang sama juga memuat data pelamar dan file CV (bucket `applications`); retensi dan penghapusan salinan itu TBD, dan teks privasi draf belum menyebut salinan backup sama sekali.
-  3. Isi dan masa simpan log platform Vercel dan log Auth Supabase tidak tercatat di repo. Draf hanya menyatakan bahwa baris log unduhan tidak memuat identitas atau IP.
+  1. UptimeRobot dan Cloudflare Email Routing belum ada di draf (§10.3). **Selesai 2026-12-16:** keduanya disebut di kebijakan final.
+  2. `ops:backup` menyalin `auth.users` dan `auth.identities` (email) dan menyimpan empat set terakhir di drive terenkripsi Owner (MILESTONES M4-03). Aturan hapus 14 hari belum menyebut salinan itu. Sejak M8-03 (jawaban Owner 5, DECISIONS §2.27) set yang sama juga memuat data pelamar dan file CV (bucket `applications`); retensi dan penghapusan salinan itu TBD, dan teks privasi draf belum menyebut salinan backup sama sekali. **Selesai 2026-12-16:** kebijakan menyebut empat set mingguan bergulir dan bahwa data yang dihapus tetap ada di set lama sampai set itu dihapus.
+  3. Isi dan masa simpan log platform Vercel dan log Auth Supabase tidak tercatat di repo. Draf hanya menyatakan bahwa baris log unduhan tidak memuat identitas atau IP. **Sebagian selesai 2026-12-16:** masa simpan dari dokumentasi Vercel (runtime log Hobby 1 jam, Web Analytics 1 bulan) dan Supabase (log API dan database Free 1 hari) disebut di kebijakan (DECISIONS §2.29 "Sumber"); tabel audit Auth di DB project `mahira.id` belum dicek.
   4. Form registrasi tidak membatasi usia dan tidak memakai CAPTCHA (§2.22 keputusan 11).
-  5. Penghapusan akun dilakukan Admin di dashboard Supabase atas email ke `privacy@mahira.id`; cara memastikan pemohon adalah pemilik akun belum tertulis.
+  5. Penghapusan akun dilakukan Admin di dashboard Supabase atas email ke `privacy@mahira.id`; cara memastikan pemohon adalah pemilik akun belum tertulis. **Selesai 2026-12-16:** runbook ENVIRONMENTS §8 langkah B (usulan agen).
   6. Dasar hukum per aktivitas tidak disebut di draf.
-  7. Belum ada prosedur tertulis untuk akses salinan, koreksi, dan tarik persetujuan.
+  7. Belum ada prosedur tertulis untuk akses salinan, koreksi, dan tarik persetujuan. Sejak 2026-12-16 kebijakan mencantumkan hak UU 27/2022 Pasal 5–13 dan alamat permintaannya; tenggat untuk permintaan selain penghapusan tetap OPEN (DECISIONS §2.29).
 - Tautan syarat dan DPA publik tiap penyedia di §10.3, dikumpulkan dari situs penyedia. Penandatanganan dan akses dashboard tetap langkah Owner.
 - Perubahan teks dan kode sesudah reviewer menjawab (mengganti teks halaman, menghapus label draf dan `noindex`, menambah ke sitemap, mengubah tes `tests/unit/privacy.test.ts`).
 
@@ -172,25 +182,26 @@ Persetujuan dicatat oleh Owner, bukan oleh agen, dengan: nama reviewer, tanggal,
 
 Persetujuan berlaku untuk versi teks dan daftar penyedia yang ditinjau. Tinjau ulang bila: penyedia baru atau berganti, region atau plan berubah (termasuk upgrade dari Hobby/Free), kolom data baru dikumpulkan, CAPTCHA atau analitik baru dipasang, buletin (M6) atau pembayaran/subscriber (M7) dibangun, atau terjadi insiden data.
 
-### 10.8 Yang tetap tertahan sampai persetujuan
+### 10.8 Yang dulu tertahan sampai persetujuan (dilepas 2026-12-16)
 
-- Rilis `1.0.0`: baris privasi RELEASE-CHECKLIST §3, baris Privacy/legal reviewer di §7, PR-3 (versi dan tag).
-- DEC-020 menjadi Accepted; M4-02 dan M4-05 ditutup di MILESTONES.
-- Menghapus label draf dan `noindex` halaman privasi, menambahkannya ke sitemap, dan mengisi nilai retensi nyata.
-- Peluncuran publik yang sebenarnya. Owner menyatakan peluncuran belum terjadi (DECISIONS §2.26 butir 2).
-- Membuka form Bergabung di Production (M8-04): menunggu persetujuan teks "applications" dan nilai retensi lamaran dari reviewer. Form dibangun dan diuji, tetapi sakelar `join-settings.applicationsOpen` tetap mati (DECISIONS §2.27 jawaban 18).
+Daftar ini menahan langkah berikut sampai reviewer menyetujui. Sejak DEC-020 Accepted untuk MVP (DECISIONS §2.29) tidak ada yang tertahan oleh persetujuan hukum:
 
-Tidak tertahan: pengisian taksonomi dan konten, daftar periksa About selain butir nama legal, serta pekerjaan kode lain.
+- Rilis `1.0.0`: baris privasi RELEASE-CHECKLIST §3 dicentang dan baris Privacy/legal reviewer di §7 menjadi N/A dengan alasan; rilis masih menunggu baris terbuka lain (konten, MFA, persetujuan Owner).
+- DEC-020 Accepted untuk MVP; M4-02 ditandai DONE di MILESTONES sesudah merge dan cek prasyarat M8-04 di Production. M4-05 tetap terbuka karena konten nyata dan RELEASE-CHECKLIST.
+- Label draf dan `noindex` halaman privasi dihapus, halaman masuk sitemap, dan nilai retensi nyata ada di teks.
+- Peluncuran publik yang sebenarnya tetap keputusan Owner (DECISIONS §2.26 butir 2).
+- Membuka form Bergabung di Production (M8-04): langkah Owner sesudah kebijakan final tayang (ENVIRONMENTS "Pra-launch M8 PR-C" butir M8-04).
 
-Risiko yang dicatat, tanpa perubahan: akun publik tetap menerima pendaftaran di Production dengan halaman privasi berlabel draf sampai ada persetujuan. Mengubahnya (misalnya mematikan gerbang akun dengan melepas `APP_SUPABASE_PUBLISHABLE_KEY` di Vercel, langkah dashboard Owner) adalah keputusan Owner.
+Risiko lama "akun publik menerima pendaftaran dengan halaman privasi berlabel draf" selesai saat kebijakan final tayang di Production.
 
 ### 10.9 Batas peran
 
-Reviewer tidak menulis kode, tidak memegang secret, dan hanya mendapat akses baca ke dashboard bila Owner memberikannya. Agen tidak mengisi nama reviewer, tidak mengubah status DEC-020, dan tidak menandai butir privasi di RELEASE-CHECKLIST sebelum Owner mencatat persetujuan.
+Reviewer tidak menulis kode, tidak memegang secret, dan hanya mendapat akses baca ke dashboard bila Owner memberikannya. Agen tidak mengisi nama reviewer. Status DEC-020 diubah agen hanya atas jawaban Owner yang dicatat (DECISIONS §2.29).
 
 ### 10.10 Rujukan hukum (dibaca agen 2026-12-15)
 
 - Undang-Undang Nomor 27 Tahun 2022 tentang Pelindungan Data Pribadi (UU PDP), ditetapkan, diundangkan, dan berlaku 17 Oktober 2022; status "Berlaku" di JDIH BPK: <https://peraturan.bpk.go.id/Details/229798/uu-no-27-tahun-2022>. Teks yang dibaca: <https://peraturan.bpk.go.id/Download/224884/UU%20Nomor%2027%20Tahun%202022.pdf>.
 - Pasal yang dibaca dan relevan untuk peran ini (bukan tafsir): Pasal 5 sampai 9 (hak subjek data: informasi, perbaikan, akses dan salinan, mengakhiri/menghapus/memusnahkan, menarik persetujuan); Pasal 20 ayat (2) (enam dasar pemrosesan); Pasal 21 (informasi yang disampaikan bila dasarnya persetujuan, termasuk jangka waktu retensi); Pasal 43 sampai 45 (penghapusan dan pemusnahan, pemberitahuan kepada subjek); Pasal 46 (pemberitahuan tertulis kegagalan pelindungan paling lambat 3 x 24 jam kepada subjek dan lembaga); Pasal 47 (pertanggungjawaban pengendali); Pasal 53 (petugas pelindungan data); Pasal 56 (transfer ke luar wilayah hukum Indonesia; ayat (5) menunjuk peraturan pemerintah); Pasal 74 (penyesuaian paling lama 2 tahun sejak diundangkan, yaitu sampai 17 Oktober 2024).
 - Halaman JDIH BPK yang sama mencatat uji materi: Putusan Mahkamah Konstitusi Nomor 151/PUU-XXII/2024 atas kata "dan" di Pasal 53 ayat (1) huruf b (dimaknai "dan/atau"). Agen hanya membaca ringkasan di halaman itu, bukan putusan lengkap (<https://peraturan.bpk.go.id/DownloadUjiMateri/218/putusan_mkri_151_PUU-XXII_2024.pdf>).
-- Tidak diverifikasi agen, dan menjadi pemeriksaan reviewer: peraturan pelaksana UU PDP (termasuk peraturan pemerintah untuk transfer, Pasal 56 ayat (5)), status lembaga pengawas ("lembaga" di Pasal 46), dan peraturan lain (misalnya UU ITE dan PP 71 Tahun 2019).
+- **Dibaca ulang 2026-12-16** untuk kebijakan final (DECISIONS §2.29): teks HTML UU 27/2022 di JDIH Komdigi <https://jdih.komdigi.go.id/produk_hukum/view/id/832/t/undangundang+nomor+27+tahun+2022>, Pasal 4, 5–14, 16, 20, 21, 25, 30, 32, 40–46, 53, 56. PDF JDIH BPK di atas adalah hasil pindai tanpa lapisan teks; agen tidak dapat membacanya pada 2026-12-16.
+- Tidak diverifikasi agen, dan menjadi pemeriksaan reviewer bila tinjauan dibuka (§10.0): peraturan pelaksana UU PDP (termasuk peraturan pemerintah untuk transfer, Pasal 56 ayat (5)), status lembaga pengawas ("lembaga" di Pasal 46), dan peraturan lain (misalnya UU ITE dan PP 71 Tahun 2019).

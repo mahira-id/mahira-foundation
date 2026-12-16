@@ -122,3 +122,9 @@ Keputusan Owner M3-11/M3-12 (DECISIONS §2.16 keputusan 13) diterapkan di branch
 - **§5:** tanpa structured data/JSON-LD, termasuk `VideoObject` (konsisten dengan PUB-OQ-39 dan keputusan M3-07 6).
 - **Privasi (untuk M4-02):** thumbnail video dimuat dari `i.ytimg.com` dan iframe dari `youtube-nocookie.com` hanya setelah klik; kebijakan privasi harus menyebut YouTube/Google (IP terlihat, tanpa cookie sebelum klik).
 - Teks HTML tidak memuat `enReady`, `_status`, atau field staf lain (LH11).
+
+## 14. Halaman privasi (2026-12-16, DECISIONS §2.29)
+
+- **§2, §3:** `/{locale}/privacy` dapat diindeks sejak DEC-020 Accepted untuk MVP (sebelumnya draf `noindex, follow` di luar sitemap, M4-02). `<title>` = "Kebijakan privasi" / "Privacy policy" dengan templat nama situs; deskripsi dari teks halaman; canonical `https://mahira.id/{locale}/privacy` ke dirinya sendiri; hreflang `id`/`en` timbal balik (halaman statis selalu ada di kedua locale); Open Graph `website` dengan `/og/site` (`privacyMetadata` di `lib/seo/metadata.ts`).
+- **§7:** sitemap memuat `https://mahira.id/id/privacy` dan `https://mahira.id/en/privacy` dengan `lastmod` tanggal teks (`PRIVACY_LAST_UPDATED`), sebagai entri terakhir, di mode CMS hidup dan mati (`privacySitemapEntries` di `app/sitemap.ts`).
+- **Tes:** PRU9 (unit), G9.3 dan G14 (build-matrix), S2 dan S3 (smoke, juga ke Production).
