@@ -27,7 +27,18 @@ import {
   type InventoryRecord,
 } from "./cleanup-plan";
 import { cmsEnvFromOps, describeDatabase, getPayloadFor, isEntryModule, makePoolReadOnly, readOnlySession, readOpsEnv } from "./env";
-import { preflightFacts, preflightProblems } from "./preflight";
+import { preflightFacts, preflightProblems, type PreflightFacts } from "./preflight";
+/**
+ * The preflight problems that block a cleanup. The preflight staff guard is
+ * left out: it expects the Production staff (two Admins since 2026-12-16,
+ * DECISIONS §2.28), while planCleanup keeps its own guard (exactly one
+ * non-fixture Admin), so the result for every target is the one before that
+ * change: the local test database (one Admin) passes, Production (two
+ * Admins) is refused before any plan.
+ */
+export function cleanupPreflightProblems(facts: PreflightFacts): string[] {
+  return preflightProblems(facts).filter((problem) => !problem.startsWith("staff guard:"));
+}
 
 /**
  * Pre-go-live cleanup (M4 PR-2, DECISIONS §2.23 decision 11; Owner answers
@@ -273,7 +284,7 @@ async function main(): Promise<number> {
     await makePoolReadOnly(payload);
     if (!(await readOnlySession(payload))) throw new CleanupRefused("the session is not read-only; nothing listed");
     const facts = await preflightFacts(payload);
-    const problems = preflightProblems(facts);
+    const problems = cleanupPreflightProblems(facts);
     const total = Object.values(facts.connections).reduce((sum, n) => sum + n, 0);
     console.log(`[cleanup] preflight: pg_stat_activity total=${total}; read-only=${facts.readOnly}; users=${facts.users} admins=${facts.admins}; published About [FIXTURE]=${facts.aboutFixture}; published Learning Hub [FIXTURE]=${facts.learningHubFixture}`);
     const inventory = await readInventory(payload, s3, args.target, connection.authUsers);

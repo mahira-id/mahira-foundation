@@ -11,7 +11,8 @@ import {
   type Inventory,
   type InventoryRecord,
 } from "../../scripts/ops/cleanup-plan";
-import { parseCleanupArgs } from "../../scripts/ops/cleanup";
+import { cleanupPreflightProblems, parseCleanupArgs } from "../../scripts/ops/cleanup";
+import { preflightProblems, type PreflightFacts } from "../../scripts/ops/preflight";
 
 /**
  * Pre-go-live cleanup plan (M4 PR-2, DECISIONS §2.23 decision 11; Owner
@@ -204,5 +205,27 @@ describe("scripts/ops/cleanup-plan.ts (M4 PR-2)", () => {
     assert.equal(lines.at(-1), `hash: ${planCleanup(inventory).hash}`);
     assert.equal(lines.some((line) => line.includes("@")), false, "no email in the list");
     assert.equal(lines.includes("bucket media: 0 object(s)"), true);
+  });
+  test("CPU6 preflight staff guard: two users, both Admin (Production since 2026-12-16, DECISIONS §2.28); the cleanup ignores only that line and keeps its own one-Admin guard", () => {
+    const facts = (users: number, admins: number, extra: Partial<PreflightFacts> = {}): PreflightFacts => ({
+      connections: {},
+      readOnly: true,
+      users,
+      admins,
+      aboutFixture: false,
+      learningHubFixture: false,
+      ...extra,
+    });
+    assert.deepEqual(preflightProblems(facts(2, 2)), []);
+    for (const [users, admins] of [[1, 1], [2, 1], [3, 3], [3, 2]]) {
+      assert.deepEqual(preflightProblems(facts(users, admins)), [`staff guard: users=${users} admins=${admins} (expected 2 and 2)`], `users=${users} admins=${admins}`);
+    }
+    assert.deepEqual(cleanupPreflightProblems(facts(1, 1)), [], "the local test database (one Admin) is not blocked by the preflight guard");
+    assert.deepEqual(cleanupPreflightProblems(facts(1, 1, { readOnly: false, aboutFixture: true })), ["the session is not read-only", "the published About holds [FIXTURE] text"]);
+    const twoAdmins = [
+      { id: 1, role: "admin", fixture: false },
+      { id: 2, role: "admin", fixture: false },
+    ];
+    assert.match(refusal(() => planCleanup({ ...prodInventory(), users: twoAdmins })), /^CleanupRefused: staff guard: users=2 admins=2 \(expected exactly one non-fixture Admin\)/, "Production with two Admins is still refused by the plan");
   });
 });
