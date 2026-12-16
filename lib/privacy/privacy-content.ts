@@ -12,6 +12,9 @@ import type { Locale } from "@/lib/i18n/locales";
  * - Retention periods are not decided (OPEN): the only period stated is the
  *   one decided in decision 10 (account deleted on request within 14 days).
  *   Logs and analytics say "belum ditetapkan" / "not yet decided".
+ * - Join applications (M8-03, DECISIONS §2.27 answer 18): the section
+ *   `applications` is a draft like the rest; the application retention
+ *   stays "belum ditetapkan" (DEC-020, DATA-PRIVACY-INVENTORY §10).
  * - Regions: `mahira-cms` eu-west-1, `mahira.id` eu-central-1 (Supabase),
  *   Resend ap-northeast-1; data is therefore stored outside Indonesia.
  *
@@ -74,6 +77,36 @@ const ID: PrivacyContent = {
       paragraphs: [
         "Email dan status verifikasi dipakai untuk membuat dan mengamankan akun, mengirim tautan verifikasi dan atur ulang password, dan mengizinkan unduhan dokumen yang memerlukan akun.",
         "Log server dipakai untuk keamanan dan pemecahan masalah. Statistik kunjungan dipakai untuk memahami penggunaan situs dan kecepatannya.",
+      ],
+    },
+    {
+      id: "applications",
+      heading: "Lamaran Bergabung (draf)",
+      paragraphs: [
+        "Bagian ini masih draf dan baru berlaku setelah reviewer hukum menyetujuinya. Form lamaran di halaman Bergabung tidak memerlukan akun, dan baru dibuka setelah kebijakan ini mencakup data lamaran.",
+        "Bila Anda mengirim lamaran, kami menyimpan data berikut. Kami tidak meminta NIK atau KTP, tanggal lahir, foto, agama, status pernikahan, maupun alamat lengkap.",
+      ],
+      items: [
+        {
+          title: "Data wajib",
+          text: "Nama lengkap, email, nomor WhatsApp atau telepon, kota domisili, status saat ini (pelajar atau mahasiswa, lulusan baru, profesional, atau lainnya), institusi atau organisasi, bidang studi atau keahlian, motivasi (maksimal 1500 karakter), berkas CV dalam format PDF (maksimal 2 MB), tanggal dan lama ketersediaan, serta persetujuan Anda atas kebijakan ini.",
+        },
+        {
+          title: "Data opsional",
+          text: "Tautan LinkedIn atau portofolio, pengalaman yang relevan, dan dari mana Anda mengenal Mahira.",
+        },
+        {
+          title: "Tujuan dan siapa yang melihat",
+          text: "Data dipakai hanya untuk meninjau lamaran Anda. Hanya Admin Mahira yang dapat membuka lamaran dan CV lewat panel staf; tautan ke CV berlaku sebentar dan dibuat oleh server. Halaman situs tidak pernah menampilkan lamaran. Situs tidak mengirim email: Anda hanya melihat konfirmasi di layar.",
+        },
+        {
+          title: "Tempat penyimpanan",
+          text: "Data isian disimpan di proyek mahira-cms di wilayah eu-west-1 (Irlandia). Berkas CV disimpan di bucket privat applications pada proyek mahira.id di wilayah eu-central-1 (Frankfurt). Keduanya berada di luar Indonesia.",
+        },
+        {
+          title: "Lama penyimpanan dan penghapusan",
+          text: "Lama penyimpanan lamaran belum ditetapkan. Anda dapat meminta lamaran dan CV Anda dihapus lewat privacy@mahira.id.",
+        },
       ],
     },
     {
@@ -161,6 +194,36 @@ const EN: PrivacyContent = {
       paragraphs: [
         "Your email and its verification status are used to create and secure your account, to send verification and password reset links, and to allow downloads of documents that need an account.",
         "Server logs are used for security and troubleshooting. Visit statistics are used to understand how the site is used and how fast it is.",
+      ],
+    },
+    {
+      id: "applications",
+      heading: "Join applications (draft)",
+      paragraphs: [
+        "This section is a draft and applies only once legal review has approved it. The application form on the Join page needs no account, and it opens only after this policy covers application data.",
+        "If you send an application, we store the data below. We do not ask for a national ID number (NIK or KTP), date of birth, photo, religion, marital status, or full address.",
+      ],
+      items: [
+        {
+          title: "Required data",
+          text: "Full name, email, WhatsApp or phone number, city of residence, current status (student, fresh graduate, professional, or other), institution or organization, field of study or expertise, motivation (1500 characters at most), a CV as a PDF file (2 MB at most), the date and length of your availability, and your consent to this policy.",
+        },
+        {
+          title: "Optional data",
+          text: "A LinkedIn or portfolio link, relevant experience, and how you heard about Mahira.",
+        },
+        {
+          title: "Purpose and who sees it",
+          text: "The data is used only to review your application. Only Mahira Admins can open applications and CVs, in the staff panel; the link to a CV is created by the server and works only briefly. No page of the site ever shows an application. The site sends no email: you only see a confirmation on screen.",
+        },
+        {
+          title: "Where it is stored",
+          text: "The form data is stored in the mahira-cms project in the eu-west-1 region (Ireland). The CV file is stored in the private bucket applications of the mahira.id project in the eu-central-1 region (Frankfurt). Both are outside Indonesia.",
+        },
+        {
+          title: "Retention and deletion",
+          text: "How long applications are kept is not yet decided. You can ask for your application and CV to be deleted through privacy@mahira.id.",
+        },
       ],
     },
     {

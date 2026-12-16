@@ -1,6 +1,7 @@
 import { eventsPath } from "@/lib/events/event-view";
 import { getDictionary } from "@/lib/i18n/dictionaries";
 import type { Locale } from "@/lib/i18n/locales";
+import { joinPath } from "@/lib/join/opportunity-view";
 import { indexHref } from "@/lib/publications/index-params";
 import { learningHubPath } from "@/lib/publications/preview";
 
@@ -14,7 +15,7 @@ import { learningHubPath } from "@/lib/publications/preview";
  * getAboutHref). Beranda only where the caller asks for it (`withHome`: the
  * homepage `/`, which is Indonesian only).
  */
-export type NavKey = "home" | "publications" | "learning-hub" | "about" | "events";
+export type NavKey = "home" | "publications" | "learning-hub" | "about" | "events" | "join";
 
 export type NavItem = { key: NavKey; href: string; label: string };
 
@@ -39,12 +40,15 @@ export function primaryNav(locale: Locale, { cms, aboutHref, withHome = false }:
 }
 
 /**
- * Footer "Jelajahi" list: the header items, then "Acara" (M8-02, DECISIONS
- * §2.27 request 5, answer 19) while the CMS is on; Events is not a header
- * item. "Bergabung" joins this list with its page (M8-03).
+ * Footer "Jelajahi" list: the header items, then "Acara" (M8-02) and
+ * "Bergabung" (M8-03; DECISIONS §2.27 request 5, answer 19) while the CMS is
+ * on; Events and Join are not header items. The Join index exists while the
+ * CMS is on (it shows its empty text without positions), the form behind it
+ * opens only with the CMS switch.
  */
 export function footerNav(locale: Locale, options: NavOptions): NavItem[] {
   const items = primaryNav(locale, options);
   if (options.cms) items.push({ key: "events", href: eventsPath(locale), label: getDictionary(locale).nav.events });
+  if (options.cms) items.push({ key: "join", href: joinPath(locale), label: getDictionary(locale).nav.join });
   return items;
 }

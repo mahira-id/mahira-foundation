@@ -12,6 +12,7 @@ import {
   firstId,
   formatCounts,
   randomPassword,
+  setApplicationsOpen,
   totalOf,
 } from "./fixtures";
 import { fixturePdf } from "./pdf";
@@ -65,6 +66,8 @@ export type E2eFacts = {
   };
   /** An upcoming event with a registration link, and a past one (M8-02). */
   events: { upcoming: E2eEvent; past: E2eEvent };
+  /** A published position in ID and EN, and the test email of the E2E applicant (M8-03). */
+  join: { slug: Record<Locale, string>; title: Record<Locale, string>; applicantEmail: string };
 };
 
 /** Facts of the two fixture events (M8-02): both in ID and EN. */
@@ -288,6 +291,41 @@ export async function createE2eFixtures(payload: Payload): Promise<{ facts: E2eF
     await payload.update({ collection: "events", id: event.id, locale: "id", data: { enReady: true, _status: "published" }, depth: 0, overrideAccess: true });
     eventsFacts[key] = { slug: eventSlug, title: eventTitle, registerUrl };
   }
+  // Join (M8-03): one published position in both locales. The form switch is turned on here;
+  // scripts/test-e2e.ts restores it at the end and turns it off for the closed-state specs.
+  const joinSlug: Record<Locale, string> = { id: slug("magang"), en: slug("internship") };
+  const joinTitle: Record<Locale, string> = { id: `${LABEL}id Magang riset`, en: `${LABEL}en Research internship` };
+  const opportunity = await payload.create({
+    collection: "opportunities",
+    locale: "id",
+    data: {
+      title: joinTitle.id,
+      slug: joinSlug.id,
+      summary: `${LABEL}id ringkasan magang`,
+      location: `${LABEL}id Jakarta`,
+      sections: [{ heading: `${LABEL}id Tugas`, body: `${LABEL}id isi tugas` }],
+      _status: "published",
+    },
+    depth: 0,
+    overrideAccess: true,
+  });
+  await payload.update({
+    collection: "opportunities",
+    id: opportunity.id,
+    locale: "en",
+    data: {
+      title: joinTitle.en,
+      slug: joinSlug.en,
+      summary: `${LABEL}en internship summary`,
+      location: `${LABEL}en Jakarta`,
+      sections: [{ heading: `${LABEL}en Tasks`, body: `${LABEL}en tasks text` }],
+      _status: "published",
+    },
+    depth: 0,
+    overrideAccess: true,
+  });
+  await payload.update({ collection: "opportunities", id: opportunity.id, locale: "id", data: { enReady: true, _status: "published" }, depth: 0, overrideAccess: true });
+  await setApplicationsOpen(payload, true);
   return {
     facts: {
       editorEmail,
@@ -301,6 +339,7 @@ export async function createE2eFixtures(payload: Payload): Promise<{ facts: E2eF
         toolkit: { slug: toolkitSlug, title: toolkitTitle },
       },
       events: eventsFacts,
+      join: { slug: joinSlug, title: joinTitle, applicantEmail: areaEmail(AREA, "applicant") },
     },
     secrets,
   };
