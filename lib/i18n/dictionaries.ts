@@ -1,4 +1,5 @@
 import type { AuthPage, AuthStatus } from "@/lib/auth/routes";
+import type { CurrentStatus, FieldKey } from "@/lib/join/application-input";
 import type { Locale } from "./locales";
 
 /** Status messages of one account page: one text for every status of lib/auth/routes.ts. */
@@ -11,7 +12,7 @@ export type Dictionary = {
   languageSwitcherLabel: string;
   languageNames: Record<Locale, string>;
   /** Header and footer menu labels (M8-01, DECISIONS §2.27; lib/site/navigation.ts). */
-  nav: { label: string; home: string; publications: string; learningHub: string; about: string; events: string };
+  nav: { label: string; home: string; publications: string; learningHub: string; about: string; events: string; join: string };
   /** Site footer of every page (M8-01, DECISIONS §2.27, 2026-12-16 answer 2; components/site/footer.tsx). */
   footer: {
     /** Heading and accessible name of the footer link list. */
@@ -156,6 +157,52 @@ export type Dictionary = {
     location: string;
   };
   /**
+   * Join `/{locale}/join` and `/{locale}/join/{slug}/apply` (M8-03,
+   * DECISIONS §2.27 answers 13, 16, 18-20): UI labels only; the title,
+   * summary, place and sections of a position come from the CMS.
+   */
+  join: {
+    title: string;
+    intro: string;
+    /** Fallback text while the index loads (the skeleton cards are decorative). */
+    loading: string;
+    /** Shown alone when no position is open. */
+    empty: string;
+    /** The Apply button of a card and the page's own words. */
+    apply: string;
+    errorTitle: string;
+    backToIndex: string;
+    location: string;
+    form: {
+      heading: string;
+      intro: string;
+      /** Marks the optional fields. */
+      optional: string;
+      submit: string;
+      cvHint: string;
+      motivationHint: string;
+      availableFromHint: string;
+      availabilityDurationHint: string;
+      /** Intro of the error summary; the list names the fields. */
+      invalidHeading: string;
+      /** Under each field named in the summary. */
+      invalidField: string;
+      invalidNote: string;
+      errorBody: string;
+      closedBody: string;
+      sentTitle: string;
+      sentBody: string;
+      privacyLink: string;
+      consent: string;
+      /** Name of the consent box in the error summary. */
+      consentShort: string;
+      /** Visible only to assistive technology: the honeypot's label (a person never fills it). */
+      honeypot: string;
+      fields: Record<Exclude<FieldKey, "consent">, string>;
+      currentStatuses: Record<CurrentStatus, string>;
+    };
+  };
+  /**
    * Public accounts (M5-02, DECISIONS §2.18 decisions 9, 13, 14): the pages
    * `/{locale}/{login,register,forgot-password,reset-password,account}`.
    * Messages are generic: none says whether an email has an account.
@@ -233,7 +280,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
     homeLinkLabel: "Beranda Mahira Indonesia Development",
     languageSwitcherLabel: "Pilih bahasa",
     languageNames: { id: "Bahasa Indonesia", en: "English" },
-    nav: { label: "Navigasi utama", home: "Beranda", publications: "Publikasi", learningHub: "Learning Hub", about: "Tentang", events: "Acara" },
+    nav: { label: "Navigasi utama", home: "Beranda", publications: "Publikasi", learningHub: "Learning Hub", about: "Tentang", events: "Acara", join: "Bergabung" },
     footer: {
       explore: "Jelajahi",
       about:
@@ -340,6 +387,59 @@ export const dictionaries: Record<Locale, Dictionary> = {
       backToIndex: "Semua acara",
       when: "Waktu",
       location: "Tempat",
+    },
+    join: {
+      title: "Bergabung",
+      intro: "Peluang untuk bergabung dengan Mahira Indonesia Development: magang, relawan, dan posisi lain yang sedang dibuka.",
+      loading: "Memuat posisi…",
+      empty: "Belum ada posisi yang dibuka.",
+      apply: "Lamar",
+      errorTitle: "Posisi belum dapat dimuat.",
+      backToIndex: "Semua posisi",
+      location: "Tempat",
+      form: {
+        heading: "Form lamaran",
+        intro: "Isi semua kolom yang wajib, lalu kirim. Tidak perlu akun. Tim Mahira meninjau lamaran lewat panel staf; kami tidak mengirim email konfirmasi.",
+        optional: "(opsional)",
+        submit: "Kirim lamaran",
+        cvHint: "Berkas PDF, maksimal 2 MB.",
+        motivationHint: "Maksimal 1500 karakter.",
+        availableFromHint: "Tanggal paling awal Anda dapat mulai.",
+        availabilityDurationHint: "Misalnya: 3 bulan.",
+        invalidHeading: "Lamaran belum terkirim. Periksa isian berikut:",
+        invalidField: "Isian ini belum benar. Periksa lagi.",
+        invalidNote: "Isian yang sudah Anda ketik tidak disimpan di halaman ini. Isi ulang form dan pilih lagi berkas CV.",
+        errorBody: "Lamaran belum dapat disimpan karena gangguan di sisi kami. Coba lagi beberapa saat lagi.",
+        closedBody: "Pendaftaran belum dibuka.",
+        sentTitle: "Lamaran terkirim",
+        sentBody: "Lamaran Anda sudah kami terima. Tim Mahira akan meninjau lamaran ini.",
+        privacyLink: "Baca kebijakan privasi (draf, terbuka di tab baru)",
+        consent: "Saya setuju data dan CV yang saya kirim diproses Mahira Indonesia Development untuk meninjau lamaran ini.",
+        consentShort: "Persetujuan pemrosesan data",
+        honeypot: "Jangan isi kolom ini",
+        fields: {
+          fullName: "Nama lengkap",
+          email: "Email",
+          phone: "Nomor WhatsApp/telepon",
+          city: "Kota domisili",
+          currentStatus: "Status saat ini",
+          institution: "Institusi atau organisasi",
+          fieldOfStudy: "Bidang studi atau keahlian",
+          motivation: "Motivasi bergabung",
+          cv: "CV (PDF)",
+          availableFrom: "Dapat mulai pada",
+          availabilityDuration: "Lama ketersediaan",
+          portfolioUrl: "Tautan LinkedIn atau portofolio",
+          experience: "Pengalaman yang relevan",
+          referralSource: "Dari mana Anda mengenal Mahira",
+        },
+        currentStatuses: {
+          student: "Pelajar/mahasiswa",
+          fresh_graduate: "Lulusan baru",
+          professional: "Profesional",
+          other: "Lainnya",
+        },
+      },
     },
     account: {
       navLabel: "Akun",
@@ -459,7 +559,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
     homeLinkLabel: "Mahira Indonesia Development home",
     languageSwitcherLabel: "Choose language",
     languageNames: { id: "Bahasa Indonesia", en: "English" },
-    nav: { label: "Main navigation", home: "Home", publications: "Publications", learningHub: "Learning Hub", about: "About", events: "Events" },
+    nav: { label: "Main navigation", home: "Home", publications: "Publications", learningHub: "Learning Hub", about: "About", events: "Events", join: "Join" },
     footer: {
       explore: "Explore",
       about:
@@ -566,6 +666,59 @@ export const dictionaries: Record<Locale, Dictionary> = {
       backToIndex: "All events",
       when: "When",
       location: "Where",
+    },
+    join: {
+      title: "Join",
+      intro: "Ways to join Mahira Indonesia Development: internships, volunteering and other positions that are open now.",
+      loading: "Loading positions…",
+      empty: "No open positions yet.",
+      apply: "Apply",
+      errorTitle: "The positions could not be loaded.",
+      backToIndex: "All positions",
+      location: "Where",
+      form: {
+        heading: "Application form",
+        intro: "Fill in every required field, then send. No account is needed. The Mahira team reviews applications in its staff panel; we do not send a confirmation email.",
+        optional: "(optional)",
+        submit: "Send application",
+        cvHint: "PDF file, 2 MB at most.",
+        motivationHint: "1500 characters at most.",
+        availableFromHint: "The earliest date you can start.",
+        availabilityDurationHint: "For example: 3 months.",
+        invalidHeading: "Your application was not sent. Check these fields:",
+        invalidField: "This field is not right. Check it again.",
+        invalidNote: "What you typed is not kept on this page. Fill in the form again and choose your CV file again.",
+        errorBody: "We could not save your application because of a fault on our side. Try again in a few minutes.",
+        closedBody: "Applications are not open yet.",
+        sentTitle: "Application sent",
+        sentBody: "We have received your application. The Mahira team will review it.",
+        privacyLink: "Read the privacy policy (draft, opens in a new tab)",
+        consent: "I agree that the data and CV I send are processed by Mahira Indonesia Development to review this application.",
+        consentShort: "Consent to data processing",
+        honeypot: "Do not fill in this field",
+        fields: {
+          fullName: "Full name",
+          email: "Email",
+          phone: "WhatsApp/phone number",
+          city: "City of residence",
+          currentStatus: "Current status",
+          institution: "Institution or organization",
+          fieldOfStudy: "Field of study or expertise",
+          motivation: "Why you want to join",
+          cv: "CV (PDF)",
+          availableFrom: "Available from",
+          availabilityDuration: "How long you are available",
+          portfolioUrl: "LinkedIn or portfolio link",
+          experience: "Relevant experience",
+          referralSource: "How you heard about Mahira",
+        },
+        currentStatuses: {
+          student: "Student",
+          fresh_graduate: "Fresh graduate",
+          professional: "Professional",
+          other: "Other",
+        },
+      },
     },
     account: {
       navLabel: "Account",

@@ -22,7 +22,7 @@ describe("lib/site/navigation.ts", () => {
     ]);
   });
 
-  test("NVU3 CMS on with About: four items in order; footer = header items + Acara (never in the header)", () => {
+  test("NVU3 CMS on with About: four items in order; footer = header items + Acara + Bergabung (never in the header)", () => {
     const items = primaryNav("id", { cms: true, aboutHref: "/id/about", withHome: true });
     assert.deepEqual(items.map((item) => [item.key, item.href, item.label]), [
       ["home", "/", "Beranda"],
@@ -30,10 +30,10 @@ describe("lib/site/navigation.ts", () => {
       ["learning-hub", "/id/learning-hub", "Learning Hub"],
       ["about", "/id/about", "Tentang"],
     ]);
-    assert.deepEqual(footerNav("id", { cms: true, aboutHref: "/id/about", withHome: true }), [...items, { key: "events", href: "/id/events", label: "Acara" }]);
-    assert.equal(items.some((item) => item.key === "events"), false, "Acara is not a header item");
-    assert.deepEqual(footerNav("en", { cms: true, aboutHref: null }).map((item) => [item.key, item.href, item.label]).at(-1), ["events", "/en/events", "Events"]);
-    assert.equal(footerNav("id", { cms: false, aboutHref: null, withHome: true }).some((item) => item.key === "events"), false, "CMS off: no Acara link");
+    assert.deepEqual(footerNav("id", { cms: true, aboutHref: "/id/about", withHome: true }), [...items, { key: "events", href: "/id/events", label: "Acara" }, { key: "join", href: "/id/join", label: "Bergabung" }]);
+    assert.equal(items.some((item) => item.key === "events" || item.key === "join"), false, "Acara and Bergabung are not header items");
+    assert.deepEqual(footerNav("en", { cms: true, aboutHref: null }).map((item) => [item.key, item.href, item.label]).slice(-2), [["events", "/en/events", "Events"], ["join", "/en/join", "Join"]]);
+    assert.equal(footerNav("id", { cms: false, aboutHref: null, withHome: true }).some((item) => item.key === "events" || item.key === "join"), false, "CMS off: no Acara or Bergabung link");
     assert.deepEqual(
       primaryNav("en", { cms: true, aboutHref: "/en/about" }).map((item) => item.label),
       ["Publications", "Learning Hub", "About"],

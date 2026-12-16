@@ -4,11 +4,14 @@ import { postgresAdapter } from "@payloadcms/db-postgres";
 import { s3Storage } from "@payloadcms/storage-s3";
 import { buildConfig, type DatabaseAdapterObj } from "payload";
 import { DEFAULT_LOCALE } from "../lib/i18n/locales";
+import { ApplicationCvs } from "./collections/ApplicationCvs";
+import { Applications } from "./collections/Applications";
 import { Authors } from "./collections/Authors";
 import { Events } from "./collections/Events";
 import { staffRoleOf } from "./access/roles";
 import { LearningResources } from "./collections/LearningResources";
 import { Media } from "./collections/Media";
+import { Opportunities } from "./collections/Opportunities";
 import { PublicationFiles } from "./collections/PublicationFiles";
 import { Publications } from "./collections/Publications";
 import { PublicationSlugs } from "./collections/PublicationSlugs";
@@ -20,9 +23,10 @@ import { Users } from "./collections/Users";
 import { csrfOrigins } from "./csrf";
 import { databaseSsl } from "./db/ssl";
 import { About } from "./globals/About";
+import { JoinSettings } from "./globals/JoinSettings";
 import { LearningHub } from "./globals/LearningHub";
 import { readCmsEnv } from "./env";
-import { FILES_BUCKET, MEDIA_BUCKET, SIGNED_DOWNLOAD_TTL_SECONDS, TOOLKIT_FILES_PREFIX, mediaFileUrl, storageClientConfig } from "./storage";
+import { APPLICATIONS_BUCKET, FILES_BUCKET, MEDIA_BUCKET, SIGNED_DOWNLOAD_TTL_SECONDS, TOOLKIT_FILES_PREFIX, mediaFileUrl, storageClientConfig } from "./storage";
 
 const dirname = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(dirname, "..");
@@ -92,10 +96,16 @@ export default buildConfig({
     ToolkitFiles,
     // M8-02 (DECISIONS §2.27): events, last so the existing table and index names stay.
     Events,
+    // M8-03 (DECISIONS §2.27): Join opportunities, application CVs and
+    // applications, last for the same reason.
+    Opportunities,
+    ApplicationCvs,
+    Applications,
   ],
   // M3-09 (DECISIONS §2.15 decision 1): the About page, one localized global.
   // M3-12 (DECISIONS §2.16 decision 10A): texts of the Learning Hub catalog.
-  globals: [About, LearningHub],
+  // M8-03 (DECISIONS §2.27): the Join form open/close switch.
+  globals: [About, LearningHub, JoinSettings],
   plugins: [
     s3Storage({
       enabled: cms !== null,
@@ -139,6 +149,22 @@ export default buildConfig({
         },
         "toolkit-files": {
           prefix: TOOLKIT_FILES_PREFIX,
+          signedDownloads: { expiresIn: SIGNED_DOWNLOAD_TTL_SECONDS },
+        },
+      },
+      config: storageConfig,
+    }),
+    // M8-03 (DECISIONS §2.27, Owner answer 14): private bucket for the CVs
+    // of Join applications. Payload access control stays on, so
+    // `/api/application-cvs/file/<name>` serves Admin only (signed 302 for
+    // SIGNED_DOWNLOAD_TTL_SECONDS). No clientUploads: the form endpoint
+    // uploads on the server (a CV is at most 2 MB).
+    s3Storage({
+      enabled: cms !== null,
+      alwaysInsertFields: true,
+      bucket: APPLICATIONS_BUCKET,
+      collections: {
+        "application-cvs": {
           signedDownloads: { expiresIn: SIGNED_DOWNLOAD_TTL_SECONDS },
         },
       },

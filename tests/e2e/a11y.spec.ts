@@ -20,7 +20,7 @@ type Case = {
 };
 
 function cases(): Case[] {
-  const { pub, enPub, hub, events } = facts();
+  const { pub, enPub, hub, events, join } = facts();
   const record = (locale: Locale) => (locale === "id" ? pub : enPub);
   return [
     { name: "publication index", path: (l) => `/${l}/publications` },
@@ -75,6 +75,35 @@ function cases(): Case[] {
         await expect(page.locator("[data-event-ended]"), "past label").toHaveCount(1);
       },
     },
+    {
+      name: "join index (fixture position, grid)",
+      path: (l) => `/${l}/join`,
+      shows: async (page, l) => {
+        await expect(page.getByRole("heading", { level: 2, name: join.title[l] }), "a position card").toBeVisible();
+        await expect(page.locator("[data-join-apply]").first(), "an Apply link").toBeVisible();
+      },
+    },
+    {
+      name: "join apply page (form open)",
+      path: (l) => `/${l}/join/${join.slug[l]}/apply`,
+      shows: async (page, l) => {
+        await expect(page.getByRole("heading", { level: 1 })).toHaveText(join.title[l]);
+        await expect(page.locator("[data-join-form]"), "the form").toHaveCount(1);
+      },
+    },
+    {
+      name: "join apply page (invalid answer, error summary)",
+      path: (l) => `/${l}/join/${join.slug[l]}/apply?status=invalid&fields=email,cv,consent`,
+      shows: async (page) => {
+        await expect(page.locator("[data-join-invalid]"), "the error summary").toHaveCount(1);
+        await expect(page.locator("#field-email"), "email is marked invalid").toHaveAttribute("aria-invalid", "true");
+      },
+    },
+    {
+      name: "join apply page (confirmation)",
+      path: (l) => `/${l}/join/${join.slug[l]}/apply?status=sent`,
+      shows: async (page) => expect(page.locator("[data-join-confirmation]"), "the confirmation").toHaveCount(1),
+    },
     { name: "about", path: (l) => `/${l}/about` },
     { name: "privacy", path: (l) => `/${l}/privacy` },
     { name: "login", path: (l) => `/${l}/login` },
@@ -111,6 +140,18 @@ test.describe("axe: public pages", () => {
       const summary = await runAxe(page);
       auditLine(info, `/${locale}/privacy`, summary);
       expect(summary.blocking, `serious/critical violations on /${locale}/privacy`).toEqual([]);
+    }
+  });
+
+  test("A5 @join-closed the apply page with the form switch off (closed notice) in ID and EN", async ({ page }, info) => {
+    const { join } = facts();
+    for (const locale of ["id", "en"] as const) {
+      const path = `/${locale}/join/${join.slug[locale]}/apply`;
+      await page.goto(path);
+      await expect(page.locator("[data-join-closed]"), `${path}: the closed notice`).toHaveCount(1);
+      const summary = await runAxe(page);
+      auditLine(info, `${path} (switch off)`, summary);
+      expect(summary.blocking, `serious/critical violations on ${path} with the switch off`).toEqual([]);
     }
   });
 
@@ -240,7 +281,7 @@ test.describe("reflow at 320 px (WCAG 1.4.10)", () => {
 
   test("Z1 no horizontal scrolling on the public pages", async ({ page }) => {
     const { pub, hub } = facts();
-    const paths = ["/", "/id/publications", "/id/publications?view=grid", `/id/publications/${pub.slug}`, "/id/events", "/en/events", "/id/learning-hub", `/id/learning-hub/${hub.guide.slug.id}`, "/id/privacy", "/id/login", "/id/register", "/en/publications", "/en/privacy"];
+    const paths = ["/", "/id/publications", "/id/publications?view=grid", `/id/publications/${pub.slug}`, "/id/events", "/en/events", "/id/join", `/id/join/${facts().join.slug.id}/apply`, "/id/learning-hub", `/id/learning-hub/${hub.guide.slug.id}`, "/id/privacy", "/id/login", "/id/register", "/en/publications", "/en/privacy"];
     const wide: string[] = [];
     for (const path of paths) {
       await page.goto(path);

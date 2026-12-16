@@ -22,19 +22,26 @@ export const setFileStatus: CollectionBeforeChangeHook = ({ data, operation }) =
   operation === "create" ? { ...data, status: "ready" } : data;
 
 /**
- * Refuses a file larger than the bucket limit (item 4). The global
+ * Refuses a file larger than `maxBytes` (item 4). The global
  * `upload.limits.fileSize` is not set because it would also apply to
  * `media`. For a client upload (browser → bucket) the size is the one the
- * browser declared; the bucket itself refuses a larger PUT.
+ * browser declared; the bucket itself refuses a larger PUT. Since M8-03
+ * (DECISIONS §2.27) a factory, so `application-cvs` uses its own 2 MB limit.
  */
-export const refuseOversizedFile: CollectionBeforeChangeHook = ({ data, req }) => {
-  if (!req.file) return data;
-  const declared = typeof data.filesize === "number" ? data.filesize : 0;
-  if (Math.max(req.file.size ?? 0, declared) > PUBLICATION_FILE_MAX_BYTES) {
-    throw new APIError("File lebih besar dari batas 50 MB.", 400, null, true);
-  }
-  return data;
-};
+export function refuseFileOver(maxBytes: number): CollectionBeforeChangeHook {
+  const limit = `${Math.round(maxBytes / 1_048_576)} MB`;
+  return ({ data, req }) => {
+    if (!req.file) return data;
+    const declared = typeof data.filesize === "number" ? data.filesize : 0;
+    if (Math.max(req.file.size ?? 0, declared) > maxBytes) {
+      throw new APIError(`File lebih besar dari batas ${limit}.`, 400, null, true);
+    }
+    return data;
+  };
+}
+
+/** The bucket limit of `publication-files` and `toolkit-files` (50 MB). */
+export const refuseOversizedFile: CollectionBeforeChangeHook = refuseFileOver(PUBLICATION_FILE_MAX_BYTES);
 
 /**
  * True when the live version of a record of `collection` lists the file: a

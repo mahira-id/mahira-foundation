@@ -266,6 +266,61 @@ Koleksi Payload `events` (`payload/collections/Events.ts`, label admin "Acara", 
 - **Migrasi.** Aditif: 7 enum, 10 tabel baru (`events`, `events_locales`, `events_sections*`, `_events_v*`), kolom nullable `payload_locked_documents_rels.events_id` dengan FK dan indeks; tanpa kolom lama yang diubah atau dihapus. `up()` memanggil `enableRlsOnPayloadTables` di akhir; `down()` memakai `IF EXISTS` (kolom `payload_locked_documents_rels` lebih dulu, lalu tabel, lalu enum). Up/down/up lolos di DB lokal; tidak diterapkan ke `mahira-cms` tanpa "jalan" Owner (DECISIONS §2.27 "Pelaksanaan PR-B").
 - **Pemakaian.** `/{locale}/events` dan `/{locale}/events/{slug}` (PAGE-SPECIFICATIONS §12), sitemap, tautan footer.
 
+### 4.10 Opportunity (M8-03, diterapkan di kode; migrasi belum diterapkan ke `mahira-cms`)
+
+Koleksi Payload `opportunities` (`payload/collections/Opportunities.ts`, label admin "Peluang", migrasi `20261215_224143_prelaunch_join`). Dasar: DECISIONS §2.27 (permintaan 3; jawaban 19–20). **Satu record per peluang dengan field berlokalisasi ID/EN dan fallback mati** (`denyPublicFallback`), seperti Event (§4.9) dan LearningResource (§4.5).
+
+| Field | Tipe | Lokalisasi | Wajib | Aturan |
+|---|---|---|---:|---|
+| `title` | text | Ya | Ya | Paling panjang 200. |
+| `slug` | text | Ya | Ya | `validateSlug`; unik per locale; jangan diubah setelah terbit (belum ada riwayat slug). |
+| `summary` | textarea | Ya | Ya | Paling panjang 300; teks kartu dan meta description. |
+| `sections` | `structuredSectionsField` | Ya | Tidak | "Deskripsi, tugas, syarat"; tanpa `richText`. |
+| `location` | text | Ya | Tidak | Paling panjang 120. |
+| `sortOrder` | number | Tidak | Tidak | Urutan kartu naik; tanpa nilai ditaruh paling akhir, lalu terbaru. |
+| `enReady` | checkbox | Tidak | Tidak | Bawaan `false`; "Versi EN siap tayang". |
+| `_status` | draft/published | Tidak | Sistem | Satu status untuk ID dan EN (DEC-015); draf dengan versi (`_opportunities_v*`). |
+
+- **Tanpa batas waktu dan jenis.** Tidak ada field tenggat atau jenis peluang (keputusan planner); editor membatalkan publikasi untuk menutup peluang.
+- **Tampil di publik.** `isOpportunityVisible` (`lib/join/opportunity-view.ts`): published, judul, ringkasan, slug valid; EN juga `enReady`. Urutan `sortOpportunities`: `sortOrder`, lalu terbaru.
+- **Akses.** Seperti Event: staf membaca semua; Local API anonim server-side hanya lewat `PUBLIC_OPPORTUNITY_READ` (published); REST dan GraphQL anonim ditolak; create dan update untuk Editor dan Admin; delete hanya Admin. Pembacaan publik hanya lewat `lib/cms/join-query.ts` dan `lib/cms/public-content.ts` (tanpa user, `overrideAccess: false`, `draft: false`, `fallbackLocale: false`).
+- **Pemakaian.** `/{locale}/join` dan `/{locale}/join/{slug}/apply` (PAGE-SPECIFICATIONS §13), sitemap (indeks saja), tautan footer.
+
+### 4.11 Application dan ApplicationCv (M8-03, diterapkan di kode; migrasi belum diterapkan ke `mahira-cms`)
+
+Koleksi Payload `applications` (`payload/collections/Applications.ts`, label "Lamaran", tanpa versi, judul admin `fullName`) dan `application-cvs` (`payload/collections/ApplicationCvs.ts`, label "CV pelamar"). Dasar: DECISIONS §2.27 (jawaban 13–18; field form yang disetujui). **Data pribadi pelamar; hanya Admin.** Batas panjang dipakai bersama form, validasi server, dan skema dari `lib/join/application-input.ts` (`APPLICATION_LIMITS`).
+
+| Field `applications` | Tipe | Wajib | Aturan |
+|---|---|---:|---|
+| `opportunity` | relationship → `opportunities` | Ya | Dari data server, bukan dari pilihan pengguna. |
+| `submittedLocale` | select `id`/`en` | Ya | Locale halaman apply. |
+| `fullName` | text | Ya | Paling panjang 120. |
+| `email` | email | Ya | Paling panjang 254; pola email Payload. |
+| `phone` | text | Ya | `^\+?[0-9 ()-]{8,20}$` dan paling sedikit 8 digit. |
+| `city` | text | Ya | Paling panjang 80. |
+| `currentStatus` | select `student`/`fresh_graduate`/`professional`/`other` | Ya | Label "Pelajar/mahasiswa", "Lulusan baru", "Profesional", "Lainnya". |
+| `institution` | text | Ya | Paling panjang 150. |
+| `fieldOfStudy` | text | Ya | Paling panjang 150. |
+| `motivation` | textarea | Ya | Paling panjang 1500. |
+| `cv` | upload → `application-cvs` | Ya | Tautan file dibuka lewat signed URL 60 detik (hanya Admin). |
+| `availableFrom` | date | Ya | Tidak sebelum kemarin UTC. |
+| `availabilityDuration` | text | Ya | Paling panjang 60; contoh "3 bulan". |
+| `portfolioUrl` | text | Tidak | Hanya `https`; paling panjang 300. |
+| `experience` | textarea | Tidak | Paling panjang 1500. |
+| `referralSource` | text | Tidak | Paling panjang 150. |
+| `consentAt` | date | Sistem | Diisi server saat kotak persetujuan `on`. |
+| `status` | select `baru`/`ditinjau`/`diterima`/`ditolak` | Sistem | Bawaan `baru`; hanya Admin mengubah (sidebar). |
+
+- **Tidak pernah dikumpulkan.** NIK/KTP, tanggal lahir, foto, agama, status perkawinan, alamat lengkap. Tidak ada field untuk itu.
+- **`application-cvs`.** Upload `application/pdf`, `status` sistem, paling besar 2 MB (`APPLICATION_CV_MAX_BYTES`, hook `refuseFileOver`; `refuseOversizedFile` 50 MB tidak berubah). Objek di bucket privat `applications` (project APP `mahira.id`, tanpa `clientUploads`), kunci `<slug nama asli ≤ 60>-<24 hex>.pdf`. CV yang lamarannya gagal tersimpan dihapus segera.
+- **Akses.** `read`, `update`, `delete` hanya Admin untuk kedua koleksi (Editor ditolak); `create` hanya Local API server tanpa pengguna (`isAnonymousLocalWrite`: tanpa user dan `payloadAPI === "local"`; REST anonim dan setiap pengguna staf ditolak). `admin.hidden` untuk non-Admin. Pembaca publik: tidak ada. `status` dan `consentAt` tidak dapat diatur dari form.
+- **Migrasi.** Aditif, bersama §4.10 dan §4.12: 9 enum dan 13 tabel baru (`opportunities*`, `_opportunities_v*`, `application_cvs`, `applications`, `join_settings`), 3 kolom nullable `payload_locked_documents_rels` (`opportunities_id`, `application_cvs_id`, `applications_id`) dengan FK dan indeks; `up()` tanpa DROP dan tanpa ALTER COLUMN, `enableRlsOnPayloadTables` di akhir, `IF EXISTS` di `down()`. Up/down/up lolos di DB lokal; tidak diterapkan ke `mahira-cms` tanpa "jalan" Owner (DECISIONS §2.27 "Pelaksanaan PR-C").
+- **Retensi.** TBD sampai reviewer hukum menetapkannya (DEC-020; DATA-PRIVACY-INVENTORY §2, §10). Penghapusan atas permintaan lewat `privacy@mahira.id`.
+
+### 4.12 Global `join-settings` (M8-03)
+
+Global Payload `join-settings` (`payload/globals/JoinSettings.ts`, label "Pengaturan Bergabung"): satu checkbox `applicationsOpen`, bawaan `false`, dengan catatan admin agar tidak dicentang di Production sebelum kebijakan privasi mencakup data lamaran (DEC-020, DECISIONS §2.27). Akses: baca staf dan Local API anonim server-side, ubah hanya Admin. `getApplicationsOpen()` tidak pernah melempar dan mengembalikan `false` pada setiap kegagalan baca (gagal tertutup; log `[join-settings]` dengan nama galat saja). Endpoint (API-SPECIFICATION §4.2) dan halaman apply (PAGE-SPECIFICATIONS §13) membaca sakelar ini pada setiap request.
+
 ## 5. Application entities (Supabase/application-owned proposal)
 
 ### 5.1 PublicUserProfile

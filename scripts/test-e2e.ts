@@ -4,7 +4,7 @@ import path from "node:path";
 import { loadEnv } from "payload/node";
 
 import { assertNoE2eLeftovers, cleanupE2eFixtures, createE2eFixtures, e2eEnvNames } from "../tests/helpers/e2e-fixtures";
-import { assertOwnerIntact } from "../tests/helpers/fixtures";
+import { assertOwnerIntact, readApplicationsOpen, setApplicationsOpen } from "../tests/helpers/fixtures";
 import { closeTestPayload, getTestPayload } from "../tests/helpers/payload";
 import { assertSafeAuthTarget } from "../tests/helpers/supabase-admin";
 import { assertSafeTestTarget } from "../tests/helpers/target-guard";
@@ -37,6 +37,8 @@ import { NEXT_BIN, isPortOpen, runCommand, startNextServer, type ChildEnv } from
  */
 const PORT = Number(process.env.E2E_PORT ?? "3200");
 const PLAYWRIGHT_CLI = path.join("node_modules", "@playwright", "test", "cli.js");
+/** Title tag of the specs that need the Join form switch off (M8-03); they run in a second Playwright pass. */
+const JOIN_CLOSED_TAG = "@join-closed";
 
 type Args = { smoke: boolean; baseUrl: string | null; production: boolean; skipBuild: boolean; project: string | null; grep: string | null };
 
@@ -119,27 +121,37 @@ async function local(args: Args): Promise<number> {
   let payload: Awaited<ReturnType<typeof getTestPayload>> | undefined;
   let server: Awaited<ReturnType<typeof startNextServer>> | undefined;
   let code = 1;
+  let originalJoinOpen: boolean | undefined;
   try {
     payload = await getTestPayload();
     console.log(`[e2e] cleanup at start removed ${await cleanupE2eFixtures(payload)}`);
     await assertOwnerIntact(payload);
+    // The Join form switch (M8-03): the fixtures turn it on; it is put back in `finally`.
+    originalJoinOpen = await readApplicationsOpen(payload);
     const { facts, secrets } = await createE2eFixtures(payload);
     writeFileSync(factsFile, JSON.stringify(facts), "utf8");
     console.log("[e2e] fixtures created");
 
     server = await startNextServer({ env, port: PORT, label: "e2e" });
     console.log(`[e2e] server started on ${PORT} (log: ${server.logFile})`);
-    const result = await runCommand(process.execPath, playwrightArgs(args), {
-      env: {
-        ...env,
-        E2E_BASE_URL: `http://localhost:${PORT}`,
-        [names.facts]: factsFile,
-        [names.editor]: secrets.editorPassword,
-        [names.user]: secrets.userPassword,
-      },
-    });
+    const runEnv: ChildEnv = {
+      ...env,
+      E2E_BASE_URL: `http://localhost:${PORT}`,
+      [names.facts]: factsFile,
+      [names.editor]: secrets.editorPassword,
+      [names.user]: secrets.userPassword,
+    };
+    // Phase 1: the form switch is on; the specs tagged @join-closed need it off and run in phase 2.
+    const result = await runCommand(process.execPath, playwrightArgs(args, ["--grep-invert", JOIN_CLOSED_TAG]), { env: runEnv });
     console.log(`[e2e] playwright exit=${result.code}`);
     code = result.code === 0 ? 0 : 1;
+    // Phase 2: the switch is off (the default and the Production state until DEC-020 is settled).
+    if (!args.grep || args.grep.includes("join") || args.grep.includes(JOIN_CLOSED_TAG)) {
+      await setApplicationsOpen(payload, false);
+      const closed = await runCommand(process.execPath, [PLAYWRIGHT_CLI, "test", ...(args.project ? ["--project", args.project] : []), "--grep", JOIN_CLOSED_TAG], { env: runEnv });
+      console.log(`[e2e] playwright (switch off) exit=${closed.code}`);
+      if (closed.code !== 0) code = 1;
+    }
   } finally {
     const failed = code !== 0;
     if (server) {
@@ -148,6 +160,7 @@ async function local(args: Args): Promise<number> {
     }
     if (payload) {
       try {
+        if (originalJoinOpen !== undefined) await setApplicationsOpen(payload, originalJoinOpen);
         console.log(`[e2e] cleanup at end removed ${await cleanupE2eFixtures(payload)}`);
         await assertOwnerIntact(payload);
         await assertNoE2eLeftovers(payload);

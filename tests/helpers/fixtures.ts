@@ -27,6 +27,7 @@ export type Area =
   | "access"
   | "account-pages"
   | "admin"
+  | "applications"
   | "auth-boundary"
   | "cleanup"
   | "detail"
@@ -36,6 +37,7 @@ export type Area =
   | "guard"
   | "home"
   | "index"
+  | "join"
   | "learning-hub"
   | "locale"
   | "preview"
@@ -182,6 +184,76 @@ async function eventIds(payload: Payload, prefix: string, label: string): Promis
   }
   return [...ids];
 }
+
+/**
+ * Join opportunities (M8-03) whose slug starts with the prefix or whose title
+ * starts with the label, in either locale (slug and title are localized), in
+ * the record or its latest version (a pending draft).
+ */
+async function opportunityIds(payload: Payload, prefix: string, label: string): Promise<number[]> {
+  const ids = new Set<number>();
+  for (const locale of ["id", "en"] as const) {
+    for (const draft of [false, true]) {
+      const found = await payload.find({
+        collection: "opportunities",
+        where: { or: [{ slug: { like: prefix } }, { title: { like: label } }] },
+        locale,
+        fallbackLocale: false,
+        draft,
+        depth: 0,
+        pagination: false,
+        overrideAccess: true,
+        select: { slug: true, title: true },
+      });
+      for (const doc of found.docs) {
+        const slug: unknown = doc.slug;
+        const title: unknown = doc.title;
+        if ((typeof slug === "string" && slug.startsWith(prefix)) || (typeof title === "string" && title.startsWith(label))) ids.add(doc.id);
+      }
+    }
+  }
+  return [...ids];
+}
+
+/** Join applications (M8-03) whose email is a test email with the prefix. */
+async function applicationIds(payload: Payload, prefix: string): Promise<number[]> {
+  const found = await payload.find({
+    collection: "applications",
+    where: { email: { like: prefix } },
+    depth: 0,
+    pagination: false,
+    overrideAccess: true,
+    select: { email: true },
+  });
+  return found.docs.filter((doc) => typeof doc.email === "string" && isTestEmail(doc.email, prefix)).map((doc) => doc.id);
+}
+
+/** Application CVs (M8-03) whose stored filename (the object key in the bucket `applications`) starts with the prefix. */
+async function applicationCvIds(payload: Payload, prefix: string): Promise<number[]> {
+  const files = await payload.find({
+    collection: "application-cvs",
+    where: { filename: { like: prefix } },
+    depth: 0,
+    pagination: false,
+    overrideAccess: true,
+    select: { filename: true },
+  });
+  return files.docs.filter((doc) => typeof doc.filename === "string" && doc.filename.startsWith(prefix)).map((doc) => doc.id);
+}
+
+/**
+ * The open/close switch of the Join form (`join-settings` global, M8-03).
+ * Tests that change it read it first and set it back in `after()`.
+ */
+export async function readApplicationsOpen(payload: Payload): Promise<boolean> {
+  const settings = await payload.findGlobal({ slug: "join-settings", depth: 0, overrideAccess: true });
+  return settings.applicationsOpen === true;
+}
+
+export async function setApplicationsOpen(payload: Payload, open: boolean): Promise<void> {
+  await payload.updateGlobal({ slug: "join-settings", data: { applicationsOpen: open }, depth: 0, overrideAccess: true });
+}
+
 async function userIds(payload: Payload, prefix: string): Promise<number[]> {
   const users = await payload.find({
     collection: "users",
@@ -205,6 +277,12 @@ export type FixtureCounts = {
   events: number;
   /** Toolkit files (M3-13, filename prefix); deleting one also deletes its bucket object under `toolkits/`. */
   toolkitFiles: number;
+  /** Join opportunities (M8-03, slug prefix or title label in either locale). */
+  opportunities: number;
+  /** Join applications (M8-03, test email with the prefix). */
+  applications: number;
+  /** Application CVs (M8-03, filename prefix); deleting one also deletes its object in the bucket `applications`. */
+  applicationCvs: number;
   translationGroups: number;
   topics: number;
   publicationTypes: number;
@@ -252,6 +330,9 @@ export async function cleanupArea(payload: Payload, area: Area): Promise<Fixture
     learningResources: 0,
     events: 0,
     toolkitFiles: 0,
+    opportunities: 0,
+    applications: 0,
+    applicationCvs: 0,
     translationGroups: 0,
     topics: 0,
     publicationTypes: 0,
@@ -284,6 +365,21 @@ export async function cleanupArea(payload: Payload, area: Area): Promise<Fixture
   for (const id of await toolkitFileIds(payload, prefix)) {
     await payload.delete({ collection: "toolkit-files", id, overrideAccess: true });
     counts.toolkitFiles++;
+  }
+  // M8-03: applications first (each points to its CV and its opportunity),
+  // then the CVs (the storage plugin deletes each object in the bucket
+  // `applications`), then the opportunities.
+  for (const id of await applicationIds(payload, prefix)) {
+    await payload.delete({ collection: "applications", id, overrideAccess: true });
+    counts.applications++;
+  }
+  for (const id of await applicationCvIds(payload, prefix)) {
+    await payload.delete({ collection: "application-cvs", id, overrideAccess: true });
+    counts.applicationCvs++;
+  }
+  for (const id of await opportunityIds(payload, prefix, areaLabel(area))) {
+    await payload.delete({ collection: "opportunities", id, overrideAccess: true });
+    counts.opportunities++;
   }
   for (const id of await slugIds(payload, "authors", prefix)) {
     await payload.delete({ collection: "authors", id, overrideAccess: true });
@@ -319,6 +415,9 @@ export async function countLeftovers(payload: Payload, area?: Area): Promise<Fix
     learningResources: (await resourceIds(payload, prefix, label)).length,
     events: (await eventIds(payload, prefix, label)).length,
     toolkitFiles: (await toolkitFileIds(payload, prefix)).length,
+    opportunities: (await opportunityIds(payload, prefix, label)).length,
+    applications: (await applicationIds(payload, prefix)).length,
+    applicationCvs: (await applicationCvIds(payload, prefix)).length,
     translationGroups: (await groupIds(payload, label)).length,
     topics: (await slugIds(payload, "topics", prefix)).length,
     publicationTypes: (await slugIds(payload, "publication-types", prefix)).length,

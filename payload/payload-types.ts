@@ -79,6 +79,9 @@ export interface Config {
     'learning-resources': LearningResource;
     'toolkit-files': ToolkitFile;
     events: Event;
+    opportunities: Opportunity;
+    'application-cvs': ApplicationCv;
+    applications: Application;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
@@ -98,6 +101,9 @@ export interface Config {
     'learning-resources': LearningResourcesSelect<false> | LearningResourcesSelect<true>;
     'toolkit-files': ToolkitFilesSelect<false> | ToolkitFilesSelect<true>;
     events: EventsSelect<false> | EventsSelect<true>;
+    opportunities: OpportunitiesSelect<false> | OpportunitiesSelect<true>;
+    'application-cvs': ApplicationCvsSelect<false> | ApplicationCvsSelect<true>;
+    applications: ApplicationsSelect<false> | ApplicationsSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
@@ -110,10 +116,12 @@ export interface Config {
   globals: {
     about: About;
     'learning-hub': LearningHub;
+    'join-settings': JoinSetting;
   };
   globalsSelect: {
     about: AboutSelect<false> | AboutSelect<true>;
     'learning-hub': LearningHubSelect<false> | LearningHubSelect<true>;
+    'join-settings': JoinSettingsSelect<false> | JoinSettingsSelect<true>;
   };
   locale: 'id' | 'en';
   widgets: {
@@ -577,6 +585,160 @@ export interface Event {
   _status?: ('draft' | 'published') | null;
 }
 /**
+ * Posisi yang dibuka di /{locale}/join. Satu record untuk ID dan EN; versi EN hanya tayang bila "Versi EN siap tayang" dicentang dan judul, slug, serta ringkasan EN terisi. Batalkan penerbitan untuk menutup posisi. Periksa Locale di pojok kanan atas sebelum mengetik.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "opportunities".
+ */
+export interface Opportunity {
+  id: number;
+  title: string;
+  /**
+   * URL form lamaran: /id/join/<slug>/apply atau /en/join/<slug>/apply. Jangan diubah setelah terbit: belum ada pengalihan dari slug lama.
+   */
+  slug: string;
+  /**
+   * Tampil di kartu posisi dan di atas form lamaran.
+   */
+  summary: string;
+  /**
+   * Deskripsi, tugas, syarat; tampil di halaman form lamaran, sesuai urutan tampil.
+   */
+  sections?:
+    | {
+        /**
+         * Opsional: id bagian untuk tautan #anchor (huruf kecil, angka, tanda hubung).
+         */
+        anchor?: string | null;
+        /**
+         * Judul bagian.
+         */
+        label?: string | null;
+        /**
+         * Subjudul bagian. Wajib diisi bila Label kosong.
+         */
+        heading?: string | null;
+        /**
+         * Pisahkan paragraf dengan satu baris kosong.
+         */
+        body?: string | null;
+        /**
+         * Kutipan sorotan (opsional).
+         */
+        quote?: string | null;
+        lists?:
+          | {
+              heading?: string | null;
+              /**
+               * Pisahkan paragraf dengan satu baris kosong.
+               */
+              intro?: string | null;
+              style: 'numbered' | 'bulleted';
+              items?:
+                | {
+                    /**
+                     * Judul butir atau kata pembuka tebal.
+                     */
+                    title?: string | null;
+                    /**
+                     * Sub-label tebal (opsional).
+                     */
+                    subtitle?: string | null;
+                    text?: string | null;
+                    id?: string | null;
+                  }[]
+                | null;
+              id?: string | null;
+            }[]
+          | null;
+        /**
+         * Paragraf penutup setelah daftar. Pisahkan paragraf dengan satu baris kosong.
+         */
+        outro?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Opsional, mis. "Jakarta" atau "Jarak jauh".
+   */
+  location?: string | null;
+  /**
+   * Opsional. Angka kecil tampil lebih dulu; tanpa angka, posisi terbaru lebih dulu.
+   */
+  sortOrder?: number | null;
+  /**
+   * Centang bila judul, slug, dan ringkasan English sudah lengkap. Tanpa centang, posisi ini tidak tampil di /en/join.
+   */
+  enReady?: boolean | null;
+  updatedAt: string;
+  createdAt: string;
+  _status?: ('draft' | 'published') | null;
+}
+/**
+ * CV dari form lamaran Bergabung. Hanya Admin. Buka lewat tautan file; tautan berlaku 60 detik.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "application-cvs".
+ */
+export interface ApplicationCv {
+  id: number;
+  /**
+   * Diisi sistem.
+   */
+  status: 'pending' | 'ready' | 'failed' | 'quarantined' | 'archived';
+  prefix?: string | null;
+  _objectKey?: string | null;
+  updatedAt: string;
+  createdAt: string;
+  url?: string | null;
+  thumbnailURL?: string | null;
+  filename?: string | null;
+  mimeType?: string | null;
+  filesize?: number | null;
+  width?: number | null;
+  height?: number | null;
+  focalX?: number | null;
+  focalY?: number | null;
+}
+/**
+ * Lamaran dari form Bergabung. Hanya Admin. Ubah Status setelah meninjau; pelamar tidak menerima email dari situs.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "applications".
+ */
+export interface Application {
+  id: number;
+  opportunity: number | Opportunity;
+  submittedLocale: 'id' | 'en';
+  fullName: string;
+  email: string;
+  phone: string;
+  city: string;
+  currentStatus: 'student' | 'fresh_graduate' | 'professional' | 'other';
+  institution: string;
+  fieldOfStudy: string;
+  motivation: string;
+  /**
+   * Buka lewat tautan file; tautan berlaku 60 detik.
+   */
+  cv: number | ApplicationCv;
+  availableFrom: string;
+  /**
+   * Mis. "3 bulan".
+   */
+  availabilityDuration: string;
+  portfolioUrl?: string | null;
+  experience?: string | null;
+  referralSource?: string | null;
+  /**
+   * Diisi sistem: waktu pelamar mengirim form dengan centang persetujuan.
+   */
+  consentAt: string;
+  status: 'baru' | 'ditinjau' | 'diterima' | 'ditolak';
+  updatedAt: string;
+  createdAt: string;
+}
+/**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv".
  */
@@ -647,6 +809,18 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'events';
         value: number | Event;
+      } | null)
+    | ({
+        relationTo: 'opportunities';
+        value: number | Opportunity;
+      } | null)
+    | ({
+        relationTo: 'application-cvs';
+        value: number | ApplicationCv;
+      } | null)
+    | ({
+        relationTo: 'applications';
+        value: number | Application;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -954,6 +1128,94 @@ export interface EventsSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "opportunities_select".
+ */
+export interface OpportunitiesSelect<T extends boolean = true> {
+  title?: T;
+  slug?: T;
+  summary?: T;
+  sections?:
+    | T
+    | {
+        anchor?: T;
+        label?: T;
+        heading?: T;
+        body?: T;
+        quote?: T;
+        lists?:
+          | T
+          | {
+              heading?: T;
+              intro?: T;
+              style?: T;
+              items?:
+                | T
+                | {
+                    title?: T;
+                    subtitle?: T;
+                    text?: T;
+                    id?: T;
+                  };
+              id?: T;
+            };
+        outro?: T;
+        id?: T;
+      };
+  location?: T;
+  sortOrder?: T;
+  enReady?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "application-cvs_select".
+ */
+export interface ApplicationCvsSelect<T extends boolean = true> {
+  status?: T;
+  prefix?: T;
+  _objectKey?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  url?: T;
+  thumbnailURL?: T;
+  filename?: T;
+  mimeType?: T;
+  filesize?: T;
+  width?: T;
+  height?: T;
+  focalX?: T;
+  focalY?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "applications_select".
+ */
+export interface ApplicationsSelect<T extends boolean = true> {
+  opportunity?: T;
+  submittedLocale?: T;
+  fullName?: T;
+  email?: T;
+  phone?: T;
+  city?: T;
+  currentStatus?: T;
+  institution?: T;
+  fieldOfStudy?: T;
+  motivation?: T;
+  cv?: T;
+  availableFrom?: T;
+  availabilityDuration?: T;
+  portfolioUrl?: T;
+  experience?: T;
+  referralSource?: T;
+  consentAt?: T;
+  status?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv_select".
  */
 export interface PayloadKvSelect<T extends boolean = true> {
@@ -1149,6 +1411,19 @@ export interface LearningHub {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "join-settings".
+ */
+export interface JoinSetting {
+  id: number;
+  /**
+   * Buka form lamaran. Jangan dicentang di Production sebelum kebijakan privasi mencakup data lamaran (DEC-020, DECISIONS §2.27).
+   */
+  applicationsOpen?: boolean | null;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "about_select".
  */
 export interface AboutSelect<T extends boolean = true> {
@@ -1233,6 +1508,16 @@ export interface LearningHubSelect<T extends boolean = true> {
         description?: T;
       };
   _status?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "join-settings_select".
+ */
+export interface JoinSettingsSelect<T extends boolean = true> {
+  applicationsOpen?: T;
   updatedAt?: T;
   createdAt?: T;
   globalType?: T;

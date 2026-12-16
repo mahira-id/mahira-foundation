@@ -21,6 +21,13 @@ import type { CmsEnv } from "./env";
 export const FILES_BUCKET = "publication-files";
 
 /**
+ * Private bucket of `application-cvs` (M8-03, DECISIONS §2.27; Owner answer
+ * 14), created by the Owner: not public, 2 MB limit, application/pdf only.
+ * Staff open a CV only through the adapter's signed 302 (Admin read access).
+ */
+export const APPLICATIONS_BUCKET = "applications";
+
+/**
  * Public bucket of the `media` collection (covers) since M4 PR-2 (DECISIONS
  * §2.23 decision 12), created by the Owner: public, 5 MB limit (a cover
  * upload through a Vercel function stops at 4.5 MB), image/png, image/jpeg

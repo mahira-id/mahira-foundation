@@ -25,7 +25,7 @@ function fullText(content: PrivacyContent): string {
 describe("privacy page content (M4-02 decision 9)", () => {
   test("PRU1 both locales have the same sections in the same order, each with a heading and text", () => {
     const ids = getPrivacyContent("id").sections.map((section) => section.id);
-    assert.deepEqual(ids, ["data", "purposes", "deletion", "processors", "retention", "contact"]);
+    assert.deepEqual(ids, ["data", "purposes", "applications", "deletion", "processors", "retention", "contact"]);
     for (const locale of LOCALES) {
       const content = getPrivacyContent(locale);
       assert.deepEqual(content.sections.map((section) => section.id), ids, `${locale}: section order`);
@@ -77,6 +77,22 @@ describe("privacy page content (M4-02 decision 9)", () => {
     assert.match(fullText(getPrivacyContent("en")), /Privacy contact address: privacy@mahira\.id\. The legal reviewer is not yet named\./);
     assert.match(fullText(getPrivacyContent("id")), /Lama penyimpanan log server dan data statistik belum ditetapkan/);
     assert.match(fullText(getPrivacyContent("en")), /How long server logs and statistics are kept is not yet decided/);
+  });
+
+  test("PRU7 the draft Join applications section exists in ID and EN: fields, never-collected data, storage, Admin only, no email, retention not decided", () => {
+    for (const locale of LOCALES) {
+      const content = getPrivacyContent(locale);
+      const section = content.sections.find((entry) => entry.id === "applications");
+      assert.ok(section, `${locale}: applications section`);
+      assert.match(section.heading, locale === "id" ? /draf/i : /draft/i, `${locale}: the section heading says draft`);
+      const text = [section.heading, ...section.paragraphs, ...(section.items ?? []).flatMap((item) => [item.title, item.text])].join("\n");
+      for (const word of ["applications", "mahira-cms", "mahira.id", "eu-west-1", "eu-central-1", "privacy@mahira.id", "LinkedIn", "NIK"]) {
+        assert.equal(text.includes(word), true, `${locale}: ${word}`);
+      }
+      assert.match(text, locale === "id" ? /belum ditetapkan/ : /not yet decided/, `${locale}: retention is not decided`);
+      assert.match(text, locale === "id" ? /Hanya Admin/ : /Only Mahira Admins/, `${locale}: Admin only`);
+      assert.match(text, locale === "id" ? /tidak mengirim email/ : /sends no email/, `${locale}: no email`);
+    }
   });
 
   test("PRU6 the page is noindex and static; the sitemap does not list it; the register form and the homepage footer link to it", () => {

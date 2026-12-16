@@ -20,11 +20,12 @@ Publication is the primary product value: help the public discover, understand, 
 2. **Editorial management** (Payload, `/admin`): staff manage content, metadata, authors, taxonomy, assets, and translations through the minimum draft → publish/unpublish workflow (DEC-015). Staff roles are Editor and Admin only, and both may publish (DEC-009, DEC-016).
 3. **Public accounts and access** (M5, pre-launch): registration, login, logout, password reset, email verification, a minimal account area, and `registered` file downloads after a server-side session check. Subscriber entitlement and payment are post-launch (M7, DECISIONS §2.8).
 4. **Learning Hub** (required at launch, DEC-014): a catalog grouped by theme, YouTube video/playlist embeds, guides, and toolkits anyone can download. No login, progress tracking, quizzes, or certificates. The details (resource types `video`/`playlist`/`guide`/`toolkit`, Topic as theme, field-localized ID/EN, routes, toolkit storage) were decided 2026-11-17 in DECISIONS §2.16; see PAGE-SPECIFICATIONS §9 and DATA-MODEL §4.5.
+5. **Events and Join** (M8, pre-launch, DECISIONS §2.27): `/{locale}/events` (portrait 1080×1350 image cards; "Segera Hadir" / "Coming Soon" skeletons) and `/{locale}/join` with a no-login application form and CV upload. Events and Opportunities are CMS collections; Applications and CVs are Admin-only and never public. The Join form stays closed in Production until the legal reviewer approves the privacy text (M8-04, DEC-020). Both are linked from the footer, not the header.
 
 ## Delivery order
 
-- Execution order (DECISIONS §2.8): M3 (publications + Learning Hub) → M5 (public accounts, `registered` level) → M4 (launch hardening, release 1.0.0) → M6 (expansion) / M7 (subscription and payment).
-- Launch = M3 + M5 + M4. Milestone and task IDs are never renumbered.
+- Execution order (DECISIONS §2.8, §2.27): M3 (publications + Learning Hub) → M5 (public accounts, `registered` level) → M8 (pre-launch UI refresh, Events, Join) → M4 (launch hardening, release 1.0.0) → M6 (expansion) / M7 (subscription and payment).
+- Launch = M3 + M5 + M8 + M4 (M8-04, opening the Join form, waits for DEC-020). Milestone and task IDs are never renumbered.
 - Read `docs/MILESTONES.md` for the current status instead of assuming it.
 
 ## Access principles

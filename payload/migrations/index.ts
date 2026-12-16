@@ -9,6 +9,7 @@ import * as migration_20261117_182752_m3_11_learning_hub from './20261117_182752
 import * as migration_20261118_143352_m3_13_toolkit_files from './20261118_143352_m3_13_toolkit_files';
 import * as migration_20261129_120000_m4_media_prefix from './20261129_120000_m4_media_prefix';
 import * as migration_20261215_193815_prelaunch_events from './20261215_193815_prelaunch_events';
+import * as migration_20261215_224143_prelaunch_join from './20261215_224143_prelaunch_join';
 
 export const migrations = [
   {
@@ -65,5 +66,10 @@ export const migrations = [
     up: migration_20261215_193815_prelaunch_events.up,
     down: migration_20261215_193815_prelaunch_events.down,
     name: '20261215_193815_prelaunch_events',
+  },
+  {
+    up: migration_20261215_224143_prelaunch_join.up,
+    down: migration_20261215_224143_prelaunch_join.down,
+    name: '20261215_224143_prelaunch_join'
   },
 ];

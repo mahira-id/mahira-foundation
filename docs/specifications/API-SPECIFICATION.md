@@ -84,6 +84,33 @@ Aturan:
 - Link email: template Supabase memakai `{{ .RedirectTo }}?token_hash={{ .TokenHash }}&type=email` (daftar) atau `type=recovery` (reset); `RedirectTo` = `{origin}/{locale}/auth/confirm`, sehingga locale ikut dalam tautan (ENVIRONMENTS §3.1).
 - Kontrak unduhan §5.2 untuk file `registered` (401/303 ke login) belum berubah; itu PR-2 (M5-04).
 
+### 4.2 Implementasi M8-03: `POST /api/join/applications` (form Bergabung)
+
+Keputusan Owner 2026-12-15 (DECISIONS §2.27 jawaban 13–18; field form yang disetujui). Route `app/api/join/applications/route.ts`; kontrak field di `lib/join/application-input.ts`. Lokal di branch `feat/prelaunch-join`, menunggu push Owner, CI, dan migrasi Owner.
+
+- **Method dan badan.** Hanya `POST`, `multipart/form-data` dari form HTML di halaman apply (full-document POST → 303 → GET seperti form akun, DECISIONS §2.10); method lain dijawab 405 oleh Next. Tanpa login dan tanpa CAPTCHA; kontrol spam: honeypot `website` dan rate limit Vercel WAF (langkah Owner).
+- **Field.** `locale` (`id|en`), `opportunity` (id bilangan bulat positif), `fullName`, `email`, `phone`, `city`, `currentStatus` (`student|fresh_graduate|professional|other`), `institution`, `fieldOfStudy`, `motivation`, `cv` (file), `availableFrom` (`YYYY-MM-DD`), `availabilityDuration`, `portfolioUrl`, `experience`, `referralSource`, `consent` (`on`). Teks dinormalisasi (NFKC, trim, CRLF menjadi LF), tanpa karakter kontrol. Field tak dikenal, termasuk `status` dan `consentAt`, diabaikan; keduanya diisi server. Target (locale dan peluang) hanya dari data server.
+- **CV.** `File` `application/pdf`, 1 byte sampai 2 MB, diawali `%PDF-`; kunci objek `<slug nama asli, paling panjang 60>-<24 hex>.pdf` di bucket privat `applications`.
+- **Urutan pemeriksaan dan jawaban.** Semua jawaban 303 kecuali dua yang pertama:
+
+| Kondisi | Respons |
+|---|---|
+| CMS mati | `404` |
+| Tanpa header `Origin` yang sama dengan situs (`isSameOrigin`) | `403` |
+| Tanpa `Content-Length` atau badan lebih dari 4,5 MiB; badan tidak terbaca sebagai form | `303` ke `/id/join` |
+| `locale` salah | `404` |
+| Peluang tidak tampil di locale itu | `303` ke `/{locale}/join` |
+| Honeypot terisi | `303` ke `…/apply?status=sent`, tanpa menulis apa pun |
+| Sakelar `join-settings.applicationsOpen` mati atau tidak terbaca (gagal tertutup) | `303` ke `…/apply?status=closed` |
+| Field atau CV tidak valid, atau badan lebih dari `MAX_BODY_BYTES` (2 MB + 64 KB) | `303` ke `…/apply?status=invalid&fields=<kunci dikenal, dipisah koma>` |
+| Tersimpan | `303` ke `…/apply?status=sent` |
+| Gagal menyimpan | `303` ke `…/apply?status=error` |
+
+- **Penulisan.** `submitApplication` membuat record `application-cvs`, lalu `applications`, lewat Local API tanpa pengguna dan `overrideAccess: false`. Bila lamaran gagal tersimpan, CV baru dihapus (satu-satunya `overrideAccess: true` fitur ini) dan `ApplicationSaveError` dilempar. Status awal `baru`; `consentAt` diisi server.
+- **Header dan log.** Setiap jawaban `Cache-Control: no-store` dan `X-Robots-Tag: noindex`. Satu baris log JSON per request `{event:"join-application",result}`; tanpa nama, email, IP, atau URL; galat penyimpanan hanya mencatat nama galat.
+- **Staf.** Lamaran dibaca di `/admin` (hanya Admin); CV dibuka lewat `/api/application-cvs/file/<nama>` (302 bertanda tangan 60 detik, hanya Admin). REST dan GraphQL anonim ke `applications`, `application-cvs`, dan `opportunities` ditolak.
+- **Verifikasi:** JA0–JA14 di `tests/integration/applications.test.ts` (JA1 simpan, JA2 honeypot, JA3 sakelar, JA4 Origin, JA5 CV dan badan, JA6 field, JA8–JA10 akses, JA11 signed URL, JA12 bucket), JNU1–JNU12 dan JAU6 di `tests/unit/join.test.ts`, G3.13 dan G4.10 di `tests/build/env-gate-http.test.ts`.
+
 ## 5. Download contract
 
 ### 5.1 Implementasi M3-08 dan M5-04: `GET /api/files/{fileId}/download` (file `public` dan `registered`)

@@ -407,11 +407,12 @@ describe("homepage (M3-04 / from CMS data)", () => {
       assert.equal(html.includes(`href="/${locale}/privacy"`), true, `${locale}: privacy link`);
       assert.equal(html.includes(locale === "id" ? "Jelajahi" : "Explore"), true, `${locale}: list heading`);
       assert.equal(html.includes(locale === "id" ? "Seluruh hak cipta" : "All rights reserved"), true, `${locale}: copyright line`);
-      // M8-02 (Owner answer 2 of 2026-12-16): Acara / Events joins the footer list, last, in the locale of the page; Bergabung is not on this branch.
-      assert.equal(keys.at(-1), "events", `${locale}: Acara/Events is the last footer item`);
-      assert.equal(items.at(-1)?.includes(`href="/${locale}/events"`), true, `${locale}: Events link target: ${items.at(-1)}`);
+      // M8-02/M8-03 (Owner answer 2 of 2026-12-16): Acara / Events, then Bergabung / Join, end the footer list, in the locale of the page.
+      assert.deepEqual(keys.slice(-2), ["events", "join"], `${locale}: Acara/Events then Bergabung/Join are the last footer items`);
+      assert.equal(items.at(-2)?.includes(`href="/${locale}/events"`), true, `${locale}: Events link target: ${items.at(-2)}`);
+      assert.equal(items.at(-1)?.includes(`href="/${locale}/join"`), true, `${locale}: Join link target: ${items.at(-1)}`);
       assert.equal(html.includes(locale === "id" ? ">Acara<" : ">Events<"), true, `${locale}: Events label`);
-      assert.equal(/data-nav-item="join"/.test(html), false, `${locale}: Bergabung is not on this branch`);
+      assert.equal(html.includes(locale === "id" ? ">Bergabung<" : ">Join<"), true, `${locale}: Join label`);
     }
   });
   // Payload init order (fixed after M3-04; TEST-PLAN §12.5): a fresh

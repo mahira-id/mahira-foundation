@@ -42,6 +42,23 @@ export function isAnonymousLocalRead(req: PayloadRequest): boolean {
   return !req.user && req.payloadAPI === "local";
 }
 
+/**
+ * Create access of the Join applications and their CVs (M8-03, DECISIONS
+ * §2.27): only the server-side Local API without a user, i.e. the form
+ * endpoint `POST /api/join/applications`. Anonymous REST and every staff
+ * user (Editor and Admin) are denied, so `/api/applications` and
+ * `/api/application-cvs` cannot be used to write records directly.
+ */
+export const isAnonymousLocalWrite: Access = ({ req }) => !req.user && req.payloadAPI === "local";
+
+/**
+ * `admin.hidden` of the Admin-only collections (M8-03, Owner answer 15):
+ * the Join applications and CVs are not in the nav or routes of /admin for
+ * an Editor. Display only; the access functions decide.
+ */
+export const hiddenUnlessAdmin = ({ user }: { user: unknown }): boolean =>
+  staffRoleOfUser(user as PayloadRequest["user"]) !== "admin";
+
 /** Admin: every staff user. Editor: only their own user. Others: nothing. */
 export const isAdminOrSelf: Access = ({ req }) => {
   const role = staffRoleOf(req);

@@ -4,6 +4,7 @@ import { aboutPath, type AboutPage } from "@/lib/about/about-view";
 import type { SitemapPublication } from "@/lib/cms/sitemap-query";
 import { eventPath, eventsPath, type EventPage, type EventsSitemap } from "@/lib/events/event-view";
 import { LOCALES, otherLocale, type Locale } from "@/lib/i18n/locales";
+import { joinPath, type JoinSitemap } from "@/lib/join/opportunity-view";
 import { learningHubPath, resourcePath, type CatalogPlan, type GuidePage, type LearningHubSitemap } from "@/lib/learning-hub/catalog-view";
 import type { PublicationDetail } from "@/lib/publications/detail-view";
 import { indexHref, parsePage, type IndexQuery } from "@/lib/publications/index-params";
@@ -221,6 +222,24 @@ export function eventsIndexMetadata(locale: Locale, text: { title: string; descr
 }
 
 /**
+ * The Join index (M8-03, DECISIONS §2.27 answers 4, 19): `<title>` and
+ * description from the dictionary, a self canonical `/{locale}/join`,
+ * hreflang for both locales (the index exists in both while the CMS is on,
+ * also without a position), Open Graph `website` with `/og/site`. The apply
+ * pages are `noindex` and carry no canonical, hreflang or Open Graph.
+ */
+export function joinIndexMetadata(locale: Locale, text: { title: string; description: string }): Metadata {
+  const canonical = joinPath(locale);
+  const ogTitle = `${text.title} — ${SITE_NAME}`;
+  return {
+    title: text.title,
+    description: text.description,
+    alternates: { canonical, languages: Object.fromEntries(LOCALES.map((code) => [code, joinPath(code)])) },
+    ...social({ type: "website", locale, title: ogTitle, description: text.description, url: canonical, image: generatedImage("/og/site", SITE_NAME) }),
+  };
+}
+
+/**
  * A public event page (M8-02): `<title>` = the event title with the
  * site-name template, the summary as description, a self canonical
  * `/{locale}/events/{slug}`, hreflang only when visitors can see the event
@@ -261,6 +280,7 @@ export function sitemapEntries(
   aboutLocales: { locale: Locale; updatedAt: string | null }[] = [],
   learningHub: LearningHubSitemap = { catalogs: [], guides: [] },
   events: EventsSitemap = { indexes: [], events: [] },
+  join: JoinSitemap = { indexes: [] },
 ): MetadataRoute.Sitemap {
   const home = { url: `${SITE_URL}/` };
   if (publications === null) return [home];
@@ -283,6 +303,7 @@ export function sitemapEntries(
     }),
     ...events.indexes.map((index) => ({ url: `${SITE_URL}${eventsPath(index.locale)}`, ...lastModified(index.lastModified) })),
     ...events.events.map((event) => ({ url: `${SITE_URL}${eventPath(event.locale, event.slug)}`, ...lastModified(event.lastModified) })),
+    ...join.indexes.map((index) => ({ url: `${SITE_URL}${joinPath(index.locale)}`, ...lastModified(index.lastModified) })),
   ];
 }
 

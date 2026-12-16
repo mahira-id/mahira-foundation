@@ -24,8 +24,10 @@ import { isEntryModule, readOpsEnv, type OpsEnv } from "./env";
  *   app-auth.dump       pg_dump of `mahira.id`, data of `auth.users` and `auth.identities` only
  *                       (emails and password hashes: personal data, keep the folder on an
  *                       encrypted disk; the Supabase Auth schema itself comes from Supabase)
- *   objects/<bucket>/…  every object of the buckets `media`, `publication-files` and
- *                       `spike-m2-public` (while it still exists)
+ *   objects/<bucket>/…  every object of the buckets `media`, `publication-files`,
+ *                       `applications` (Join CVs, M8-03; Owner answer 5, DECISIONS §2.27:
+ *                       applicant personal data, same encrypted drive) and `spike-m2-public`
+ *                       (while it still exists); a missing bucket other than `spike-m2-public` fails the run
  *   manifest.json       row counts per table, object list with size and SHA-256, dump sizes
  *
  * Credentials: `.env.prod-ops` (scripts/ops/env.ts). `pg_dump` 18 is taken from
@@ -35,7 +37,9 @@ import { isEntryModule, readOpsEnv, type OpsEnv } from "./env";
  * console shows counts and sizes, never a value or an email.
  */
 const DEFAULT_PG_BIN = "C:\\Users\\BinaryVerse\\scoop\\apps\\postgresql\\current\\bin";
-export const BACKUP_BUCKETS = ["media", "publication-files", "spike-m2-public"] as const;
+/** Buckets every backup set must hold; `ops:restore-test` checks them in the manifest. */
+export const REQUIRED_BUCKETS = ["media", "publication-files", "applications"] as const;
+export const BACKUP_BUCKETS = [...REQUIRED_BUCKETS, "spike-m2-public"] as const;
 const PREFIX = "Backup refused:";
 
 /** Pure: true when `target` is `parent` or inside it (case-insensitive on Windows). */
@@ -65,7 +69,7 @@ export function objectFilePath(bucket: string, key: string): string {
     text.replace(/[<>:"|?*\\%\u0000-\u001f]/g, (char) => `%${char.charCodeAt(0).toString(16).toUpperCase().padStart(2, "0")}`);
   const segments = key.split("/").map((segment) => {
     let safe = encode(segment);
-    if (safe === "" ) safe = "%00";
+    if (safe === "") safe = "%00";
     if (/^\.+$/.test(safe)) safe = safe.replace(/\./g, "%2E");
     safe = safe.replace(/^ /, "%20").replace(/[ .]$/, (char) => (char === " " ? "%20" : "%2E"));
     return safe;
@@ -160,13 +164,13 @@ async function authCounts(uri: string): Promise<Record<string, number>> {
     await client.end();
   }
 }
-type ObjectEntry = { bucket: string; key: string; size: number; sha256: string; file: string };
-async function copyBucket(s3: S3Client, bucket: string, dest: string): Promise<ObjectEntry[] | null> {
+export type ObjectEntry = { bucket: string; key: string; size: number; sha256: string; file: string };
+async function copyBucket(s3: S3Client, bucket: string, dest: string, prefix?: string): Promise<ObjectEntry[] | null> {
   const keys: Array<{ key: string; size: number }> = [];
   let token: string | undefined;
   try {
     do {
-      const page = await s3.send(new ListObjectsV2Command({ Bucket: bucket, ContinuationToken: token }));
+      const page = await s3.send(new ListObjectsV2Command({ Bucket: bucket, Prefix: prefix, ContinuationToken: token }));
       for (const item of page.Contents ?? []) if (item.Key) keys.push({ key: item.Key, size: item.Size ?? 0 });
       token = page.IsTruncated ? page.NextContinuationToken : undefined;
     } while (token);
@@ -192,6 +196,31 @@ async function copyBucket(s3: S3Client, bucket: string, dest: string): Promise<O
     entries.push({ bucket, key, size, sha256: hash.digest("hex"), file: relative.split(path.sep).join("/") });
   }
   return entries;
+}
+/**
+ * Copies every object of BACKUP_BUCKETS into `dest/objects/<bucket>/…`
+ * (count `null` when a bucket does not exist). `prefix` limits the listing
+ * to keys that start with it; only the integration test sets it (its
+ * `fixture-test-` objects), a backup copies everything.
+ */
+export async function copyBuckets(
+  s3: S3Client,
+  dest: string,
+  prefix?: string,
+): Promise<{ buckets: Record<string, number | null>; objects: ObjectEntry[] }> {
+  const objects: ObjectEntry[] = [];
+  const buckets: Record<string, number | null> = {};
+  for (const bucket of BACKUP_BUCKETS) {
+    const copied = await copyBucket(s3, bucket, dest, prefix);
+    buckets[bucket] = copied === null ? null : copied.length;
+    if (copied) objects.push(...copied);
+    console.log(`[backup] bucket ${bucket}: ${copied === null ? "not found" : `${copied.length} objects`}`);
+  }
+  return { buckets, objects };
+}
+/** Pure: a problem for each REQUIRED_BUCKETS bucket that was not found. */
+export function missingBucketProblems(buckets: Record<string, number | null>): string[] {
+  return REQUIRED_BUCKETS.filter((bucket) => typeof buckets[bucket] !== "number").map((bucket) => `bucket ${bucket} not found; its objects are not in this backup`);
 }
 async function pgDumpVersion(): Promise<string> {
   const result = await runCommand(pgBin("pg_dump"), ["--version"], { echo: false });
@@ -222,14 +251,8 @@ export async function runBackup(ops: OpsEnv, dest: string): Promise<{ manifest: 
     const cmsCountsAfter = await cmsCounts(ops.OPS_CMS_DATABASE_URI);
     if (JSON.stringify(cmsCountsAfter) !== JSON.stringify(cmsCountsBefore)) problems.push("CMS row counts changed while the dump ran; rerun the backup");
     const s3 = new S3Client(storageClientConfig({ APP_SUPABASE_URL: ops.OPS_APP_SUPABASE_URL, APP_SUPABASE_S3_ACCESS_KEY_ID: ops.OPS_S3_ACCESS_KEY_ID, APP_SUPABASE_S3_SECRET_ACCESS_KEY: ops.OPS_S3_SECRET_ACCESS_KEY } as CmsEnv));
-    const objects: ObjectEntry[] = [];
-    const buckets: Record<string, number | null> = {};
-    for (const bucket of BACKUP_BUCKETS) {
-      const copied = await copyBucket(s3, bucket, dest);
-      buckets[bucket] = copied === null ? null : copied.length;
-      if (copied) objects.push(...copied);
-      console.log(`[backup] bucket ${bucket}: ${copied === null ? "not found" : `${copied.length} objects`}`);
-    }
+    const { buckets, objects } = await copyBuckets(s3, dest);
+    problems.push(...missingBucketProblems(buckets));
     const manifest = {
       createdAtUtc: new Date().toISOString(),
       durationSeconds: Math.round((Date.now() - started) / 1000),

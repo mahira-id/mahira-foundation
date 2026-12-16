@@ -118,6 +118,9 @@ describe("proxy.ts — CMS gate", () => {
       "/id/events",
       "/en/events",
       "/id/events/fixture-event",
+      "/id/join",
+      "/en/join/fixture-opportunity/apply",
+      "/api/join/applications",
     ]) {
       assertGateClosed(await proxy(request(path)), path);
     }
@@ -132,7 +135,7 @@ describe("proxy.ts — CMS gate", () => {
     assert.notEqual(response.status, 404);
   });
 
-  test("PX7 matcher: /admin, /api, publication indexes, About (M3-09), Learning Hubs (M3-12), events (M8-02) and the account routes (M5-02), 22 entries", () => {
+  test("PX7 matcher: /admin, /api, publication indexes, About (M3-09), Learning Hubs (M3-12), events (M8-02), Join (M8-03) and the account routes (M5-02), 24 entries", () => {
     assert.deepEqual(config.matcher, [
       "/admin/:path*",
       "/api/:path*",
@@ -144,6 +147,8 @@ describe("proxy.ts — CMS gate", () => {
       "/en/learning-hub/:path*",
       "/id/events/:path*",
       "/en/events/:path*",
+      "/id/join/:path*",
+      "/en/join/:path*",
       "/id/login/:path*",
       "/en/login/:path*",
       "/id/register/:path*",
@@ -232,6 +237,8 @@ for (const auth of AUTH_STATES) {
         "/en/learning-hub/fixture-guide",
         "/id/events",
         "/en/events/fixture-event",
+        "/id/join",
+        "/en/join/fixture-opportunity/apply",
       ]) {
         assertPassedOn(await proxy(request(path)), `GET ${path}`);
       }
