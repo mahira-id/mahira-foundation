@@ -1,3 +1,4 @@
+import { eventsPath } from "@/lib/events/event-view";
 import { getDictionary } from "@/lib/i18n/dictionaries";
 import type { Locale } from "@/lib/i18n/locales";
 import { indexHref } from "@/lib/publications/index-params";
@@ -13,7 +14,7 @@ import { learningHubPath } from "@/lib/publications/preview";
  * getAboutHref). Beranda only where the caller asks for it (`withHome`: the
  * homepage `/`, which is Indonesian only).
  */
-export type NavKey = "home" | "publications" | "learning-hub" | "about";
+export type NavKey = "home" | "publications" | "learning-hub" | "about" | "events";
 
 export type NavItem = { key: NavKey; href: string; label: string };
 
@@ -37,7 +38,13 @@ export function primaryNav(locale: Locale, { cms, aboutHref, withHome = false }:
   return items;
 }
 
-/** Footer "Jelajahi" list: the header items (Acara and Bergabung join it with their pages). */
+/**
+ * Footer "Jelajahi" list: the header items, then "Acara" (M8-02, DECISIONS
+ * §2.27 request 5, answer 19) while the CMS is on; Events is not a header
+ * item. "Bergabung" joins this list with its page (M8-03).
+ */
 export function footerNav(locale: Locale, options: NavOptions): NavItem[] {
-  return primaryNav(locale, options);
+  const items = primaryNav(locale, options);
+  if (options.cms) items.push({ key: "events", href: eventsPath(locale), label: getDictionary(locale).nav.events });
+  return items;
 }

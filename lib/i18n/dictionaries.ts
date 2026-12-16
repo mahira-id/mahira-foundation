@@ -11,7 +11,7 @@ export type Dictionary = {
   languageSwitcherLabel: string;
   languageNames: Record<Locale, string>;
   /** Header and footer menu labels (M8-01, DECISIONS §2.27; lib/site/navigation.ts). */
-  nav: { label: string; home: string; publications: string; learningHub: string; about: string };
+  nav: { label: string; home: string; publications: string; learningHub: string; about: string; events: string };
   /** Site footer of every page (M8-01, DECISIONS §2.27, 2026-12-16 answer 2; components/site/footer.tsx). */
   footer: {
     /** Heading and accessible name of the footer link list. */
@@ -132,6 +132,30 @@ export type Dictionary = {
     empty: string;
   };
   /**
+   * Events `/{locale}/events` and `/{locale}/events/{slug}` (M8-02, DECISIONS
+   * §2.27 answers 4, 9-12, 19-20): UI labels only; the title, summary, place
+   * and sections of an event come from the CMS.
+   */
+  events: {
+    title: string;
+    intro: string;
+    /** Fallback text while the index loads (the skeleton cards are decorative). */
+    loading: string;
+    /** Visible word on a placeholder card (the same in both languages: Owner request 4). */
+    comingSoon: string;
+    /** Text next to the placeholder cards (the cards themselves are `aria-hidden`). */
+    comingSoonNote: string;
+    pastHeading: string;
+    errorTitle: string;
+    /** Registration link to the external page (answer 10). */
+    register: string;
+    /** Instead of the registration link once the event is over. */
+    ended: string;
+    backToIndex: string;
+    when: string;
+    location: string;
+  };
+  /**
    * Public accounts (M5-02, DECISIONS §2.18 decisions 9, 13, 14): the pages
    * `/{locale}/{login,register,forgot-password,reset-password,account}`.
    * Messages are generic: none says whether an email has an account.
@@ -209,7 +233,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
     homeLinkLabel: "Beranda Mahira Indonesia Development",
     languageSwitcherLabel: "Pilih bahasa",
     languageNames: { id: "Bahasa Indonesia", en: "English" },
-    nav: { label: "Navigasi utama", home: "Beranda", publications: "Publikasi", learningHub: "Learning Hub", about: "Tentang" },
+    nav: { label: "Navigasi utama", home: "Beranda", publications: "Publikasi", learningHub: "Learning Hub", about: "Tentang", events: "Acara" },
     footer: {
       explore: "Jelajahi",
       about:
@@ -302,6 +326,20 @@ export const dictionaries: Record<Locale, Dictionary> = {
       backToCatalog: "Learning Hub",
       viewAll: "Lihat semua materi",
       empty: "Belum ada materi Learning Hub. Materi akan tampil di sini setelah diterbitkan.",
+    },
+    events: {
+      title: "Acara",
+      intro: "Acara mendatang dari Mahira Indonesia Development: diskusi, peluncuran riset, dan pertemuan lainnya.",
+      loading: "Memuat acara…",
+      comingSoon: "Segera Hadir",
+      comingSoonNote: "Acara akan ditambahkan secara bertahap. Kartu bertanda Segera Hadir menandai acara yang belum diumumkan.",
+      pastHeading: "Acara sebelumnya",
+      errorTitle: "Acara belum dapat dimuat.",
+      register: "Daftar",
+      ended: "Acara telah berlangsung",
+      backToIndex: "Semua acara",
+      when: "Waktu",
+      location: "Tempat",
     },
     account: {
       navLabel: "Akun",
@@ -421,7 +459,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
     homeLinkLabel: "Mahira Indonesia Development home",
     languageSwitcherLabel: "Choose language",
     languageNames: { id: "Bahasa Indonesia", en: "English" },
-    nav: { label: "Main navigation", home: "Home", publications: "Publications", learningHub: "Learning Hub", about: "About" },
+    nav: { label: "Main navigation", home: "Home", publications: "Publications", learningHub: "Learning Hub", about: "About", events: "Events" },
     footer: {
       explore: "Explore",
       about:
@@ -514,6 +552,20 @@ export const dictionaries: Record<Locale, Dictionary> = {
       backToCatalog: "Learning Hub",
       viewAll: "View all resources",
       empty: "No Learning Hub material yet. Material will appear here once published.",
+    },
+    events: {
+      title: "Events",
+      intro: "Upcoming events from Mahira Indonesia Development: discussions, research launches and other gatherings.",
+      loading: "Loading events…",
+      comingSoon: "Coming Soon",
+      comingSoonNote: "Events are added gradually. Cards marked Coming Soon stand for events not yet announced.",
+      pastHeading: "Past events",
+      errorTitle: "The events could not be loaded.",
+      register: "Register",
+      ended: "This event has ended",
+      backToIndex: "All events",
+      when: "When",
+      location: "Where",
     },
     account: {
       navLabel: "Account",

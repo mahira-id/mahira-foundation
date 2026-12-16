@@ -29,8 +29,9 @@ import { isCmsEnabled } from "@/payload/env";
  * `/id/about` and `/en/about` (M3-09, DECISIONS §2.15 decision 1) is
  * CMS-backed too and answers the same 404, and so do the Learning Hub
  * catalog and detail pages `/{id,en}/learning-hub/...` (M3-12, DECISIONS
- * §2.16 decision 7A). Upgrade review item: the matcher entries (DEC-006,
- * ENVIRONMENTS §3.1).
+ * §2.16 decision 7A) and the events index and event pages
+ * `/{id,en}/events[/{slug}]` (M8-02, DECISIONS §2.27). Upgrade review item:
+ * the matcher entries (DEC-006, ENVIRONMENTS §3.1).
  *
  * This is a gate, not authorization: when the CMS is on, Payload access
  * control and the app route handlers still decide every request. `/api/*`
@@ -205,6 +206,9 @@ export const config = {
     "/en/about/:path*",
     "/id/learning-hub/:path*",
     "/en/learning-hub/:path*",
+    // M8-02: the events index and event pages.
+    "/id/events/:path*",
+    "/en/events/:path*",
     // M5-02: the public-account pages and form handlers (lib/auth/routes.ts).
     "/id/login/:path*",
     "/en/login/:path*",

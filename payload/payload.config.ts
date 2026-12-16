@@ -5,6 +5,7 @@ import { s3Storage } from "@payloadcms/storage-s3";
 import { buildConfig, type DatabaseAdapterObj } from "payload";
 import { DEFAULT_LOCALE } from "../lib/i18n/locales";
 import { Authors } from "./collections/Authors";
+import { Events } from "./collections/Events";
 import { staffRoleOf } from "./access/roles";
 import { LearningResources } from "./collections/LearningResources";
 import { Media } from "./collections/Media";
@@ -89,6 +90,8 @@ export default buildConfig({
     LearningResources,
     // M3-13 (DECISIONS §2.16 decision 9, §2.17): toolkit PDFs, last for the same reason.
     ToolkitFiles,
+    // M8-02 (DECISIONS §2.27): events, last so the existing table and index names stay.
+    Events,
   ],
   // M3-09 (DECISIONS §2.15 decision 1): the About page, one localized global.
   // M3-12 (DECISIONS §2.16 decision 10A): texts of the Learning Hub catalog.

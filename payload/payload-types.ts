@@ -78,6 +78,7 @@ export interface Config {
     'publication-slugs': PublicationSlug;
     'learning-resources': LearningResource;
     'toolkit-files': ToolkitFile;
+    events: Event;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
@@ -96,6 +97,7 @@ export interface Config {
     'publication-slugs': PublicationSlugsSelect<false> | PublicationSlugsSelect<true>;
     'learning-resources': LearningResourcesSelect<false> | LearningResourcesSelect<true>;
     'toolkit-files': ToolkitFilesSelect<false> | ToolkitFilesSelect<true>;
+    events: EventsSelect<false> | EventsSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
@@ -292,7 +294,7 @@ export interface PublicationFile {
   kind: 'preview' | 'full_document' | 'appendix' | 'dataset' | 'supplementary' | 'other';
   language: 'id' | 'en';
   /**
-   * Akses efektif = level yang lebih ketat antara publikasi dan file. File registered/subscriber belum tampil di situs sampai M5.
+   * Akses efektif = level yang lebih ketat antara publikasi dan file. File registered tampil terkunci dan hanya dapat diunduh dengan akun publik terverifikasi (saat akun publik aktif). File subscriber belum tampil di situs sampai M7.
    */
   accessLevel: 'public' | 'registered' | 'subscriber';
   /**
@@ -472,6 +474,109 @@ export interface ToolkitFile {
   focalY?: number | null;
 }
 /**
+ * Acara /{locale}/events. Satu record untuk ID dan EN; versi EN hanya tayang bila "Versi EN siap tayang" dicentang dan judul, slug, serta ringkasan EN terisi. Pendaftaran lewat tautan luar. Periksa Locale di pojok kanan atas sebelum mengetik.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "events".
+ */
+export interface Event {
+  id: number;
+  title: string;
+  /**
+   * URL halaman: /id/events/<slug> atau /en/events/<slug>. Jangan diubah setelah terbit: belum ada pengalihan dari slug lama.
+   */
+  slug: string;
+  /**
+   * Tampil di kartu acara dan sebagai meta description halaman acara.
+   */
+  summary: string;
+  /**
+   * Isi halaman acara, sesuai urutan tampil.
+   */
+  sections?:
+    | {
+        /**
+         * Opsional: id bagian untuk tautan #anchor (huruf kecil, angka, tanda hubung).
+         */
+        anchor?: string | null;
+        /**
+         * Judul bagian.
+         */
+        label?: string | null;
+        /**
+         * Subjudul bagian. Wajib diisi bila Label kosong.
+         */
+        heading?: string | null;
+        /**
+         * Pisahkan paragraf dengan satu baris kosong.
+         */
+        body?: string | null;
+        /**
+         * Kutipan sorotan (opsional).
+         */
+        quote?: string | null;
+        lists?:
+          | {
+              heading?: string | null;
+              /**
+               * Pisahkan paragraf dengan satu baris kosong.
+               */
+              intro?: string | null;
+              style: 'numbered' | 'bulleted';
+              items?:
+                | {
+                    /**
+                     * Judul butir atau kata pembuka tebal.
+                     */
+                    title?: string | null;
+                    /**
+                     * Sub-label tebal (opsional).
+                     */
+                    subtitle?: string | null;
+                    text?: string | null;
+                    id?: string | null;
+                  }[]
+                | null;
+              id?: string | null;
+            }[]
+          | null;
+        /**
+         * Paragraf penutup setelah daftar. Pisahkan paragraf dengan satu baris kosong.
+         */
+        outro?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Tanggal dan jam mulai, dengan zona waktu acara (WIB, WITA, atau WIT).
+   */
+  startsAt: string;
+  startsAt_tz: 'Asia/Jakarta' | 'Asia/Makassar' | 'Asia/Jayapura';
+  /**
+   * Opsional. Tidak boleh sebelum waktu mulai; tampil dalam zona waktu acara.
+   */
+  endsAt?: string | null;
+  /**
+   * Opsional, mis. nama tempat dan kota, atau "Daring (Zoom)".
+   */
+  location?: string | null;
+  /**
+   * Opsional. Tautan pendaftaran di luar situs, diawali https://. Tombol Daftar tampil hanya untuk acara mendatang.
+   */
+  registrationUrl?: string | null;
+  /**
+   * Opsional. Ukuran bawaan 1080 × 1350 piksel (lebar × tinggi, potret 4:5, ukuran feed Instagram).
+   */
+  image?: (number | null) | Media;
+  /**
+   * Centang bila judul, slug, dan ringkasan English sudah lengkap. Tanpa centang, acara ini tidak tampil di /en/events.
+   */
+  enReady?: boolean | null;
+  updatedAt: string;
+  createdAt: string;
+  _status?: ('draft' | 'published') | null;
+}
+/**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv".
  */
@@ -538,6 +643,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'toolkit-files';
         value: number | ToolkitFile;
+      } | null)
+    | ({
+        relationTo: 'events';
+        value: number | Event;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -796,6 +905,52 @@ export interface ToolkitFilesSelect<T extends boolean = true> {
   height?: T;
   focalX?: T;
   focalY?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "events_select".
+ */
+export interface EventsSelect<T extends boolean = true> {
+  title?: T;
+  slug?: T;
+  summary?: T;
+  sections?:
+    | T
+    | {
+        anchor?: T;
+        label?: T;
+        heading?: T;
+        body?: T;
+        quote?: T;
+        lists?:
+          | T
+          | {
+              heading?: T;
+              intro?: T;
+              style?: T;
+              items?:
+                | T
+                | {
+                    title?: T;
+                    subtitle?: T;
+                    text?: T;
+                    id?: T;
+                  };
+              id?: T;
+            };
+        outro?: T;
+        id?: T;
+      };
+  startsAt?: T;
+  startsAt_tz?: T;
+  endsAt?: T;
+  location?: T;
+  registrationUrl?: T;
+  image?: T;
+  enReady?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  _status?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema

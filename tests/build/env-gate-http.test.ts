@@ -11,8 +11,9 @@ import { globalNotFoundProblems, notFoundPageProblems } from "../helpers/publica
  * GATE_MODE: off  = CMS env absent         -> /admin, /api/* (preview handlers included),
  *                                             /{id,en}/publications,
  *                                             /{id,en}/publications/{slug},
- *                                             /{id,en}/about (M3-09) and
- *                                             /{id,en}/learning-hub[/{slug}] (M3-12) 404
+ *                                             /{id,en}/about (M3-09),
+ *                                             /{id,en}/learning-hub[/{slug}] (M3-12) and
+ *                                             /{id,en}/events[/{slug}] (M8-02) 404
  *            prod = VERCEL_ENV=production without CMS env -> same as off, Production robots
  *            prodon = VERCEL_ENV=production + full .env.local (M4 PR-2, DECISIONS
  *                     §2.22 decision 6) -> same as on, except Production robots
@@ -28,7 +29,8 @@ import { globalNotFoundProblems, notFoundPageProblems } from "../helpers/publica
  * empty notice (G7); on renders the CMS block (G8).
  * SEO (M3-07, DEC-021, DECISIONS §2.13), G9: canonical of `/` on
  * https://mahira.id and `/og/site` in every mode; sitemap only `/` with the
- * CMS off, `/` + both indexes on; robots `Allow: /` + Sitemap only in prod
+ * CMS off, `/` + both indexes (since M8-02 also both events indexes) on;
+ * robots `Allow: /` + Sitemap only in prod
  * (since M4-02 with `Disallow:` for the two download routes),
  * `Disallow: /` in off and on; the index and detail OG images 404 with the
  * CMS off.
@@ -362,6 +364,11 @@ describe(`env gate over HTTP (GATE_MODE=${MODE || "unset"})`, () => {
       "/en/learning-hub/gate-check",
       // G5.11 (M3-13, DECISIONS §2.17 decision 5A): the toolkit file download.
       "/api/learning-hub/files/1/download?locale=id",
+      // G5.12–G5.15 (M8-02, DECISIONS §2.27): the events index and event pages.
+      "/id/events",
+      "/en/events",
+      "/id/events/gate-check",
+      "/en/events/gate-check",
     ];
     for (const [index, path] of closedPages.entries()) {
       test(`G5.${index + 1} GET ${path}: 404, noindex, no-store`, async () => {
@@ -388,7 +395,14 @@ describe(`env gate over HTTP (GATE_MODE=${MODE || "unset"})`, () => {
     assert.equal(sitemap.status, 200);
     const locs = [...sitemap.body.matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) => match[1]);
     if (CMS_ON) {
-      for (const url of ["https://mahira.id/", "https://mahira.id/id/publications", "https://mahira.id/en/publications"]) {
+      // M8-02 (DECISIONS §2.27): the events index of both locales, listed while the CMS is on, also without events.
+      for (const url of [
+        "https://mahira.id/",
+        "https://mahira.id/id/publications",
+        "https://mahira.id/en/publications",
+        "https://mahira.id/id/events",
+        "https://mahira.id/en/events",
+      ]) {
         assert.equal(locs.includes(url), true, `sitemap lists ${url}`);
       }
     } else {

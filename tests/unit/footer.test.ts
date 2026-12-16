@@ -45,6 +45,15 @@ describe("components/site/footer.tsx", () => {
     assert.equal(en.includes("Jelajahi"), false, "no Indonesian label on an English page");
     for (const html of [id, en]) assert.equal(html.includes("segera"), false, "the language note is homepage-only");
   });
+  test("FTU6 M8-02: the locale footer links to Acara / Events in its own locale, after the header items; the CMS-off footer has no Events link", () => {
+    assert.match(render("id"), /href="\/id\/events"[^>]*>Acara</);
+    const en = render("en");
+    assert.match(en, /href="\/en\/events"[^>]*>Events</);
+    assert.equal(en.includes("/id/events"), false, "no Indonesian Events link on an English page");
+    assert.equal(en.indexOf('data-nav-item="events"') > en.indexOf('data-nav-item="about"'), true, "Events comes after About");
+    const off = renderToStaticMarkup(createElement(Footer, { items: footerNav("en", { cms: false, aboutHref: null, withHome: true }), locale: "en" }));
+    assert.equal(off.includes("events"), false, "CMS off: no Events link");
+  });
   test("FTU3 DEC-005: on an English page every link to the Indonesian homepage `/` has hrefLang=id; Indonesian pages have none", () => {
     const en = render("en");
     const enLinks = [...en.matchAll(/<a\s[^>]*href="\/"[^>]*>/g)].map((match) => match[0]);

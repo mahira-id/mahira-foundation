@@ -22,9 +22,22 @@ import {
   findPublicResource,
   findPublicResources,
 } from "@/lib/cms/learning-hub-query";
+import { findPublicEvent, findPublicEventById, findPublicEvents } from "@/lib/cms/events-query";
 import { findSitemapPublications, type SitemapPublication } from "@/lib/cms/sitemap-query";
 import { findDraftAbout, findDraftDetail, findDraftPublication, staffFromHeaders } from "@/lib/cms/staff-preview";
 import { findPublicToolkitFile } from "@/lib/cms/toolkit-file-query";
+import {
+  comingSoonCount,
+  eventPath,
+  eventsPath,
+  isEventVisible,
+  splitEvents,
+  toEventPage,
+  type EventCard,
+  type EventDoc,
+  type EventPage,
+  type EventsSitemap,
+} from "@/lib/events/event-view";
 import { homepageIds, planHomepageTabs, toHomepageContent } from "@/lib/home/homepage-tabs";
 import { readErrorLabel, toHomeTopics, type HomepageData } from "@/lib/home/homepage-view";
 import { LOCALES, otherLocale, type Locale } from "@/lib/i18n/locales";
@@ -65,7 +78,7 @@ import { redirectPath } from "@/lib/publications/slug-redirect";
 import { isCmsEnabled } from "@/payload/env";
 import { SLUG_PATTERN } from "@/payload/fields/slug";
 
-export type { LearningHubSitemap, SitemapPublication };
+export type { EventsSitemap, LearningHubSitemap, SitemapPublication };
 
 /**
  * Server-only. Public read layer for locale-prefixed pages (DEC-005, DEC-021).
@@ -122,6 +135,15 @@ export type { LearningHubSitemap, SitemapPublication };
  * files reach pages without any storage location (toolkitFileItems), and
  * the toolkit download route asks getPublicToolkitFileDownload, which reads
  * the file and its toolkit anonymously and only then signs a 60 s URL.
+ *
+ * Events (M8-02, DECISIONS §2.27): `events` is read anonymously too
+ * (published only, this locale only, lib/cms/events-query.ts); an event
+ * shows in a locale only when isEventVisible (EN also "Versi EN siap
+ * tayang"). Upcoming or past is decided at request time from the dates
+ * (`Date.now()` after the read; the pages render inside Suspense). The
+ * index page of both locales exists while the CMS is on, also without an
+ * event. The index and the sitemap share one cached read per locale and
+ * request.
  *
  * Returns `{ status: "off" }` (detail, redirect, title: `null`; sitemap:
  * `[]`) when the CMS is off (see payload/env.ts).
@@ -700,5 +722,126 @@ export const getPublicAboutLocales = cache(async (): Promise<PublicAboutLocale[]
   } catch (error) {
     console.error("[sitemap] CMS read failed:", readErrorLabel(error));
     throw new AboutReadError();
+  }
+});
+
+/**
+ * Thrown by getEventsIndex, getEvent and getEventsSitemap when the CMS read
+ * fails (M8-02). Fixed message and no cause, as PublicationReadError.
+ */
+export class EventReadError extends Error {
+  constructor() {
+    super("Events could not be loaded");
+    this.name = "EventReadError";
+  }
+}
+
+/**
+ * Every published event in this locale, read anonymously
+ * (lib/cms/events-query.ts); callers keep the visible ones
+ * (isEventVisible). One read per locale and request (React `cache`), shared
+ * by the index and the sitemap; errors propagate to the caller, which logs
+ * the error name only.
+ */
+const readPublicEvents = cache(async (locale: Locale): Promise<EventDoc[]> => {
+  const payload = await getPayload({ config });
+  return (await findPublicEvents(payload, locale)) as EventDoc[];
+});
+
+export type EventsIndexResult = {
+  /** Visible events whose end (else start) is not past, soonest first. */
+  upcoming: EventCard[];
+  /** Visible past events, newest first (the page hides the section while empty). */
+  past: EventCard[];
+  /** "Coming Soon" cards after the upcoming ones, up to four cards in all (comingSoonCount). */
+  comingSoon: number;
+  /** Both index paths: the page exists in both locales while the CMS is on. */
+  alternates: Partial<Record<Locale, string>>;
+};
+
+/**
+ * The events index `/{locale}/events` (M8-02, DECISIONS §2.27; Owner
+ * answers 4, 11, 19): this locale's visible events split into upcoming and
+ * past at request time, and the number of "Coming Soon" cards. The page
+ * exists while the CMS is on, also without any event (four "Coming Soon"
+ * cards); null only when the CMS is off. Read at request time, so a
+ * publish or unpublish shows on the next request. Deduplicated per request
+ * by React `cache` (generateMetadata and the page). A failed read is logged
+ * with the error name only and throws EventReadError (the page's error
+ * state, HTTP 200 + noindex). No staff preview (known limit).
+ */
+export const getEventsIndex = cache(async (locale: Locale): Promise<EventsIndexResult | null> => {
+  if (!isCmsEnabled()) return null;
+  try {
+    const docs = await readPublicEvents(locale);
+    const { upcoming, past } = splitEvents(docs, locale, Date.now());
+    const other = otherLocale(locale);
+    return {
+      upcoming,
+      past,
+      comingSoon: comingSoonCount(upcoming.length),
+      alternates: { [locale]: eventsPath(locale), [other]: eventsPath(other) },
+    };
+  } catch (error) {
+    console.error("[events] CMS read failed:", readErrorLabel(error));
+    throw new EventReadError();
+  }
+});
+
+export type EventResult = {
+  event: EventPage;
+  /** Paths of this event in both locales when visitors can see both; else {} (no hreflang; the switcher goes to the other index). */
+  alternates: Partial<Record<Locale, string>>;
+};
+
+/**
+ * An event page `/{locale}/events/{slug}` (M8-02; Owner answers 10–12, 19,
+ * 20): the published event of this locale with this slug when it is
+ * visible, as it renders now (upcoming or past, registration link only
+ * while upcoming), or null (the page calls notFound()). The counterpart in
+ * the other locale (same record) is read anonymously for the language
+ * switcher and hreflang. Deduplicated per request by React `cache`. A
+ * failed read is logged with the error name only and throws
+ * EventReadError. No staff preview (known limit).
+ */
+export const getEvent = cache(async (locale: Locale, slug: string): Promise<EventResult | null> => {
+  if (!isCmsEnabled() || !SLUG_PATTERN.test(slug)) return null;
+  try {
+    const payload = await getPayload({ config });
+    const doc = (await findPublicEvent(payload, locale, slug)) as EventDoc | null;
+    if (!doc || !isEventVisible(doc, locale)) return null;
+    const event = toEventPage(doc, locale, Date.now());
+    const other = otherLocale(locale);
+    const counterpart = (await findPublicEventById(payload, doc.id, other)) as EventDoc | null;
+    const otherPath = counterpart && isEventVisible(counterpart, other) ? eventPath(other, counterpart.slug as string) : null;
+    return { event, alternates: otherPath ? { [locale]: event.href, [other]: otherPath } : {} };
+  } catch (error) {
+    console.error("[event] CMS read failed:", readErrorLabel(error));
+    throw new EventReadError();
+  }
+});
+
+/**
+ * The events entries of the sitemap (M8-02): the index of both locales
+ * (with the latest `updatedAt` of its visible events, or none) and every
+ * visible event page with its `updatedAt`, past events included. With the
+ * CMS off empty. A failed read is logged with the error name only and
+ * throws EventReadError.
+ */
+export const getEventsSitemap = cache(async (): Promise<EventsSitemap> => {
+  const sitemap: EventsSitemap = { indexes: [], events: [] };
+  if (!isCmsEnabled()) return sitemap;
+  try {
+    for (const locale of LOCALES) {
+      const visible = (await readPublicEvents(locale)).filter((doc) => isEventVisible(doc, locale));
+      sitemap.indexes.push({ locale, lastModified: latestTimestamp(visible.map((doc) => doc.updatedAt)) });
+      for (const doc of visible) {
+        sitemap.events.push({ locale, slug: doc.slug as string, lastModified: typeof doc.updatedAt === "string" ? doc.updatedAt : null });
+      }
+    }
+    return sitemap;
+  } catch (error) {
+    console.error("[sitemap] CMS read failed:", readErrorLabel(error));
+    throw new EventReadError();
   }
 });
