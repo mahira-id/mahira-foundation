@@ -334,6 +334,14 @@ Hasil M8-03 (2026-12-15, branch lokal `feat/prelaunch-join`, basis ujung `feat/p
 - **Review.** Review akhir PR-C APPROVED tanpa temuan (`review-c.json`).
 - **Belum dicakup.** CI `check` (menunggu push Owner); penerapan migrasi ke `mahira-cms`; cek Preview dan Production (ENVIRONMENTS "Pra-launch M8 PR-C", milik Owner); gerbang akhir M8 pada ujung PR-C (rencana: integrasi penuh, semua mode build-matrix, E2E, lint, `tsc`, unit).
 
+Hasil gerbang akhir M8 (2026-12-16, ujung lokal `feat/prelaunch-join` sebelum commit dokumen finalisasi; belum di-push; Node v26.13.0, DB uji lokal; sumber `final-gate.md`):
+- **Statis dan unit.** `bun run lint` 0 galat (8 peringatan lama di migrasi); `bunx tsc --noEmit` exit 0; unit 366/366 (105 suite, 0 dilewati).
+- **Integrasi penuh (`bun run test:integration`, semua area).** `[integration] PASS`: 27 area, 379 tes, 379 lulus, 0 gagal, 0 dibatalkan, 0 dilewati. Per area: access 40, guards 23, locale 42, race 3, workflow 14, homepage 14, admin 10, index 15, search 16, detail 14, preview 12, redirect 9, seo 8, downloads 19, about 14, learning-hub 19, toolkits 17, events 16, join 14, applications 15, auth 10, auth-boundary 5, account-pages 8, registered 10, keepalive 2, cleanup 4, db-invariants 6. Sisa fixture: pembersihan `applications` menghapus peluang 3, lamaran 6, CV 6, user 2, 0 objek yatim; db-invariants I4 tidak menemukan record `fixture-test-`.
+- **Build-matrix (7 mode).** `build-matrix PASS`, `.env.local unchanged`. absent: build 0, 66/66; prodsim: build 0, 66/66; partial: build 1 (disengaja, hanya nama variabel); authpartial: build 1 (disengaja); authoff: build 0, 54/54; prodon: build 0, 60/60; full: build 0, 58/58. Secret-scan `.next` bersih di semua mode build yang sukses.
+- **Tidak dijalankan ulang di gerbang akhir.** E2E/axe (`bun run test:e2e`); hasilnya ada di gerbang tiap PR (PR-A 35 lulus/0 gagal, PR-B 39/0, PR-C 45/0 dan 3/0 sakelar mati; axe serious/critical 0 pada halaman baru).
+- **Review akhir.** `review-final.json`: APPROVED, tanpa temuan.
+- **Belum dicakup.** CI `check` (menunggu push Owner); migrasi ke `mahira-cms`; bucket `applications` di Production; cek Preview dan Production (ENVIRONMENTS "Pra-launch M8 PR-B/PR-C", milik Owner).
+
 ### 12.3 Aturan keamanan DB (P2 A)
 
 - **Guard target** (`tests/helpers/target-guard.ts`; sejak M4 PR-2, DECISIONS §2.23 keputusan 7): tes menolak jalan sebelum koneksi DB bila `VERCEL_ENV` terisi, bila set env CMS tidak lengkap, bila `CMS_SUPABASE_DATABASE_URI` menyebut host, user, atau ref Supabase di mana pun (termasuk kedua ref produksi), atau bila URI itu bukan postgres di `localhost`/`127.0.0.1`/`::1` tanpa `host`/`hostaddr`. Cek string Supabase jalan lebih dulu pada URI mentah, jadi URI pooler ditolak sebelum koneksi apa pun (TGU1–TGU3). Pesan hanya menyebut nama variabel. (Sebelum M4 PR-2 guard ini menuntut URI `mahira-cms`.)
