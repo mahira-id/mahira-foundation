@@ -43,7 +43,7 @@ import { NEXT_BIN, isPortOpen, runCommand, startNextServer, type ChildEnv } from
  *                 toolkit per file, /api/learning-hub/files/{id}/download?locale= checks and 60 s
  *                 attachment URL, live-file rule, closed REST/GraphQL, client uploads (M3-13)
  *   events        /{locale}/events[/{slug}] from `events`: published only, EN checkbox, upcoming before
- *                 past by the dates, "Coming Soon" cards, external registration link only while
+ *                 past by the dates, "Segera Hadir" / "Coming Soon" cards, portrait 1080x1350 image frame, external registration link only while
  *                 upcoming, event timezone label, 4/2/1 grid, closed REST/GraphQL, sitemap,
  *                 footer link (M8-02)
  *   auth          public accounts against the APP project's Supabase Auth: Origin check of the

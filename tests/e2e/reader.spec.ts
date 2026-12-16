@@ -76,13 +76,16 @@ test.describe("reader", () => {
       ["en", "Explore", "All rights reserved"],
     ] as const) {
       await page.goto(`/${locale}/privacy`);
-      const footer = page.locator(`footer[data-site-footer="${locale}"]`);
+      // `.last()`: the Suspense fallback footer and the resolved one can both be in the DOM for a moment while the About link streams in.
+      const footer = page.locator(`footer[data-site-footer="${locale}"]`).last();
       await expect(footer).toBeVisible();
       await expect(footer.getByRole("navigation", { name: explore })).toBeVisible();
       await expect(footer).toContainText(rights);
       await expect(footer.locator("[data-footer-privacy]")).toHaveAttribute("href", `/${locale}/privacy`);
       await expect(footer.locator('a[data-nav-item="learning-hub"]')).toHaveAttribute("href", `/${locale}/learning-hub`);
-      await expect(footer.locator("[data-nav-item=\"events\"], [data-nav-item=\"join\"]")).toHaveCount(0);
+      // M8-02 (Owner answer 2 of 2026-12-16): Acara / Events is in the footer of the locale pages; Bergabung is not on this branch.
+      await expect(footer.locator('a[data-nav-item="events"]')).toHaveAttribute("href", `/${locale}/events`);
+      await expect(footer.locator('[data-nav-item="join"]')).toHaveCount(0);
     }
     await page.goto("/en/privacy");
     await Promise.all([
@@ -90,7 +93,7 @@ test.describe("reader", () => {
       page.locator('footer[data-site-footer="en"] a[data-nav-item="publications"]').click(),
     ]);
     await expect(page.locator("html")).toHaveAttribute("lang", "en");
-    await expect(page.locator('footer[data-site-footer="en"]')).toBeVisible();
+    await expect(page.locator('footer[data-site-footer="en"]').last()).toBeVisible();
   });
 
   test("R8 the grid shows the same publications in the same DOM order as the list", async ({ page }) => {

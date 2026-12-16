@@ -147,7 +147,7 @@ export const Events: CollectionConfig = {
       label: "Gambar acara",
       relationTo: "media",
       admin: {
-        description: "Opsional. Ukuran bawaan 1350 × 1080 piksel (lebar × tinggi, 5:4).",
+        description: "Opsional. Ukuran bawaan 1080 × 1350 piksel (lebar × tinggi, potret 4:5, ukuran feed Instagram).",
       },
     },
     {

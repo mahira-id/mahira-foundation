@@ -565,7 +565,7 @@ export interface Event {
    */
   registrationUrl?: string | null;
   /**
-   * Opsional. Ukuran bawaan 1350 × 1080 piksel (lebar × tinggi, 5:4).
+   * Opsional. Ukuran bawaan 1080 × 1350 piksel (lebar × tinggi, potret 4:5, ukuran feed Instagram).
    */
   image?: (number | null) | Media;
   /**

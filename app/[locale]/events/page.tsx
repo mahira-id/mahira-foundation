@@ -15,7 +15,7 @@ import { isCmsEnabled } from "@/payload/env";
 /**
  * Events index `/{locale}/events` (M8-02, DECISIONS §2.27 requests 4, 5;
  * answers 4, 9-12, 19-20): upcoming events first as a 4/2/1-column grid
- * padded with "Coming Soon" cards up to four, past events in a separate
+ * padded with "Segera Hadir" / "Coming Soon" cards up to four, past events in a separate
  * section below (hidden while empty). The page exists in both locales while
  * the CMS is on, also with no event, and is indexable; with the CMS off
  * proxy.ts answers 404 first (the check here keeps it closed without the
@@ -104,7 +104,6 @@ async function EventsResults({ locale }: { locale: Locale }) {
         comingSoonLabel={dictionary.events.comingSoon}
         events={upcoming}
         kind="upcoming"
-        locale={locale}
       />
       {comingSoon > 0 ? (
         <p className="mt-8 max-w-2xl text-base leading-relaxed text-muted" data-event-coming-soon-note>
@@ -117,7 +116,7 @@ async function EventsResults({ locale }: { locale: Locale }) {
             {dictionary.events.pastHeading}
           </h2>
           <div className="mt-8">
-            <EventGrid as="h3" comingSoonLabel={dictionary.events.comingSoon} events={past} kind="past" locale={locale} />
+            <EventGrid as="h3" comingSoonLabel={dictionary.events.comingSoon} events={past} kind="past" />
           </div>
         </section>
       ) : null}

@@ -1,4 +1,6 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import { describe, test } from "node:test";
 import type { Access, Field, Payload, PayloadRequest } from "payload";
 import { EVENT_DETAIL_SELECT, EVENT_POPULATE, EVENT_SELECT, findPublicEvent, findPublicEventById, findPublicEvents } from "../../lib/cms/events-query";
@@ -17,6 +19,7 @@ import {
   toEventPage,
   type EventDoc,
 } from "../../lib/events/event-view";
+import { dictionaries } from "../../lib/i18n/dictionaries";
 import { sitemapEntries } from "../../lib/seo/metadata";
 import { PUBLIC_EVENT_READ } from "../../payload/access/public-read";
 import { EVENT_TIMEZONES, Events } from "../../payload/collections/Events";
@@ -146,7 +149,9 @@ describe("payload/collections/Events.ts", () => {
 
     const image = field(fields, "image") as NamedField & { relationTo?: string; admin?: { description?: string } };
     assert.equal(image.relationTo, "media");
-    assert.match(String(image.admin?.description), /1350 × 1080/);
+    assert.match(String(image.admin?.description), /1080 × 1350/);
+    assert.match(String(image.admin?.description), /potret 4:5/);
+    assert.doesNotMatch(String(image.admin?.description), /1350 × 1080/);
 
     const url = field(fields, "registrationUrl") as NamedField & { validate?: (value: unknown) => unknown };
     assert.equal(url.validate?.("http://example.org") !== true, true, "registrationUrl uses the https validator");
@@ -265,10 +270,10 @@ describe("lib/events/event-view.ts", () => {
   });
 
   test("ETU9 card and page: one-line summary, image only from an image Media, registration link only while upcoming and https", () => {
-    const image = { url: "/api/media/file/acara.jpg", alt: "Poster", mimeType: "image/jpeg", width: 1350, height: 1080 };
+    const image = { url: "/api/media/file/acara.jpg", alt: "Poster", mimeType: "image/jpeg", width: 1080, height: 1350 };
     const card = toEventCard(eventDoc({ image }), "id", NOW);
     assert.equal(card.summary, "Ringkasan acara. Paragraf kedua.");
-    assert.deepEqual(card.image, { url: image.url, alt: "Poster", width: 1350, height: 1080 });
+    assert.deepEqual(card.image, { url: image.url, alt: "Poster", width: 1080, height: 1350 });
     assert.equal(card.location, "Jakarta");
     assert.equal(toEventCard(eventDoc({ image: 7 }), "id", NOW).image, null, "an unpopulated id");
     assert.equal(toEventCard(eventDoc({ image: { ...image, mimeType: "application/pdf" } }), "id", NOW).image, null, "not an image");
@@ -309,6 +314,25 @@ describe("lib/events/event-view.ts", () => {
   });
 });
 
+describe("event image frame and placeholder words (DECISIONS §2.27, Owner answers 1 and 4 of 2026-12-16)", () => {
+  const source = (...parts: string[]) => readFileSync(path.join(import.meta.dirname, "..", "..", ...parts), "utf8");
+  test("ETU11 the event image, its placeholder and the skeleton cards use the portrait 1080:1350 frame, never the old 1350:1080", () => {
+    for (const file of [["components", "events", "event-image.tsx"], ["components", "events", "event-grid.tsx"]]) {
+      const text = source(...file);
+      assert.equal(text.includes("aspect-[1080/1350]"), true, `${file.join("/")}: portrait frame`);
+      assert.equal(text.includes("aspect-[1350/1080]"), false, `${file.join("/")}: no landscape frame`);
+    }
+    assert.equal(source("components", "events", "event-image.tsx").match(/aspect-\[1080\/1350\]/g)?.length, 2, "image and placeholder");
+  });
+  test("ETU12 the placeholder words: Segera Hadir on Indonesian pages, Coming Soon on English ones, no lang=en marker on the Indonesian cards", () => {
+    assert.equal(dictionaries.id.events.comingSoon, "Segera Hadir");
+    assert.equal(dictionaries.en.events.comingSoon, "Coming Soon");
+    assert.match(dictionaries.id.events.comingSoonNote, /Segera Hadir/);
+    assert.equal(dictionaries.id.events.comingSoonNote.includes("Coming Soon"), false);
+    assert.match(dictionaries.en.events.comingSoonNote, /Coming Soon/);
+    assert.equal(/lang=/.test(source("components", "events", "event-grid.tsx").replace(/\/\*[\s\S]*?\*\//g, "")), false, "no lang attribute on the placeholder cards");
+  });
+});
 type FindArgs = Record<string, unknown>;
 
 function recordingFind(docs: unknown[]) {

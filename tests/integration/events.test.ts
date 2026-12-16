@@ -209,7 +209,7 @@ describe("Events (M8-02: collection, index, pages, Coming Soon, registration lin
     }
   });
 
-  test("ET7a no event at all: both indexes answer 200 with four Coming Soon cards, the note, no card and no past section; indexable; the words are lang=en on the ID page", async (t) => {
+  test("ET7a no event at all: both indexes answer 200 with four placeholder cards (Segera Hadir on /id, Coming Soon on /en, no lang marker), the note, no card and no past section; indexable", async (t) => {
     if (realEvents) {
       t.skip("OBSERVED: a real event exists, the empty state cannot be checked");
       return;
@@ -221,8 +221,11 @@ describe("Events (M8-02: collection, index, pages, Coming Soon, registration lin
       assert.equal(result.body.includes("data-event-card"), false, `/${locale}/events: an event card`);
       assert.equal(result.body.includes("data-event-past"), false, `/${locale}/events: a past section`);
       assert.equal(result.body.includes("data-event-coming-soon-note"), true, `/${locale}/events: the note next to the placeholder cards`);
-      assert.equal(result.body.includes("Coming Soon"), true, `/${locale}/events: the words Coming Soon`);
-      assert.equal(/<li[^>]*data-event-coming-soon[^>]*lang="en"/.test(result.body), locale === "id", `/${locale}/events: lang="en" on the placeholder`);
+      const words = locale === "id" ? "Segera Hadir" : "Coming Soon";
+      const other = locale === "id" ? "Coming Soon" : "Segera Hadir";
+      assert.equal(result.body.includes(words), true, `/${locale}/events: the words ${words}`);
+      assert.equal(result.body.includes(other), false, `/${locale}/events: the other locale's words ${other}`);
+      assert.equal(/<li[^>]*data-event-coming-soon[^>]*lang=/.test(result.body), false, `/${locale}/events: no lang marker on the placeholder`);
       assert.equal(robotsContent(result.body)?.includes("noindex") ?? false, false, `/${locale}/events: robots ${robotsContent(result.body)}`);
       assert.equal(result.body.includes("data-events-error"), false, `/${locale}/events: error state`);
     }
@@ -346,7 +349,7 @@ describe("Events (M8-02: collection, index, pages, Coming Soon, registration lin
     assert.equal(comingSoonCards((await indexPage("en")).body), 2, "EN: 2 upcoming events -> 2 cards");
   });
 
-  test("ET8 the grid is 4 columns on desktop, 2 on tablet, 1 on mobile; the event image frame is 1350:1080", async () => {
+  test("ET8 the grid is 4 columns on desktop, 2 on tablet, 1 on mobile; the event image frame is portrait 1080:1350", async () => {
     const body = (await indexPage("id")).body;
     const grids = tags(body, "ul").filter((tag) => "data-event-grid" in tag);
     assert.equal(grids.length, 2, "an upcoming and a past grid");
@@ -354,7 +357,8 @@ describe("Events (M8-02: collection, index, pages, Coming Soon, registration lin
       const classes = (grid.class ?? "").split(/\s+/);
       for (const name of ["grid", "grid-cols-1", "sm:grid-cols-2", "lg:grid-cols-4"]) assert.equal(classes.includes(name), true, `grid class ${name}: ${grid.class}`);
     }
-    assert.equal(body.includes("aspect-[1350/1080]"), true, "1350x1080 aspect frame");
+    assert.equal(body.includes("aspect-[1080/1350]"), true, "1080x1350 portrait aspect frame");
+    assert.equal(body.includes("aspect-[1350/1080]"), false, "no landscape frame");
   });
 
   test("ET9 an unknown, malformed or other-locale slug answers the Mahira not-found page; the index is never a 404", async () => {

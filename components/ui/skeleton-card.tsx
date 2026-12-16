@@ -2,8 +2,8 @@
  * Placeholder card shown while a section has no content yet (M8-01,
  * DECISIONS §2.27 answers 8, 9). Decorative: `aria-hidden`, so a screen
  * reader skips it; an explanatory text goes next to the cards, not inside.
- * `label` is a visible word on the media area ("Coming Soon" on the Events
- * page). The pulse runs only when the visitor has not asked for reduced
+ * `label` is a visible word on the media area ("Segera Hadir" / "Coming Soon"
+ * on the Events page). The pulse runs only when the visitor has not asked for reduced
  * motion. Tokens only (DEC-024).
  */
 export function SkeletonCard({

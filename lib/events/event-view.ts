@@ -80,7 +80,7 @@ export type EventCard = {
   /** Date and time in the event's zone with its label (formatEventWhen). */
   when: string;
   location: string | null;
-  /** The uploaded image (1350 × 1080 by default), or null: the page shows the branded placeholder. */
+  /** The uploaded image (1080 × 1350 portrait by default), or null: the page shows the branded placeholder. */
   image: PublicationCoverImage | null;
   upcoming: boolean;
 };
