@@ -496,7 +496,7 @@ Branch lokal `feat/prelaunch-events` (M8-02, DECISIONS §2.27 "Pelaksanaan PR-B"
 - **A. Push dan PR.** Owner push `feat/prelaunch-events` dan membuka PR-B dengan basis `master` (bila PR-A sudah di-merge dan cabangnya dihapus, GitHub mengalihkan basis; periksa basis). ✅ lulus bila CI `check` hijau dan Preview **Ready** (`/id/events` 404 di Preview, wajar: Preview tanpa CMS).
 - **B. Backup.** `bun run ops:preflight`, lalu `bun run ops:backup` (§7). ✅ lulus bila `ops:backup` mencetak `PASS`.
 - **C. Migrasi.** Owner menulis "jalan". Dari checkout branch PR-B: `bun run ops:migrate` (harus hanya mendaftar `20261215_193815_prelaunch_events`), `bun run ops:migrate --apply --expect 20261215_193815_prelaunch_events`, lalu `bun run ops:migrate` lagi. ✅ lulus bila daftar kedua kosong dan `bun run ops:preflight` tetap PASS (1 Admin).
-- **D. Merge.** ✅ lulus bila Production **Ready**, `https://mahira.id/id/events` 200 dengan empat kartu "Coming Soon", dan `https://mahira.id/sitemap.xml` 200 memuat `/id/events`.
+- **D. Merge.** ✅ lulus bila Production **Ready**, `https://mahira.id/id/events` 200 dengan empat kartu "Segera Hadir" (`/en/events`: "Coming Soon"), dan `https://mahira.id/sitemap.xml` 200 memuat `/id/events`.
 
 #### Langkah Owner dari jawaban 2026-11-10 (M3-02)
 

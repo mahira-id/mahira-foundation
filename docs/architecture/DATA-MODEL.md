@@ -257,7 +257,7 @@ Koleksi Payload `events` (`payload/collections/Events.ts`, label admin "Acara", 
 | `endsAt` | date | Tidak | Tidak | Tidak boleh sebelum `startsAt` (`validateEventEnd`); tampil dalam zona `startsAt_tz`. |
 | `location` | text | Ya | Tidak | Paling panjang 200. |
 | `registrationUrl` | text | Tidak | Tidak | Hanya `https`, paling panjang 500 (`validateRegistrationUrl`); tautan luar, tanpa form di situs. |
-| `image` | upload → `media` | Tidak | Tidak | Catatan admin: bawaan 1350 × 1080 piksel (5:4). Orientasi poster potret masih terbuka (DECISIONS §2.27 butir terbuka). |
+| `image` | upload → `media` | Tidak | Tidak | Catatan admin: bawaan 1080 × 1350 piksel (potret 4:5, ukuran feed Instagram; jawaban Owner 2026-12-16, DECISIONS §2.27). Hanya catatan dan bingkai tampilan, bukan perubahan skema: tanpa migrasi baru. |
 | `enReady` | checkbox | Tidak | Tidak | Bawaan `false`; "Versi EN siap tayang". |
 | `_status` | draft/published | Tidak | Sistem | Satu status untuk ID dan EN (DEC-015); draf dengan paling banyak 25 versi (`_events_v*`). |
 
