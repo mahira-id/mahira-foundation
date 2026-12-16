@@ -90,7 +90,7 @@ test.describe("reader", () => {
     await page.goto("/en/privacy");
     await Promise.all([
       page.waitForURL("**/en/publications"),
-      page.locator('footer[data-site-footer="en"] a[data-nav-item="publications"]').click(),
+      page.locator('footer[data-site-footer="en"] a[data-nav-item="publications"]').last().click(),
     ]);
     await expect(page.locator("html")).toHaveAttribute("lang", "en");
     await expect(page.locator('footer[data-site-footer="en"]').last()).toBeVisible();
