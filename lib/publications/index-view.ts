@@ -256,7 +256,8 @@ export function inIdOrder<T extends { id: number }>(docs: T[], ids: number[]): T
  * One row (P15 A) from the page query (the homepage row fields), same rules
  * as the homepage rows: type and primary topic
  * names even for inactive terms (P5 A), authors joined, the date in the page
- * locale only with publishedAt (P4 A).
+ * locale only with publishedAt (P4 A); since M8-01 the image cover, else
+ * null (the branded placeholder, DECISIONS §2.27 answer 6).
  */
 export function toIndexItem(doc: HomePublicationDoc, locale: Locale): IndexItem {
   const home = toHomePublication(doc);
@@ -270,6 +271,7 @@ export function toIndexItem(doc: HomePublicationDoc, locale: Locale): IndexItem 
     accessLevel: home.accessLevel,
     publishedAt: home.publishedAt,
     dateLabel: home.publishedAt ? formatPublicationDate(home.publishedAt, locale) : null,
+    cover: home.cover,
   };
 }
 

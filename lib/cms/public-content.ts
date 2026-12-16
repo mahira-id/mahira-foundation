@@ -8,7 +8,7 @@ import type { Principal } from "@/lib/access/evaluator";
 import { decideFileDownload, type FileDownloadDecision } from "@/lib/access/file-download";
 import { isAuthEnabled } from "@/lib/auth/env";
 import { findPublicAbout } from "@/lib/cms/about-query";
-import { findActiveTopics, findHomepagePublications } from "@/lib/cms/homepage-query";
+import { findActiveTopics } from "@/lib/cms/homepage-query";
 import { findPublicPublication, findPublicRef, findPublicTitle } from "@/lib/cms/publication-detail-query";
 import { findLivePublicationOfFile, findPublicFile } from "@/lib/cms/publication-file-query";
 import { FileStorageError, signedFileUrl, type StoredFile } from "@/lib/cms/publication-file-storage";
@@ -25,10 +25,12 @@ import {
 import { findSitemapPublications, type SitemapPublication } from "@/lib/cms/sitemap-query";
 import { findDraftAbout, findDraftDetail, findDraftPublication, staffFromHeaders } from "@/lib/cms/staff-preview";
 import { findPublicToolkitFile } from "@/lib/cms/toolkit-file-query";
-import { readErrorLabel, toHomePublication, toHomeTopics, type HomepageData } from "@/lib/home/homepage-view";
+import { homepageIds, planHomepageTabs, toHomepageContent } from "@/lib/home/homepage-tabs";
+import { readErrorLabel, toHomeTopics, type HomepageData } from "@/lib/home/homepage-view";
 import { LOCALES, otherLocale, type Locale } from "@/lib/i18n/locales";
 import {
   catalogTexts,
+  emptyCatalog,
   isResourceVisible,
   latestTimestamp,
   learningHubPath,
@@ -111,10 +113,12 @@ export type { LearningHubSitemap, SitemapPublication };
  * Learning Hub (M3-11/12, DECISIONS §2.16): `learning-resources` and the
  * `learning-hub` global are read anonymously too (published only, public
  * types only, this locale only); a resource shows in a locale only when
- * isResourceVisible, and a locale's catalog, menu item, homepage block and
- * sitemap entries exist only with at least one visible resource. The
- * catalog, the link, the homepage block and the sitemap share one cached
- * read per locale and request. Toolkits (M3-13, DECISIONS §2.17): their
+ * isResourceVisible, and a locale's homepage block and sitemap entries
+ * exist only with at least one visible resource. Since M8-01 (DECISIONS
+ * §2.27) the catalog page exists while the CMS is on, with an empty state
+ * (`noindex`) until a resource is visible. The catalog, the link, the
+ * homepage block and the sitemap share one cached read per locale and
+ * request. Toolkits (M3-13, DECISIONS §2.17): their
  * files reach pages without any storage location (toolkitFileItems), and
  * the toolkit download route asks getPublicToolkitFileDownload, which reads
  * the file and its toolkit anonymously and only then signs a 60 s URL.
@@ -124,19 +128,26 @@ export type { LearningHubSitemap, SitemapPublication };
  */
 
 /**
- * Data of the homepage `/` (M3-04, DECISIONS §2.7): the newest Indonesian
- * publications and the active topics, read at request time. Deduplicated per
- * request by React `cache` (the hero cover and the sections both ask).
- * A failed read is logged with the error name only (P3 A) and gives
- * `{ status: "error" }`; the page still answers 200.
+ * Data of the homepage `/` (M3-04, DECISIONS §2.7; tabs since M8-01, §2.27
+ * answer 7): the newest Indonesian publication (the lead), the Publication
+ * Type tabs (up to five rows each, index order) and the active topics, read
+ * at request time. The tabs reuse the anonymous index reads of the
+ * publication index (findIndexRefs, findIndexTerms, findIndexPage), so they
+ * hold exactly the published + public Indonesian records visitors can see.
+ * Deduplicated per request by React `cache` (the hero cover and the
+ * sections both ask). A failed read is logged with the error name only
+ * (P3 A) and gives `{ status: "error" }`; the page still answers 200.
  */
 export const getHomepageData = cache(async (): Promise<HomepageData> => {
   if (!isCmsEnabled()) return { status: "off" };
   try {
     const payload = await getPayload({ config });
-    const publications = await findHomepagePublications(payload);
+    const refs = (await findIndexRefs(payload, "id")).map(toIndexRef);
+    const types = await findIndexTerms(payload, "publication-types", "id", termIds(refs).types);
+    const plan = planHomepageTabs(refs, types);
+    const docs = await findIndexPage(payload, "id", homepageIds(plan));
     const topics = await findActiveTopics(payload);
-    return { status: "ok", publications: publications.map(toHomePublication), topics: toHomeTopics(topics) };
+    return { status: "ok", ...toHomepageContent(plan, docs), topics: toHomeTopics(topics) };
   } catch (error) {
     console.error("[homepage] CMS read failed:", readErrorLabel(error));
     return { status: "error" };
@@ -480,29 +491,35 @@ function hasVisibleResource(docs: ResourceDoc[], locale: Locale): boolean {
 
 export type LearningHubCatalogResult = {
   plan: CatalogPlan;
-  /** Both catalog paths when both locales have a catalog; else {} (no hreflang). */
+  /** Both catalog paths when both locales have a visible resource; else {} (no hreflang). Always {} when `empty`. */
   alternates: Partial<Record<Locale, string>>;
+  /** No resource is visible in this locale: the page shows its empty state (`noindex`, not in the sitemap). */
+  empty: boolean;
 };
 
 /**
  * The Learning Hub catalog `/{locale}/learning-hub` (M3-12, DECISIONS §2.16
- * decisions 10A, 11A, 13A): the plan of this locale's visible resources and
- * the published catalog texts, or null when no resource is visible in this
- * locale (the page calls notFound()) or the CMS is off. Read at request
- * time, so a publish or unpublish shows on the next request. Deduplicated
- * per request by React `cache` (generateMetadata and the page). A failed
- * read is logged with the error name only and throws LearningHubReadError
- * (the page's error state, HTTP 200 + noindex). No staff preview: videos and
- * playlists are checked after publishing (decision 12A).
+ * decisions 10A, 13A; since M8-01 §2.27 the page exists while the CMS is on,
+ * superseding decision 11A for the catalog): the plan of this locale's
+ * visible resources and the published catalog texts; without a visible
+ * resource the empty catalog (emptyCatalog) with `empty: true`. Null only
+ * when the CMS is off. Read at request time, so a publish or unpublish
+ * shows on the next request. Deduplicated per request by React `cache`
+ * (generateMetadata and the page). A failed read is logged with the error
+ * name only and throws LearningHubReadError (the page's error state, HTTP
+ * 200 + noindex). No staff preview: videos and playlists are checked after
+ * publishing (decision 12A).
  */
 export const getLearningHubCatalog = cache(async (locale: Locale): Promise<LearningHubCatalogResult | null> => {
   if (!isCmsEnabled()) return null;
   try {
-    const plan = planCatalog(await readPublicResources(locale), locale, await readLearningHubTexts(locale));
-    if (!plan) return null;
+    const docs = await readPublicResources(locale);
+    const texts = await readLearningHubTexts(locale);
+    const plan = planCatalog(docs, locale, texts);
+    if (!plan) return { plan: emptyCatalog(locale, texts), alternates: {}, empty: true };
     const other = otherLocale(locale);
     const both = hasVisibleResource(await readPublicResources(other), other);
-    return { plan, alternates: both ? { [locale]: learningHubPath(locale), [other]: learningHubPath(other) } : {} };
+    return { plan, alternates: both ? { [locale]: learningHubPath(locale), [other]: learningHubPath(other) } : {}, empty: false };
   } catch (error) {
     console.error("[learning-hub] CMS read failed:", readErrorLabel(error));
     throw new LearningHubReadError();
@@ -603,22 +620,6 @@ export async function getPublicToolkitFileDownload(fileId: number, locale: Local
     throw new FileStorageError();
   }
 }
-
-/**
- * Path of this locale's Learning Hub catalog when it exists (at least one
- * visible resource), else null (decision 11A: the header and footer menu
- * item shows only then). Never throws: with the CMS off null; a failed read
- * is logged with the error name only and gives null.
- */
-export const getLearningHubHref = cache(async (locale: Locale): Promise<string | null> => {
-  if (!isCmsEnabled()) return null;
-  try {
-    return hasVisibleResource(await readPublicResources(locale), locale) ? learningHubPath(locale) : null;
-  } catch (error) {
-    console.error("[learning-hub-link] CMS read failed:", readErrorLabel(error));
-    return null;
-  }
-});
 
 export type HomeLearningHub = {
   /** `/id/learning-hub`. */

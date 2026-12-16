@@ -18,7 +18,7 @@ import {
 } from "../helpers/fixtures";
 import { assertServerUp, getPage, pageFact } from "../helpers/http";
 import { closeTestPayload, getTestPayload } from "../helpers/payload";
-import { decodeAmp, fetchAllIndexPages, indexState, robotsContent, rowSlugs } from "../helpers/publication-pages";
+import { decodeAmp, fetchAllIndexPages, indexState, inlineSegments, robotsContent, rowSlugs } from "../helpers/publication-pages";
 
 /**
  * Publication index `/{locale}/publications` (M3-05, DECISIONS §2.11 P1 A–P5 A,
@@ -58,6 +58,9 @@ const TOPIC_B = slug("topic-b");
 const TOPIC_C = slug("topic-c");
 const TOPIC_OFF = slug("topic-off");
 const TOPIC_REG = slug("topic-reg");
+/** A 1Ã—1 PNG: the image cover of the newest type-a record (M8-01 GR2). */
+const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=", "base64");
+const COVER_FILE = `${PREFIX}cover.png`;
 
 const DATED = Array.from({ length: 13 }, (_, index) => `d${String(index + 1).padStart(2, "0")}`);
 /** Expected order of the type-a ID records: d13 … d01 (d07 before d06: same date, higher id), then u2, u1. */
@@ -178,8 +181,16 @@ describe("publication index (M3-05 filters, pagination, URL state, noindex)", ()
       off: await p().create({ collection: "topics", data: { name: `${LABEL}Topik Nonaktif`, slug: TOPIC_OFF }, locale: "id", overrideAccess: true }),
     };
 
+    const cover = await p().create({
+      collection: "media",
+      data: { alt: `${LABEL}cover` },
+      file: { data: PNG, mimetype: "image/png", name: COVER_FILE, size: PNG.length },
+      depth: 0,
+      overrideAccess: true,
+    });
     for (const name of DATED) {
       const overrides: Partial<PubData> = { publishedAt: datedPublishedAt(name) };
+      if (name === "d13") overrides.coverImage = cover.id;
       if (name === "d03") overrides.topics = [topics.b.id, topics.a.id];
       if (name === "d04") overrides.topics = [topics.a.id, topics.off.id];
       await createPub(name, overrides);
@@ -198,6 +209,9 @@ describe("publication index (M3-05 filters, pagination, URL state, noindex)", ()
     try {
       if (payload) {
         hookNote(t, `cleanup at end removed ${formatCounts(await cleanupArea(payload, AREA))}`);
+        // The cover image (and its object in the media bucket, removed by the storage plugin).
+        const media = await payload.find({ collection: "media", where: { filename: { like: PREFIX } }, depth: 0, pagination: false, overrideAccess: true });
+        for (const doc of media.docs) await payload.delete({ collection: "media", id: doc.id, overrideAccess: true });
         await assertOwnerIntact(payload);
         const left = await countLeftovers(payload, AREA);
         if (totalOf(left) !== 0) throw new Error(`fixtures left after cleanup: ${formatCounts(left)}`);
@@ -321,6 +335,91 @@ describe("publication index (M3-05 filters, pagination, URL state, noindex)", ()
     assert.equal(all.slugs.filter((rowSlug) => rowSlug.startsWith(PREFIX)).join(","), [slug("en-2"), slug("en-1")].join(","), "only the EN fixtures");
   });
 
+  // ---- M8-01 (DECISIONS Â§2.27 requests 1, 2; answers 4, 5, 6): grid view, covers, metadata line, 2-line summary
+  const GR_BASE = `/id/publications?type=${TYPE_A}`;
+  /** The page with the streamed row segments put back in place. */
+  async function settled(path: string): Promise<string> {
+    return inlineSegments(await page(path));
+  }
+
+  test("GR1 ?view=grid shows the grid layout with the same rows in the same order as the list; the list stays the default", async () => {
+    const list = await page(GR_BASE);
+    // React streams a large boundary in out-of-order segments, so the raw HTML order of the grid is not the DOM order:
+    // the same rows are compared here, their DOM order in the E2E spec R6.
+    const grid = await settled(`${GR_BASE}&view=grid`);
+    assert.equal(list.includes('data-index-view="list"'), true, "list marker");
+    assert.equal(list.includes("data-index-list"), true, "list layout");
+    assert.equal(list.includes("data-index-grid"), false, "no grid in the list view");
+    assert.equal(grid.includes('data-index-view="grid"'), true, "grid marker");
+    assert.equal(grid.includes("data-index-grid"), true, "grid layout");
+    assert.equal(grid.includes("data-index-list"), false, "no list in the grid view");
+    assert.deepEqual([...rowSlugs(grid)].sort(), [...rowSlugs(list)].sort(), "same rows");
+    assert.equal(rowSlugs(grid).length, 12, "12 cards");
+    assert.deepEqual(indexState(grid), indexState(list), "same state");
+    // Four columns on desktop, two on tablet, one on mobile (answer 4).
+    assert.equal(/<ol[^>]*data-index-grid[^>]*>/.exec(grid)?.[0].includes("grid-cols-1 gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-4"), true, "grid columns 1 / 2 / 4");
+    // Any other value of view is the list, never an unknown filter.
+    const other = await settled(`${GR_BASE}&view=table`);
+    assert.equal(other.includes('data-index-view="list"'), true, "view=table is the list");
+    assert.equal(indexState(other).state, "list", "view=table is not an unknown filter");
+  });
+
+  test("GR2 the image cover shows as an <img> where a record has one, the branded placeholder (type + title, data-size=sm) elsewhere, in the list and the grid", async () => {
+    for (const view of ["", "&view=grid"]) {
+      const html = await settled(`${GR_BASE}${view}`);
+      const images = [...html.matchAll(/<div[^>]*data-publication-cover="image"[^>]*>[\s\S]*?<\/div>/g)].map((match) => match[0]);
+      assert.equal(images.length, 1, `${view || "list"}: one image cover`);
+      assert.equal(images[0]?.includes(COVER_FILE), true, `${view || "list"}: the cover file in the <img>`);
+      assert.equal(images[0]?.includes(`alt="${LABEL}cover"`), true, `${view || "list"}: the editor's alt text`);
+      const placeholders = html.match(/<div[^>]*class="publication-cover[^"]*"[^>]*data-size="sm"/g) ?? [];
+      assert.equal(placeholders.length, 11, `${view || "list"}: 11 placeholders on the 12 rows`);
+      assert.equal(html.includes(`${LABEL}Jenis A`), true, `${view || "list"}: the Publication Type on the placeholder`);
+    }
+  });
+
+  test("GR3 filters form, pagination, clear and toggle links keep view=grid; the toggle marks the current layout", async () => {
+    const html = await settled(`${GR_BASE}&view=grid`);
+    assert.equal(/<input[^>]*name="view"[^>]*value="grid"/.test(html) || /<input[^>]*value="grid"[^>]*name="view"/.test(html), true, "hidden view input in the filters form");
+    assert.deepEqual(paginationHrefs(html), [`${GR_BASE}&page=2&view=grid`, `${GR_BASE}&page=2&view=grid`], "pagination keeps view=grid");
+    const toggle = /<nav[^>]*data-index-view-toggle[^>]*>([\s\S]*?)<\/nav>/.exec(html)?.[1] ?? "";
+    const links = [...toggle.matchAll(/<a\s[^>]*>/g)].map((match) => match[0]);
+    assert.equal(links.length, 2, "two toggle links");
+    assert.equal(links[0]?.includes(`href="${GR_BASE}"`) && !links[0].includes("aria-current"), true, `list link: ${links[0]}`);
+    assert.equal(links[1]?.includes(`href="${GR_BASE}&amp;view=grid"`) && links[1].includes('aria-current="true"'), true, `grid link: ${links[1]}`);
+    const list = await settled(GR_BASE);
+    assert.equal(/<input[^>]*name="view"/.test(list), false, "no hidden view input in the list view");
+    assert.equal(paginationHrefs(list).every((href) => !href.includes("view=")), true, "list pagination has no view");
+    // Clear link of a filtered grid goes to the unfiltered grid.
+    assert.equal(html.includes('href="/id/publications?view=grid"'), true, "clear link keeps view=grid");
+  });
+
+  test("GR4 each row has a metadata line (type, date) inside the text column, a summary clamped to 2 lines, and no date for an undated record", async () => {
+    for (const view of ["", "&view=grid"]) {
+      const html = await settled(`${GR_BASE}${view}`);
+      const metas = [...html.matchAll(/<p[^>]*data-index-meta[^>]*>([\s\S]*?)<\/p>/g)].map((match) => match[1] as string);
+      assert.equal(metas.length, 12, `${view || "list"}: 12 metadata lines`);
+      for (const meta of metas) {
+        assert.equal(meta.includes(`${LABEL}Jenis A`), true, `${view || "list"}: type in the metadata line`);
+        assert.equal(/<time[^>]*datetime="[^"]+"/i.test(meta), true, `${view || "list"}: <time> in the metadata line of a dated row`);
+      }
+      assert.equal((html.match(/line-clamp-2/g) ?? []).length >= 12, true, `${view || "list"}: summaries clamped to 2 lines`);
+      assert.equal(html.includes("line-clamp-3"), false, `${view || "list"}: no 3-line clamp`);
+      const undated = await settled(`${GR_BASE}&page=2${view}`);
+      const rows = [...undated.matchAll(/<p[^>]*data-index-meta[^>]*>([\s\S]*?)<\/p>/g)].map((match) => match[1] as string);
+      assert.equal(rows.length, 3, `${view || "list"} page 2: d01, u2, u1`);
+      assert.equal(rows.slice(1).every((meta) => !meta.includes("<time")), true, `${view || "list"}: no <time> on undated rows`);
+    }
+  });
+
+  test("GR5 canonical of ?view=grid is the list URL (also with page), and view alone keeps the page indexable", async () => {
+    const canonical = (html: string) => /<link[^>]*rel="canonical"[^>]*href="([^"]+)"/.exec(html)?.[1] ?? "";
+    const plain = await settled("/id/publications?view=grid");
+    assert.equal(canonical(plain).endsWith("/id/publications"), true, `canonical of ?view=grid: ${canonical(plain)}`);
+    assert.equal(robotsContent(plain), null, "?view=grid alone is indexable");
+    const second = await settled("/id/publications?view=grid&page=2");
+    assert.equal(canonical(second).endsWith("/id/publications?page=2"), true, `canonical of ?view=grid&page=2: ${canonical(second)}`);
+    assert.equal(second.includes("view=grid&amp;page") || canonical(second).includes("view"), false, "view is not in the canonical");
+  });
   test("IX10 no staff or internal field names in the index HTML", async () => {
     for (const path of [`/id/publications?type=${TYPE_A}`, `/id/publications?type=${TYPE_A}&page=2`, `/en/publications?type=${TYPE_A}`, "/id/publications"]) {
       const html = await page(path);

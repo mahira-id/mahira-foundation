@@ -3,7 +3,7 @@ import Link from "next/link";
 
 import { getDictionary } from "@/lib/i18n/dictionaries";
 import type { Locale } from "@/lib/i18n/locales";
-import { hasFilter, SEARCH_MAX_LENGTH, type IndexFilterKey, type IndexQuery } from "@/lib/publications/index-params";
+import { hasFilter, indexHref, SEARCH_MAX_LENGTH, type IndexFilterKey, type IndexQuery } from "@/lib/publications/index-params";
 import type { IndexFacets, IndexOption } from "@/lib/publications/index-view";
 
 /**
@@ -89,13 +89,14 @@ export function IndexFilters({
               </div>
             );
           })}
+          {query.view === "grid" ? <input name="view" type="hidden" value="grid" /> : null}
           <button className="btn btn-primary min-h-11" type="submit">
             {dictionary.apply}
           </button>
         </Form>
       ) : null}
       {filtered ? (
-        <Link className="min-h-11 py-3 text-sm font-semibold text-brand-700 underline underline-offset-4" href={`/${locale}/publications`}>
+        <Link className="min-h-11 py-3 text-sm font-semibold text-brand-700 underline underline-offset-4" href={indexHref(locale, {}, 1, query.view)}>
           {query.q ? dictionary.clearSearch : dictionary.clear}
         </Link>
       ) : null}

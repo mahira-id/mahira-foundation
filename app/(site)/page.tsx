@@ -1,24 +1,20 @@
 import type { Metadata } from "next";
 import { connection } from "next/server";
 import { Suspense } from "react";
-
 import { MahiraMark } from "@/components/brand/mahira";
 import { HeroCover } from "@/components/home/hero-cover";
 import { HomeAboutLink } from "@/components/home/home-about-link";
-import { HomeLearningHub, HomeNavLearningHub } from "@/components/home/home-learning-hub";
-import { LatestPublications } from "@/components/home/latest-publications";
-import { PublicationLead } from "@/components/home/publication-lead";
+import { HomePublicationRows } from "@/components/home/home-publication-rows";
+import { PublicationTabs } from "@/components/home/publication-tabs";
 import { SectionHeader } from "@/components/home/section-header";
+import { StartHereCards } from "@/components/home/start-here-cards";
 import { TopicIndex } from "@/components/home/topic-index";
-import { Footer } from "@/components/site/footer";
-import { Header } from "@/components/site/header";
+import { HomeFooter, HomeHeader } from "@/components/site/home-header";
 import { ArrowIcon } from "@/components/ui/icons";
-import { isAuthEnabled } from "@/lib/auth/env";
-import { authPagePath } from "@/lib/auth/routes";
 import { getHomepageData } from "@/lib/cms/public-content";
-import { getDictionary } from "@/lib/i18n/dictionaries";
 import { planHomepage, type HomepagePlan } from "@/lib/home/homepage-view";
 import { principles } from "@/lib/landing-content";
+import { indexHref } from "@/lib/publications/index-params";
 import { homeMetadata } from "@/lib/seo/metadata";
 import { isCmsEnabled } from "@/payload/env";
 
@@ -27,21 +23,22 @@ export const metadata: Metadata = homeMetadata();
 
 /**
  * Homepage `/` (M3-04, DECISIONS §2.7). Hero, Tentang, principles and the
- * closing CTA are static approved copy; the lead, the index and "Bidang
- * kerja" come from the CMS at request time when it is on (P1 A, P3 A). With
- * the CMS off the page is fully static and shows the empty notice.
+ * closing CTA are static approved copy; the hero cover, the publication tabs
+ * (one per Publication Type, M8-01, §2.27 answer 7) and "Bidang kerja" come
+ * from the CMS at request time when it is on (P1 A, P3 A). With the CMS off
+ * the page is fully static and shows the empty notice. The header and footer
+ * menus open pages (HomeHeader, HomeFooter); "Mulai dari sini" shows
+ * Learning Hub cards or skeleton cards (answer 8) and is the only Learning
+ * Hub block of the page (the old block was removed, §2.27 answer 3 of
+ * 2026-12-16).
  */
 export default function Home() {
   const cmsOn = isCmsEnabled();
-  const accountsOn = isAuthEnabled();
 
   return (
     <>
-      <Header
-        learningHubDesktop={cmsOn ? <HomeNavLearningHub variant="desktop" /> : undefined}
-        learningHubMobile={cmsOn ? <HomeNavLearningHub variant="mobile" /> : undefined}
-        account={accountsOn ? { href: authPagePath("id", "account"), label: getDictionary("id").account.navLabel } : undefined}
-      />
+      <HomeHeader />
+
       <main id="main">
         <section
           aria-labelledby="beranda-heading"
@@ -97,7 +94,6 @@ export default function Home() {
               )}
             </div>
           </div>
-
           <div className="relative h-1 bg-brand-700">
             <span className="absolute inset-y-0 left-0 w-24 bg-orange" />
           </div>
@@ -108,10 +104,9 @@ export default function Home() {
             <HomeCmsSections />
           </Suspense>
         ) : (
-          <HomeSections plan={planHomepage({ status: "off" })} />
+          <HomeSections cmsOn={false} plan={planHomepage({ status: "off" })} />
         )}
 
-        {cmsOn ? <HomeLearningHub /> : null}
 
         <section
           aria-labelledby="tentang-heading"
@@ -135,7 +130,6 @@ export default function Home() {
                 >
                   Pengetahuan yang baik lahir dari pertanyaan yang tepat.
                 </h2>
-
                 <div className="mt-10 grid gap-10 md:grid-cols-2 md:gap-14">
                   <div>
                     <div className="space-y-5 text-base leading-relaxed text-silver">
@@ -158,7 +152,6 @@ export default function Home() {
                     </a>
                     {cmsOn ? <HomeAboutLink /> : null}
                   </div>
-
                   <div>
                     <h3 className="eyebrow text-silver">Prinsip kerja</h3>
                     <ol className="mt-4 border-y border-white/15">
@@ -218,10 +211,12 @@ export default function Home() {
                 </a>
               </div>
             </div>
+            <StartHereCards />
           </div>
         </section>
       </main>
-      <Footer learningHubItem={cmsOn ? <HomeNavLearningHub variant="footer" /> : undefined} />
+
+      <HomeFooter />
     </>
   );
 }
@@ -234,7 +229,7 @@ async function HomeHeroCover() {
 
 async function HomeCmsSections() {
   await connection();
-  return <HomeSections plan={planHomepage(await getHomepageData())} />;
+  return <HomeSections cmsOn plan={planHomepage(await getHomepageData())} />;
 }
 
 const NOTICE_TEXT = {
@@ -248,10 +243,11 @@ function PublicationsHeader({ withIndexLink }: { withIndexLink: boolean }) {
       action={
         withIndexLink ? (
           <a
-            className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.14em] text-brand-700 transition-colors hover:text-brand-900"
-            href="#indeks-publikasi"
+            className="inline-flex min-h-11 items-center gap-2 text-xs font-bold uppercase tracking-[0.14em] text-brand-700 transition-colors hover:text-brand-900"
+            data-home-all-publications
+            href={indexHref("id", {}, 1)}
           >
-            Lihat indeks
+            Lihat semua publikasi
             <ArrowIcon className="h-3.5 w-3.5" />
           </a>
         ) : undefined
@@ -283,7 +279,7 @@ function PublicationsLoading() {
   );
 }
 
-function HomeSections({ plan }: { plan: HomepagePlan }) {
+function HomeSections({ plan, cmsOn }: { plan: HomepagePlan; cmsOn: boolean }) {
   return (
     <>
       <section
@@ -292,7 +288,7 @@ function HomeSections({ plan }: { plan: HomepagePlan }) {
         id="publikasi"
       >
         <div className="container-editorial">
-          <PublicationsHeader withIndexLink={plan.latest.length > 0} />
+          <PublicationsHeader withIndexLink={cmsOn && plan.notice === null} />
           {plan.notice ? (
             <div className="mt-10 grid lg:grid-cols-12 lg:gap-8">
               <p
@@ -302,34 +298,17 @@ function HomeSections({ plan }: { plan: HomepagePlan }) {
                 {NOTICE_TEXT[plan.notice]}
               </p>
             </div>
-          ) : plan.lead ? (
-            <PublicationLead publication={plan.lead} />
+          ) : plan.tabs.length > 0 ? (
+            <PublicationTabs
+              label="Jenis publikasi"
+              panels={plan.tabs.map((tab) => (
+                <HomePublicationRows key={tab.slug} tab={tab} />
+              ))}
+              tabs={plan.tabs.map((tab) => ({ key: tab.slug, label: tab.name }))}
+            />
           ) : null}
         </div>
       </section>
-
-      {plan.latest.length > 0 ? (
-        <section
-          aria-labelledby="indeks-publikasi-heading"
-          className="bg-white pb-20 md:pb-28"
-          id="indeks-publikasi"
-        >
-          <div className="container-editorial">
-            <SectionHeader
-              action={
-                <span className="text-[0.6875rem] font-bold uppercase tracking-[0.14em] text-muted">
-                  Klik baris untuk ringkasan
-                </span>
-              }
-              description="Publikasi terbaru dalam Bahasa Indonesia. Buka baris untuk membaca ringkasannya."
-              id="indeks-publikasi-heading"
-              label="Indeks"
-              title="Publikasi terbaru."
-            />
-            <LatestPublications items={plan.latest} />
-          </div>
-        </section>
-      ) : null}
 
       {plan.topics.length > 0 ? (
         <section

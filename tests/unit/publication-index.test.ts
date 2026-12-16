@@ -5,7 +5,7 @@ import type { Payload } from "payload";
 
 import { findIndexPage, findIndexRefs, findIndexTerms } from "../../lib/cms/publication-index-query";
 import type { HomePublicationDoc } from "../../lib/home/homepage-view";
-import { PAGE_SIZE, indexHref, parsePage, readIndexQuery, type IndexQuery } from "../../lib/publications/index-params";
+import { PAGE_SIZE, hasFilter, indexHref, parsePage, readIndexQuery, type IndexQuery } from "../../lib/publications/index-params";
 import {
   buildFacets,
   indexNoindex,
@@ -111,6 +111,19 @@ describe("lib/publications/index-params.ts", () => {
     assert.deepEqual(readIndexQuery({}), {});
   });
 
+  test("GRU1 readIndexQuery view (M8-01): only exactly `grid` is kept (first value of a repeat); anything else is the list, never a filter", () => {
+    assert.deepEqual(readIndexQuery({ view: "grid" }), { view: "grid" });
+    assert.deepEqual(readIndexQuery({ view: ["grid", "x"] }), { view: "grid" });
+    assert.deepEqual(readIndexQuery({ type: "k", view: "grid", page: "2" }), { type: "k", page: "2", view: "grid" });
+    for (const view of ["GRID", "list", "", " grid", "grid ", "1"]) {
+      assert.deepEqual(readIndexQuery({ view }), {}, `view=${JSON.stringify(view)} is dropped`);
+    }
+    assert.deepEqual(readIndexQuery({ view: ["x", "grid"] }), {}, "first value decides");
+    const plan = planIndex({ query: readIndexQuery({ view: "GRID" }), refs: [ref(1)], facets: facetsOf([ref(1)]) });
+    assert.equal(plan.state, "list", "an unknown view value is not an unknown filter");
+    assert.deepEqual(plan.unknown, []);
+  });
+
   test("IXU2 parsePage: absent 1, positive integers only (no leading zero, at most 6 digits)", () => {
     assert.equal(parsePage(undefined), 1);
     assert.equal(parsePage("3"), 3);
@@ -126,6 +139,25 @@ describe("lib/publications/index-params.ts", () => {
     assert.equal(indexHref("en", { type: "", topic: "t", year: "" }, 3), "/en/publications?topic=t&page=3");
     assert.equal(indexHref("en", {}, 1), "/en/publications");
     assert.equal(indexHref("id", {}, 2), "/id/publications?page=2");
+  });
+
+  test("GRU2 indexHref view (M8-01): `view=grid` last, after page; page 1 without `page`; no view = the list URL", () => {
+    assert.equal(indexHref("id", {}, 1, "grid"), "/id/publications?view=grid");
+    assert.equal(indexHref("id", {}, 2, "grid"), "/id/publications?page=2&view=grid");
+    assert.equal(
+      indexHref("en", { year: "2090", q: "air", topic: "t", type: "k" }, 3, "grid"),
+      "/en/publications?q=air&type=k&topic=t&year=2090&page=3&view=grid",
+    );
+    assert.equal(indexHref("id", { type: "k" }, 1, undefined), "/id/publications?type=k");
+  });
+
+  test("GRU3 hasFilter / indexNoindex ignore view: the grid of an indexable list stays indexable", () => {
+    assert.equal(hasFilter({ view: "grid" }), false);
+    assert.equal(hasFilter({ view: "grid", page: "2" }), false);
+    assert.equal(hasFilter({ view: "grid", type: "k" }), true);
+    assert.equal(indexNoindex(readIndexQuery({ view: "grid" }), "list"), false);
+    assert.equal(indexNoindex(readIndexQuery({ view: "grid", page: "2" }), "list"), false);
+    assert.equal(indexNoindex(readIndexQuery({ view: "grid", q: "air" }), "list"), true);
   });
 });
 
@@ -264,7 +296,13 @@ describe("lib/publications/index-view.ts", () => {
       accessLevel: "public",
       publishedAt: "2026-10-27T18:30:00.000Z",
       dateLabel: "28 Okt 2026",
+      cover: null,
     });
+    const image = { url: "https://example.invalid/media/c.webp", alt: "Sampul", mimeType: "image/webp", width: 900, height: 1200 };
+    assert.deepEqual(toIndexItem(homeDoc({ coverImage: image }), "en").cover, { url: image.url, alt: "Sampul", width: 900, height: 1200 }, "GRU5 index cover");
+    for (const coverImage of [3, { ...image, mimeType: "application/pdf" }, { ...image, width: undefined }]) {
+      assert.equal(toIndexItem(homeDoc({ coverImage }), "id").cover, null, `GRU5 no cover for ${JSON.stringify(coverImage)}`);
+    }
     assert.equal(toIndexItem(homeDoc(), "en").dateLabel, "28 Oct 2026", "en-GB, WIB (UTC: 27 Oct)");
     assert.equal(toIndexItem(homeDoc({ publishedAt: "2090-01-04T18:00:00Z" }), "en").dateLabel, "05 Jan 2090");
     assert.equal(toIndexItem(homeDoc({ publishedAt: "2026-05-04T03:00:00Z" }), "id").dateLabel, "04 Mei 2026");
@@ -333,7 +371,9 @@ describe("lib/cms/publication-index-query.ts", () => {
       "publication-types": { name: true },
       topics: { name: true },
       authors: { displayName: true },
+      media: { url: true, alt: true, width: true, height: true, mimeType: true, filename: true, prefix: true, _objectKey: true },
     });
+    assert.equal((rows.select as Record<string, unknown>).coverImage, true, "the rows select the cover (M8-01)");
     assertAnonymousRead(rows, "page", "id", true);
   });
 });

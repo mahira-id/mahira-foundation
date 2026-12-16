@@ -5,9 +5,10 @@ import { connection } from "next/server";
 import { Suspense, type ReactNode } from "react";
 import { IndexFilters } from "@/components/publication/index-filters";
 import { IndexPagination } from "@/components/publication/index-pagination";
+import { PublicationGrid } from "@/components/publication/publication-grid";
 import { PublicationList } from "@/components/publication/publication-list";
+import { ViewToggle } from "@/components/publication/view-toggle";
 import { AboutNavLink } from "@/components/site/header-about-link";
-import { LearningHubNavLink } from "@/components/site/header-learning-hub-link";
 import { LocaleHeader } from "@/components/site/locale-header";
 import { getPublicationIndex } from "@/lib/cms/public-content";
 import { getDictionary } from "@/lib/i18n/dictionaries";
@@ -24,8 +25,10 @@ import { isCmsEnabled } from "@/payload/env";
  * every state answers 200 and the invalid ones get `noindex, follow`
  * through generateMetadata. SEO (M3-07, DEC-021): lib/seo/metadata.ts
  * indexMetadata (self canonical without `?page=1`, hreflang on page 1).
+ * M8-01 (DECISIONS §2.27 answer 5): `?view=grid` shows the same rows as a
+ * grid; the list is the default. `view` is display only: it is never a
+ * filter and the canonical is the list URL.
  */
-
 type SearchParams = Record<string, string | string[] | undefined>;
 type Props = { params: Promise<{ locale: string }>; searchParams: Promise<SearchParams> };
 
@@ -49,10 +52,9 @@ export default async function PublicationsPage({ params, searchParams }: Props) 
   const { locale } = await params;
   if (!isLocale(locale) || !isCmsEnabled()) notFound();
   const dictionary = getDictionary(locale);
-
   return (
     <>
-      <LocaleHeader learningHubLink={<LearningHubNavLink locale={locale} />} aboutLink={<AboutNavLink locale={locale} />} locale={locale} />
+      <LocaleHeader aboutLink={<AboutNavLink locale={locale} />} current="publications" locale={locale} />
       <main id="main" className="container-editorial py-16">
         <h1 className="text-4xl font-bold tracking-tight">{dictionary.publications.title}</h1>
         <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted">{dictionary.publications.intro}</p>
@@ -74,7 +76,6 @@ async function PublicationIndexResults({ locale, searchParams }: { locale: Local
   const query = readIndexQuery(await searchParams);
   const result = await getPublicationIndex(locale, query.q, query.type, query.topic, query.year, query.page);
   const dictionary = getDictionary(locale).publications;
-
   if (result.status !== "ok") {
     return (
       <div data-index-state="error">
@@ -84,14 +85,13 @@ async function PublicationIndexResults({ locale, searchParams }: { locale: Local
       </div>
     );
   }
-
   const { plan, items, facets } = result;
+  const view = query.view;
   const clearLink = (
-    <Link className="mt-3 inline-block font-semibold text-brand-700 underline underline-offset-4" href={`/${locale}/publications`}>
+    <Link className="mt-3 inline-block font-semibold text-brand-700 underline underline-offset-4" href={indexHref(locale, {}, 1, view)}>
       {query.q ? dictionary.clearSearch : dictionary.clear}
     </Link>
   );
-
   return (
     <div
       data-index-page={plan.page}
@@ -99,17 +99,21 @@ async function PublicationIndexResults({ locale, searchParams }: { locale: Local
       data-index-state={plan.state}
       data-index-total={plan.total}
       data-index-unknown={plan.unknown.length > 0 ? plan.unknown.join(",") : undefined}
+      data-index-view={view === "grid" ? "grid" : "list"}
     >
       <IndexFilters facets={facets} locale={locale} query={query} searchable={plan.state !== "empty"} />
       {plan.state === "list" || plan.state === "no-results" ? (
-        <p aria-live="polite" className="mt-6 text-sm font-semibold text-muted">
-          {dictionary.count(plan.total)}
-        </p>
+        <div className="mt-6 flex flex-wrap items-center justify-between gap-4">
+          <p aria-live="polite" className="text-sm font-semibold text-muted">
+            {dictionary.count(plan.total)}
+          </p>
+          {plan.state === "list" ? <ViewToggle filters={plan.filters} locale={locale} page={plan.page} view={view} /> : null}
+        </div>
       ) : null}
       {plan.state === "list" ? (
         <>
-          <PublicationList items={items} locale={locale} />
-          <IndexPagination filters={plan.filters} locale={locale} page={plan.page} pageCount={plan.pageCount} />
+          {view === "grid" ? <PublicationGrid items={items} locale={locale} /> : <PublicationList items={items} locale={locale} />}
+          <IndexPagination filters={plan.filters} locale={locale} page={plan.page} pageCount={plan.pageCount} view={view} />
         </>
       ) : null}
       {plan.state === "empty" ? (
@@ -134,7 +138,7 @@ async function PublicationIndexResults({ locale, searchParams }: { locale: Local
           <p>{dictionary.pageNotFound}</p>
           <Link
             className="mt-3 inline-block font-semibold text-brand-700 underline underline-offset-4"
-            href={indexHref(locale, plan.filters, 1)}
+            href={indexHref(locale, plan.filters, 1, view)}
           >
             {dictionary.firstPage}
           </Link>

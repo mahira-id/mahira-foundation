@@ -12,9 +12,10 @@ import type { CatalogPlan } from "@/lib/learning-hub/catalog-view";
  * Hub") with the intro, the toolkit section `section[data-lh-toolkits]`
  * only when it has cards (M3-13, DECISIONS §2.17 decision 6A: before the themes), then one
  * `section[data-lh-theme="<topic id>"]` per theme with an H2 (the Topic
- * name), the Topic description and its cards.
+ * name), the Topic description and its cards. `empty` (M8-01, DECISIONS
+ * §2.27: no visible resource) adds `p[data-lh-empty]` with the dictionary text.
  */
-export function LearningHubCatalog({ plan }: { plan: CatalogPlan }) {
+export function LearningHubCatalog({ plan, empty = false }: { plan: CatalogPlan; empty?: boolean }) {
   const labels = getDictionary(plan.locale).learningHub;
   return (
     <main data-lh-page="catalog" id="main">
@@ -38,6 +39,15 @@ export function LearningHubCatalog({ plan }: { plan: CatalogPlan }) {
           <span className="absolute inset-y-0 left-0 w-24 bg-orange" />
         </div>
       </header>
+      {empty ? (
+        <section className="section-space bg-white" data-lh-empty-section>
+          <div className="container-editorial">
+            <p className="max-w-2xl text-lg leading-relaxed text-ink-soft" data-lh-empty>
+              {labels.empty}
+            </p>
+          </div>
+        </section>
+      ) : null}
       {plan.toolkits.length > 0 ? (
         <section className="section-space bg-silver" data-lh-toolkits>
           <div className="container-editorial">

@@ -232,23 +232,23 @@ describe(`env gate over HTTP (GATE_MODE=${MODE || "unset"})`, () => {
     // M3-04 (DECISIONS §2.7 P1, P2, P8): no sample publication, author, topic,
     // Learning Hub block or menu item. Case-sensitive: the metadata keyword
     // "learning hub" (app/(site)/layout.tsx) stays; M3-07 left the keywords as they were.
-    // M3-12 (DECISIONS §2.16 decision 11A, §2.7 P2 A): the "Learning Hub" text
-    // and link appear on `/` only with the CMS on and an Indonesian catalog
-    // (the homepage block, which carries `data-home-learning-hub`). With the
-    // CMS off (off, prod) they never appear; with it on and no visible
-    // resource there is none either (the block and the menu items are absent
-    // together, never one without the other).
-    const block = CMS_ON && home.body.includes("data-home-learning-hub");
-    const menu = CMS_ON && home.body.includes("data-home-nav-learning-hub");
-    assert.equal(menu, block, "menu items and block of the Learning Hub appear together (decision 11A)");
+    // M3-12 (DECISIONS §2.16 decision 11A, §2.7 P2 A) as changed by M8-01
+    // (§2.27 request 6): the "Learning Hub" menu items (header and footer,
+    // `data-nav-item="learning-hub"`) show whenever the CMS is on, also
+    // without content; with the CMS off (off, prod) they do not appear. The
+    // old homepage block (`data-home-learning-hub`) was removed on
+    // 2026-12-16 (§2.27 answer 3): "Mulai dari sini" is the only block.
+    assert.equal(home.body.includes("data-home-learning-hub"), false, "the old Learning Hub block is gone from /");
+    const menuCount = home.body.match(/data-nav-item="learning-hub"/g)?.length ?? 0;
+    assert.equal(menuCount >= 2, CMS_ON, `Learning Hub menu items (header and footer) on / with the CMS ${CMS_ON ? "on" : "off"}: ${menuCount}`);
     for (const sample of SAMPLE_TEXTS) {
-      if (sample === "Learning Hub" && block) continue;
+      if (sample === "Learning Hub" && CMS_ON) continue;
       assert.equal(home.body.includes(sample), false, `sample text "${sample}" on /`);
     }
-    if (block) {
-      assert.equal(home.body.includes('href="/id/learning-hub"'), true, "block links to /id/learning-hub");
+    if (CMS_ON) {
+      assert.equal(home.body.includes('href="/id/learning-hub"'), true, "menu links to /id/learning-hub");
     } else {
-      assert.equal(home.body.includes("/learning-hub"), false, "no Learning Hub link on / without the block");
+      assert.equal(home.body.includes("/learning-hub"), false, "no Learning Hub link on / with the CMS off");
     }
   });
 
@@ -439,6 +439,27 @@ describe(`env gate over HTTP (GATE_MODE=${MODE || "unset"})`, () => {
     assert.match(home.body, /<a[^>]*data-footer-privacy[^>]*href="\/id\/privacy"|<a[^>]*href="\/id\/privacy"[^>]*data-footer-privacy/, "footer link");
   });
 
+  // M8-01 (DECISIONS §2.27, Owner answer 2 of 2026-12-16): the locale pages have the footer in every mode.
+  // It is in the page locale; with the CMS off only "Beranda" is listed (the other pages answer 404);
+  // English pages mark every link to the Indonesian homepage `hrefLang="id"` (DEC-005).
+  for (const locale of ["id", "en"] as const) {
+    test(`G14.4.${locale} GET /${locale}/privacy: footer in ${locale}, privacy link, ${CMS_ON ? "page links" : "no page links"}, hrefLang rule`, async () => {
+      const result = await request("GET", `/${locale}/privacy`);
+      assert.equal(result.status, 200);
+      const footers = [...result.body.matchAll(/<footer\s[^>]*data-site-footer="([^"]+)"[^>]*>([\s\S]*?)<\/footer>/g)];
+      assert.equal(footers.length >= 1, true, "footer present");
+      for (const footer of footers) assert.equal(footer[1], locale, "footer locale");
+      const html = footers[footers.length - 1]?.[2] ?? "";
+      assert.equal(html.includes(locale === "id" ? "Seluruh hak cipta" : "All rights reserved"), true, "copyright line in the page locale");
+      assert.equal(html.includes(`href="/${locale}/privacy"`), true, "privacy link in the page locale");
+      const homeTag = /<a\s[^>]*data-nav-item="home"[^>]*>/.exec(html)?.[0] ?? "";
+      assert.equal(homeTag.includes('href="/"'), true, `home item: ${homeTag}`);
+      assert.equal(/hreflang="id"/i.test(homeTag), locale === "en", `hrefLang on the home item of /${locale}: ${homeTag}`);
+      assert.equal(html.includes(`href="/${locale}/publications"`), CMS_ON, "publication index link only with the CMS on");
+      assert.equal(html.includes(`href="/${locale}/learning-hub"`), CMS_ON, "Learning Hub link only with the CMS on");
+      assert.equal(html.includes("segera"), false, "the language note belongs to the homepage footer only");
+    });
+  }
   if (CMS_OFF) {
     for (const [index, path] of ["/og/id/publications", "/og/en/publications/gate-check"].entries()) {
       test(`G9.${index + 5} GET ${path} with the CMS off: 404`, async () => {

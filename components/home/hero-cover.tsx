@@ -10,7 +10,7 @@ const coverClassName = "relative mx-auto w-[88%] rotate-2 ring-1 ring-white/25 s
  */
 export function HeroCover({ lead }: { lead: HomePublication | null }) {
   return (
-    <div className="relative mx-auto max-w-[17rem] sm:max-w-[21rem] lg:mr-0 lg:ml-auto lg:max-w-none">
+    <div className="relative mx-auto max-w-[17rem] sm:max-w-[21rem] lg:mr-0 lg:ml-auto lg:max-w-none" {...(lead ? { "data-home-lead": lead.slug } : {})}>
       <div
         aria-hidden="true"
         className="publication-cover absolute top-5 left-0 hidden w-[84%] -rotate-3 opacity-90 sm:flex"

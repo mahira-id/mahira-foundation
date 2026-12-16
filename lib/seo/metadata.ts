@@ -158,7 +158,9 @@ export function aboutMetadata(about: AboutPage, alternates: Partial<Record<Local
  * a self canonical `/{locale}/learning-hub`; hreflang only when both
  * locales' catalogs exist (`alternates` from getLearningHubCatalog, {}
  * otherwise); Open Graph `website` with the generated site image `/og/site`.
- * No JSON-LD (no `VideoObject`, consistent with PUB-OQ-39).
+ * No JSON-LD (no `VideoObject`, consistent with PUB-OQ-39). The empty
+ * catalog (no card, emptyCatalog; M8-01, §2.27) is `noindex, follow`
+ * without canonical and hreflang, like the noindex index URLs.
  */
 export function learningHubMetadata(plan: CatalogPlan, alternates: Partial<Record<Locale, string>>): Metadata {
   const { locale } = plan;
@@ -166,13 +168,16 @@ export function learningHubMetadata(plan: CatalogPlan, alternates: Partial<Recor
   const counterpart = alternates[otherLocale(locale)];
   const description = plan.seoDescription ?? undefined;
   const ogTitle = plan.seoTitle ?? `${plan.title} — ${SITE_NAME}`;
+  const og = social({ type: "website", locale, title: ogTitle, description, url: canonical, image: generatedImage("/og/site", SITE_NAME) });
+  const title = plan.seoTitle ? { absolute: plan.seoTitle } : plan.title;
+  if (plan.cardCount === 0) return { title, description, robots: NOINDEX_FOLLOW, ...og };
   return {
-    title: plan.seoTitle ? { absolute: plan.seoTitle } : plan.title,
+    title,
     description,
     alternates: counterpart
       ? { canonical, languages: { [locale]: canonical, [otherLocale(locale)]: counterpart } }
       : { canonical },
-    ...social({ type: "website", locale, title: ogTitle, description, url: canonical, image: generatedImage("/og/site", SITE_NAME) }),
+    ...og,
   };
 }
 

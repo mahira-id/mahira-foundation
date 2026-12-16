@@ -1,13 +1,17 @@
+import { coverOf, type MediaRelation, type PublicationCoverImage } from "@/lib/publications/cover";
 import { formatPublicationDate as formatLocaleDate, publicationYear } from "@/lib/publications/dates";
 import type { Publication } from "@/payload/payload-types";
 
 /**
- * Homepage view model (M3-04, DECISIONS §2.7). Pure: no I/O, no Payload
- * import at runtime. lib/cms/public-content.ts reads the CMS and maps the
- * documents through these functions; app/(site)/page.tsx renders the plan.
+ * Homepage view model (M3-04, DECISIONS §2.7; tabs by Publication Type since
+ * M8-01, §2.27 answer 7). Pure: no I/O, no Payload import at runtime.
+ * lib/cms/public-content.ts reads the CMS and maps the documents through
+ * these functions and lib/home/homepage-tabs.ts; app/(site)/page.tsx
+ * renders the plan.
  */
-export const HOME_PUBLICATION_LIMIT = 5; // lead + 4
-export const HOME_LATEST_LIMIT = 4;
+
+/** Rows per Publication Type tab (answer 7). */
+export const HOME_TAB_LIMIT = 5;
 
 export type HomePublication = {
   slug: string;
@@ -20,19 +24,25 @@ export type HomePublication = {
   publishedAt: string | null;
   dateLabel: string | null;
   year: string | null;
+  /** An uploaded image cover, or null for the branded placeholder (answer 6). */
+  cover: PublicationCoverImage | null;
 };
 
 export type HomeTopic = { slug: string; name: string; description: string | null };
 
+/** One Publication Type tab: the type's slug (for `?type=`), its Indonesian name, up to HOME_TAB_LIMIT rows in index order. */
+export type HomeTab = { slug: string; name: string; items: HomePublication[] };
+
 export type HomepageData =
   | { status: "off" }
   | { status: "error" }
-  | { status: "ok"; publications: HomePublication[]; topics: HomeTopic[] };
+  /** `publications`: the lead only ([] or [lead]). */
+  | { status: "ok"; publications: HomePublication[]; tabs: HomeTab[]; topics: HomeTopic[] };
 
 export type HomepagePlan = {
   notice: "empty" | "error" | null;
   lead: HomePublication | null;
-  latest: HomePublication[];
+  tabs: HomeTab[];
   topics: HomeTopic[];
 };
 
@@ -49,6 +59,7 @@ export type HomePublicationDoc = {
   publicationType?: NamedRelation;
   topics?: NamedRelation[] | null;
   authors?: AuthorRelation[] | null;
+  coverImage?: MediaRelation;
   publishedAt?: string | null;
   createdAt?: string | null;
 };
@@ -104,6 +115,7 @@ export function toHomePublication(doc: HomePublicationDoc): HomePublication {
     publishedAt,
     dateLabel: publishedAt ? formatPublicationDate(publishedAt) : null,
     year: publishedAt ? publicationYear(publishedAt) : null,
+    cover: coverOf(doc.coverImage),
   };
 }
 
@@ -120,13 +132,17 @@ export function toHomeTopics(docs: HomeTopicDoc[]): HomeTopic[] {
   return topics.sort((a, b) => TOPIC_COLLATOR.compare(a.name, b.name));
 }
 
-/** Blocks of `/` per state (P1 A, P3 A, P4a A): the lead is never repeated in the index. */
+/**
+ * Blocks of `/` per state (P1 A, P3 A; M8-01): the lead (the hero cover) and
+ * the Publication Type tabs; the lead also stays listed in its tab. "empty"
+ * when there is no publication at all.
+ */
 export function planHomepage(data: HomepageData): HomepagePlan {
-  if (data.status === "off") return { notice: "empty", lead: null, latest: [], topics: [] };
-  if (data.status === "error") return { notice: "error", lead: null, latest: [], topics: [] };
-  const [lead, ...rest] = data.publications;
-  if (!lead) return { notice: "empty", lead: null, latest: [], topics: data.topics };
-  return { notice: null, lead, latest: rest.slice(0, HOME_LATEST_LIMIT), topics: data.topics };
+  if (data.status === "off") return { notice: "empty", lead: null, tabs: [], topics: [] };
+  if (data.status === "error") return { notice: "error", lead: null, tabs: [], topics: [] };
+  const lead = data.publications[0] ?? null;
+  if (!lead && data.tabs.length === 0) return { notice: "empty", lead: null, tabs: [], topics: data.topics };
+  return { notice: null, lead, tabs: data.tabs, topics: data.topics };
 }
 
 /** Server log label of a failed read (P3 A): the error name only, never its message (host, user, URI). */

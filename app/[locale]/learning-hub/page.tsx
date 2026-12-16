@@ -4,11 +4,10 @@ import { connection } from "next/server";
 
 import { LearningHubCatalog } from "@/components/learning-hub/learning-hub-catalog";
 import { AboutNavLink } from "@/components/site/header-about-link";
-import { LearningHubNavLink } from "@/components/site/header-learning-hub-link";
 import { LocaleHeader } from "@/components/site/locale-header";
 import { getLearningHubCatalog, LearningHubReadError, type LearningHubCatalogResult } from "@/lib/cms/public-content";
 import { getDictionary } from "@/lib/i18n/dictionaries";
-import { isLocale, type Locale } from "@/lib/i18n/locales";
+import { isLocale, otherLocale, type Locale } from "@/lib/i18n/locales";
 import { learningHubPath } from "@/lib/learning-hub/catalog-view";
 import { switcherFor } from "@/lib/publications/detail-view";
 import { learningHubMetadata, NOINDEX_FOLLOW } from "@/lib/seo/metadata";
@@ -21,6 +20,11 @@ import { isCmsEnabled } from "@/payload/env";
  * fields, an active Topic; EN also "Versi EN siap tayang"); otherwise
  * notFound(). With the CMS off proxy.ts answers 404 before this page runs;
  * the check here keeps the page closed even without the proxy.
+ *
+ * M8-01 (DECISIONS §2.27 request 6, superseding 11A for this page): while
+ * the CMS is on the page exists even without a visible resource; it then
+ * shows the heading and an empty-state text (`data-lh-empty`), `noindex`,
+ * and is not in the sitemap. notFound() remains for the CMS off only.
  *
  * Same HTTP contract as the About page and the publication detail
  * (DECISIONS §2.11 P7 A as amended 2026-11-13): Next 16.4.4 sends the
@@ -51,7 +55,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   await connection();
   const result = await readCatalog(locale);
   if (result === "error") return { robots: NOINDEX_FOLLOW };
-  // No visible resource: the page calls notFound() (adds noindex).
+  // CMS off: the page calls notFound() (adds noindex).
   if (!result) return {};
   return learningHubMetadata(result.plan, result.alternates);
 }
@@ -67,7 +71,7 @@ export default async function LearningHubPage({ params }: Props) {
     const dictionary = getDictionary(locale);
     return (
       <>
-        <LocaleHeader learningHubLink={<LearningHubNavLink current locale={locale} />} aboutLink={<AboutNavLink locale={locale} />} locale={locale} />
+        <LocaleHeader current="learning-hub" aboutLink={<AboutNavLink locale={locale} />} locale={locale} />
         <main className="container-editorial py-16" data-lh-error id="main">
           <h1 className="text-3xl font-bold tracking-tight text-ink">{dictionary.learningHub.errorTitle}</h1>
           <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted">{dictionary.detail.errorBody}</p>
@@ -82,11 +86,13 @@ export default async function LearningHubPage({ params }: Props) {
     );
   }
   if (!result) notFound();
+  // An empty catalog still has a counterpart page in the other language (an empty state too).
+  const switcher = result.empty ? { href: learningHubPath(otherLocale(locale)), unavailable: false } : switcherFor(locale, result.alternates);
 
   return (
     <>
-      <LocaleHeader learningHubLink={<LearningHubNavLink current locale={locale} />} aboutLink={<AboutNavLink locale={locale} />} locale={locale} switcher={switcherFor(locale, result.alternates)} />
-      <LearningHubCatalog plan={result.plan} />
+      <LocaleHeader aboutLink={<AboutNavLink locale={locale} />} current="learning-hub" locale={locale} switcher={switcher} />
+      <LearningHubCatalog empty={result.empty} plan={result.plan} />
     </>
   );
 }

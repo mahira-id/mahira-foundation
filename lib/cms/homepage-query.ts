@@ -1,17 +1,17 @@
 import type { Payload } from "payload";
 
-import { HOME_PUBLICATION_LIMIT } from "@/lib/home/homepage-view";
-
 /**
  * Server-only. Local API queries of the homepage `/` (M3-04, DECISIONS §2.7).
  * Anonymous reads, like lib/cms/public-content.ts: no `user`,
  * `overrideAccess: false`, `draft: false`, `fallbackLocale: false`, so
  * Payload access limits publications to published + public (DEC-002).
- * `payload` is only the `find` method, so unit tests pass a fake.
+ * `payload` is only the `find` method, so unit tests pass a fake. Since
+ * M8-01 the homepage publications come from the index queries
+ * (lib/cms/publication-index-query.ts, the tabs of lib/home/homepage-tabs.ts).
  */
 type FindPort = Pick<Payload, "find">;
 
-/** Row fields of the homepage and the publication index (M3-05); no staff field. */
+/** Row fields of the homepage and the publication index (M3-05; cover since M8-01); no staff field. */
 export const PUBLICATION_SELECT = {
   title: true,
   slug: true,
@@ -21,52 +21,22 @@ export const PUBLICATION_SELECT = {
   publicationType: true,
   topics: true,
   authors: true,
+  coverImage: true,
   createdAt: true,
 } as const;
 
+/**
+ * Names of the relations, and the cover fields of lib/publications/cover.ts.
+ * The storage adapter builds a cover's `url` after the read from
+ * `filename`, `prefix` and `_objectKey` (payload.config.ts generateFileURL),
+ * so those are selected too; without them `url` is null.
+ */
 export const PUBLICATION_POPULATE = {
   "publication-types": { name: true },
   topics: { name: true },
   authors: { displayName: true },
+  media: { url: true, alt: true, width: true, height: true, mimeType: true, filename: true, prefix: true, _objectKey: true },
 } as const;
-
-/**
- * Newest Indonesian publications: dated ones by publishedAt first, then the
- * undated ones by createdAt (P4b (i)). Two queries, because the adapter sorts
- * `-publishedAt` as `published_at DESC` without NULLS LAST and Postgres puts
- * NULL first. Run one after the other: one pool connection per request.
- */
-export async function findHomepagePublications(payload: FindPort, limit: number = HOME_PUBLICATION_LIMIT) {
-  const dated = await payload.find({
-    collection: "publications",
-    where: { and: [{ locale: { equals: "id" } }, { publishedAt: { exists: true } }] },
-    sort: "-publishedAt",
-    limit,
-    locale: "id",
-    fallbackLocale: false,
-    draft: false,
-    overrideAccess: false,
-    depth: 1,
-    select: PUBLICATION_SELECT,
-    populate: PUBLICATION_POPULATE,
-  });
-  if (dated.docs.length >= limit) return dated.docs;
-
-  const undated = await payload.find({
-    collection: "publications",
-    where: { and: [{ locale: { equals: "id" } }, { publishedAt: { exists: false } }] },
-    sort: "-createdAt",
-    limit: limit - dated.docs.length,
-    locale: "id",
-    fallbackLocale: false,
-    draft: false,
-    overrideAccess: false,
-    depth: 1,
-    select: PUBLICATION_SELECT,
-    populate: PUBLICATION_POPULATE,
-  });
-  return [...dated.docs, ...undated.docs];
-}
 
 /** Active topics (P10 A); the Indonesian-name filter and the sort are in toHomeTopics. */
 export async function findActiveTopics(payload: FindPort) {

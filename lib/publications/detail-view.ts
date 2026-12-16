@@ -1,6 +1,7 @@
 import { isLocale, languageSwitchHref, otherLocale, type Locale } from "@/lib/i18n/locales";
 import { requiredLevel, type DownloadLevel } from "@/lib/access/evaluator";
 import { isAuthEnabled } from "@/lib/auth/env";
+import { coverOf, type MediaRelation, type PublicationCoverImage } from "@/lib/publications/cover";
 import { formatPublicationDate, publicationYear } from "@/lib/publications/dates";
 import { downloadPath } from "@/lib/publications/file-download";
 import type { Publication } from "@/payload/payload-types";
@@ -16,17 +17,6 @@ import { SLUG_PATTERN } from "@/payload/fields/slug";
 /** A relation as the Local API returns it: an id when not populated, else the (selected) document. */
 type NamedRelation = number | { name?: string | null } | null | undefined;
 type AuthorRelation = number | { displayName?: string | null } | null | undefined;
-type MediaRelation =
-  | number
-  | {
-    url?: string | null;
-    alt?: string | null;
-    mimeType?: string | null;
-    width?: number | null;
-    height?: number | null;
-  }
-  | null
-  | undefined;
 /** A file relation with the panel fields (DETAIL_POPULATE); an id when the read could not populate it. */
 type FileRelation =
   | number
@@ -57,8 +47,6 @@ export type PublicationDetailDoc = {
   coverImage?: MediaRelation;
   files?: FileRelation[] | null;
 };
-
-export type PublicationCoverImage = { url: string; alt: string; width: number; height: number };
 
 export type PublicationFileKind = "preview" | "full_document" | "appendix" | "dataset" | "supplementary" | "other";
 
@@ -134,19 +122,6 @@ export function summaryParagraphs(summary: string | null | undefined): string[] 
     .split(/\n[ \t]*\n/)
     .map((paragraph) => paragraph.trim())
     .filter((paragraph) => paragraph.length > 0);
-}
-
-/**
- * Only a populated image Media with a URL and its size is a cover; a PDF,
- * an id (Media not readable) or missing data gives the typographic cover.
- */
-function coverOf(value: MediaRelation): PublicationCoverImage | null {
-  if (!value || typeof value === "number") return null;
-  const { url, mimeType, width, height } = value;
-  if (typeof url !== "string" || !url) return null;
-  if (typeof mimeType !== "string" || !mimeType.startsWith("image/")) return null;
-  if (typeof width !== "number" || typeof height !== "number" || width <= 0 || height <= 0) return null;
-  return { url, alt: value.alt ?? "", width, height };
 }
 
 const FILE_KINDS: readonly PublicationFileKind[] = ["preview", "full_document", "appendix", "dataset", "supplementary", "other"];

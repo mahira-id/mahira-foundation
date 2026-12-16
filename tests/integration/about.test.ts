@@ -189,7 +189,8 @@ function assertAboutPage(result: PageResult, label: string, locale: Locale, tag:
   assert.equal(html.includes(`data-about-page="${locale}"`), true, `${label}: data-about-page`);
   assert.equal(html.includes(`data-preview="${preview}"`), true, `${label}: data-preview=${preview}`);
   assert.deepEqual(texts(html, "h1"), [t("title")], `${label}: one H1 = hero title`);
-  assert.deepEqual(texts(html, "h2"), [t("s1 heading"), t("s2 label")], `${label}: H2 = heading, else label`);
+  // The page content only: the site footer (2026-12-16, §2.27 answer 2) has its own "Jelajahi" H2.
+  assert.deepEqual(texts(html.split("<footer")[0] as string, "h2"), [t("s1 heading"), t("s2 label")], `${label}: H2 = heading, else label`);
   for (const part of ["eyebrow", "lead one", "lead two", "s1 label", "s1 p1", "s1 p2", "s2 intro", "n1 title", "n2 subtitle", "b1 text", "l2 heading", "s2 outro"]) {
     assert.equal(html.includes(`>${t(part)}<`), true, `${label}: "${part}"`);
   }

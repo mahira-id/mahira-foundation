@@ -8,6 +8,8 @@ type PublicationCoverProps = {
   issue?: string;
   tone?: CoverTone;
   year?: string | null;
+  /** `sm`: the cover inside a row or card (M8-01); `md`: hero and detail. */
+  size?: "md" | "sm";
   className?: string;
 };
 
@@ -22,12 +24,14 @@ export function PublicationCover({
   issue,
   tone = "blue",
   year,
+  size = "md",
   className = "",
 }: PublicationCoverProps) {
   return (
     <div
       aria-hidden="true"
       className={`publication-cover ${className}`}
+      data-size={size}
       data-tone={tone}
     >
       <span className="absolute inset-x-0 top-0 h-1 bg-orange" />

@@ -5,12 +5,6 @@
 export type AccessLevel = "public" | "registered" | "subscriber";
 export type CoverTone = "blue" | "ink" | "green" | "silver";
 
-export const navigation = [
-  { label: "Beranda", href: "#beranda" },
-  { label: "Publikasi", href: "#publikasi" },
-  { label: "Tentang", href: "#tentang" },
-] as const;
-
 export const principles = [
   {
     index: "01",
