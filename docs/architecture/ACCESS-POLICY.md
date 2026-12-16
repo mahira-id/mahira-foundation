@@ -71,6 +71,15 @@ Example: publication `registered`, asset `subscriber` → subscriber required. P
 - **File tayang dilindungi:** mengganti isi atau menghapus file yang dipakai versi tayang sebuah toolkit ditolak untuk semua pemanggil, termasuk Admin (keputusan 4A).
 - **Yang tidak dicakup:** level `registered`/`subscriber` untuk toolkit (tidak ada; M5/M7 hanya untuk file publikasi), audit unduhan, dan rate limit (butir M4, DECISIONS §2.14).
 
+### 4.4 Lamaran Bergabung (M8-03, DECISIONS §2.27 jawaban 13–18)
+
+- **Resource:** record koleksi Payload `applications` (data pribadi pelamar) dan `application-cvs` (file PDF) di private bucket `applications` (project APP `mahira.id`). Tanpa access level: tidak ada pembaca publik.
+- **Admin saja:** `read`, `update`, `delete` hanya Admin; Editor ditolak (jawaban 15). `create` hanya Local API server tanpa pengguna (`isAnonymousLocalWrite`): REST anonim, GraphQL anonim, dan setiap pengguna staf ditolak. Satu-satunya jalur tulis publik adalah `POST /api/join/applications` (API-SPECIFICATION §4.2), yang memvalidasi di server.
+- **CV:** staf membukanya di `/admin` lewat `/api/application-cvs/file/<nama>` (302 bertanda tangan 60 detik) di bawah access control Payload. Kunci objek tidak ada di HTML publik. Satu `overrideAccess: true` dipakai fitur ini: menghapus CV yatim bila lamaran gagal tersimpan.
+- **Sakelar:** `join-settings.applicationsOpen` (bawaan mati). Mati atau tidak terbaca → endpoint menjawab `closed` dan halaman apply tanpa form (gagal tertutup).
+- **RLS:** `enableRlsOnPayloadTables` di migrasi `20261215_224143_prelaunch_join`; `db-invariants` I2 gagal bila tabel baru tanpa RLS.
+- **Tes:** JAU1–JAU6, JA8–JA12, I2.
+
 ## 5. Entitlement semantics
 
 An entitlement is valid only if:
@@ -189,6 +198,7 @@ No generic `200` with a secret-bearing URL on denial. Never include object key, 
 
 - Public bucket is reserved for assets explicitly classified public and safe for anonymous access. Sejak M3-08 ini hanya cover/image `media` (bucket `spike-m2-public`, prefix `spike-m2`, sampai M4; DECISIONS §2.14 butir 5); masalah §2.6 P8 kini hanya berlaku untuk cover.
 - Private bucket is required for registered/subscriber restricted assets. Sejak M3-08 semua file PDF publikasi, termasuk `public`, ada di private bucket `publication-files` (Owner: tidak publik, 50 MB, `application/pdf` saja; dipakai bersama Preview, lokal, dan tes dengan objek tes `fixture-test-*`).
+- **Bucket `applications` (M8-03, DECISIONS §2.27 jawaban 14):** privat, project APP `mahira.id`, hanya untuk CV lamaran (`application/pdf`, batas 2 MB); dibuat Owner di dashboard Supabase. Pasangan kunci S3 proyek yang sama dipakai (tanpa kunci baru). Cek lokal: `ListObjectsV2` dengan kunci lokal berhasil dan URL objek publik anonim menjawab HTTP 400. Objek tes berawalan `fixture-test-applications-`. TTL signed URL staf 60 detik.
 - Keep bucket separation and object key prefixes as defense in depth, not as sole authorization.
 - Disable public listing for private buckets.
 - Use random opaque keys; sanitize display filename separately.
@@ -217,6 +227,8 @@ For each collection/global/action document anonymous read policy (normally false
 Do not assume hiding a navigation item enforces the action. Test API calls directly.
 
 **Katalog yang sudah diterapkan: `events` (M8-02, DATA-MODEL §4.9; belum di-merge).** Anonim: tanpa REST/GraphQL; Local API server-side membaca hanya acara published lewat `PUBLIC_EVENT_READ`. Staf (Editor dan Admin): membaca semua, termasuk draf dan versi; membuat, mengubah, dan menerbitkan. Hapus: hanya Admin. Tanpa field yang dibatasi; tanpa relasi yang membocorkan data privat (hanya `image` → `media`, bucket publik). Tes: ETU3, ETU3b, ET1, ET11.
+
+**Katalog yang sudah diterapkan: `opportunities`, `applications`, `application-cvs`, `join-settings` (M8-03, DATA-MODEL §4.10–§4.12; belum di-merge).** `opportunities`: seperti `events` (anonim hanya Local API published lewat `PUBLIC_OPPORTUNITY_READ`; REST/GraphQL anonim ditolak; staf membaca semua; Editor dan Admin membuat dan mengubah; hapus hanya Admin). `applications` dan `application-cvs`: hanya Admin membaca, mengubah, dan menghapus; create hanya Local API tanpa pengguna; Editor ditolak; field `applications` memuat data pribadi (§4.4). `join-settings`: baca staf dan Local API anonim, ubah hanya Admin. Tes: JAU1–JAU6, JA8–JA12.
 
 ## 13. Audit events
 

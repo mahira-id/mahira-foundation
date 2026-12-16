@@ -19,6 +19,8 @@ Mencatat data pribadi yang mungkin diproses, tujuan, dasar pemrosesan yang perlu
 | Download audit | User/asset reference, time, decision, request correlation | Security, abuse investigation, usage reporting if approved | Supabase app-owned data | Restricted; minimize exposure | TBD; do not collect unnecessary device fingerprint. |
 | Staff account | Email, role, status, MFA/security events | CMS operation and accountability | Payload | Admin and authorized staff | Employment/contract lifecycle policy TBD. |
 | Editorial attribution | Author name, biography, affiliation, portrait | Publication metadata | Payload | Public when published; editor manages | Publication/archive policy; image consent/rights required. |
+| Join application (M8-03, draf) | Nama lengkap, email, telepon/WhatsApp, kota domisili, status saat ini, institusi atau organisasi, bidang studi atau keahlian, motivasi, ketersediaan (tanggal mulai dan durasi), URL LinkedIn/portofolio, pengalaman relevan, sumber tahu Mahira, waktu persetujuan, locale halaman, peluang yang dilamar, status lamaran | Meninjau lamaran bergabung ke Mahira | Payload `applications` di DB `mahira-cms` (Supabase `eu-west-1`) | Admin saja (bukan Editor); tidak ada pembaca publik; pelamar hanya melihat konfirmasi di layar | **TBD (DEC-020)**: menunggu reviewer hukum; penghapusan atas permintaan lewat `privacy@mahira.id`. Form tertutup di Production sampai M8-04. |
+| Join application CV (M8-03, draf) | Berkas PDF CV (paling besar 2 MB; isinya dikendalikan pelamar dan dapat memuat data pribadi lain) | Meninjau lamaran | Payload `application-cvs`, objek di bucket privat `applications` (Supabase project `mahira.id`, `eu-central-1`) | Admin saja lewat signed URL 60 detik | **TBD (DEC-020)**; sama dengan baris di atas. Salinan `pg_dump` memuat baris tabel; apakah `ops:backup` menyalin bucket masih terbuka. |
 | Contact/newsletter | Email, message, consent/unsubscribe state | Reply or newsletter delivery | Provider TBD | Limited editorial/communications role | Purpose-specific retention and unsubscribe rules. |
 | Payment (Phase 2) | Provider reference, transaction status, invoice/receipt data | Billing and entitlement | Payment provider + Supabase reference data | Finance/authorized admin | Legal/accounting requirements to be confirmed. |
 
@@ -26,6 +28,7 @@ Mencatat data pribadi yang mungkin diproses, tujuan, dasar pemrosesan yang perlu
 
 - Collect only fields required for a defined product purpose.
 - Avoid collecting date of birth, identity number, home address, phone, sensitive traits, or precise location unless a documented necessity and legal approval exist.
+- Form Bergabung (M8-03): tidak pernah dikumpulkan NIK/KTP, tanggal lahir, foto, agama, status perkawinan, dan alamat lengkap (DECISIONS §2.27); tidak ada field untuk itu. Nomor telepon/WhatsApp dikumpulkan dengan kebutuhan terdokumentasi (menghubungi pelamar) dan menunggu persetujuan reviewer hukum (§10.2). CV dapat memuat data lain yang dipilih pelamar sendiri; aplikasi tidak memprosesnya.
 - Do not store payment card data; use provider-hosted/tokenized flow where selected and validated.
 - Separate public author profile data from private account profile data.
 - Never expose internal entitlement notes, security logs, staff details, or billing metadata publicly.
@@ -46,10 +49,12 @@ Define and test workflows for:
 - complaint/contact escalation.
 
 Account deletion must account for dependent records, publication authorship, audit integrity, billing references, and provider retention. Decide whether to delete, anonymize, or retain restricted records under approved legal obligations. Do not cascade-delete records blindly.
+Lamaran Bergabung (M8-03): penghapusan atas permintaan lewat `privacy@mahira.id`, dilakukan Admin di `/admin` (hapus lamaran, lalu CV-nya). Jadwal hapus dan retensi lamaran **TBD** sampai reviewer hukum menetapkannya (DEC-020, §10.2); salinan di backup `pg_dump` dan di drive terenkripsi Owner belum tercakup aturan mana pun.
 
 ## 6. Security and vendor register
 
 For each vendor (hosting, database, storage, email, analytics, monitoring, payment), record service, data categories, region/location, subprocessor information, contract/DPA status, retention/deletion behavior, incident notification path, and access owner. Provider features and region claims must be verified from current contracts/settings, not copied from old AI chat.
+Bucket `applications` (M8-03): privat, project APP `mahira.id` (Supabase Storage, `eu-central-1`), hanya untuk CV lamaran; data lamaran di DB `mahira-cms` (`eu-west-1`). Keduanya di luar Indonesia dan dinilai bersama penyedia lain di §10.2 dan §10.3. Status: draf, menunggu reviewer; lokasi diverifikasi dari pengaturan penyedia, bukan dari repo.
 
 ## 7. Access and logging
 
@@ -103,6 +108,7 @@ Setiap baris memuat keputusan yang diminta dari reviewer. Fakta teknisnya sudah 
 | Insiden data | Kontak `incident@mahira.id` dan runbook di ENVIRONMENTS §8 (butir 6 menunggu reviewer) | Isi dan penerima pemberitahuan, siapa memutuskan, templat |
 | Petugas pelindungan data | Belum ada | Apakah penunjukan petugas diperlukan, dan apakah reviewer atau pihak lain yang menjalankannya |
 | Data penulis dan staf | Penulis: nama, bio, afiliasi, foto (§2 baris Editorial attribution); staf: email dan peran | Dasar, izin tampil, dan retensi |
+| Lamaran Bergabung (M8-03, draf) | Field dan CV di §2 (dua baris "Join application"); hanya Admin; teks draf bagian "applications" di `lib/privacy/privacy-content.ts` (ID dan EN, berlabel draf; menyebut field, data yang tidak dikumpulkan, hanya Admin, tanpa email, wilayah penyimpanan, retensi "belum ditetapkan", penghapusan lewat `privacy@mahira.id`); form tertutup di Production lewat sakelar CMS (M8-04) | Dasar pemrosesan, retensi lamaran dan CV, aturan hapus (termasuk salinan backup), lama simpan sesudah keputusan, kelayakan mengumpulkan telepon/WhatsApp, transfer lintas batas, dan persetujuan teks "applications" sebelum sakelar dibuka |
 | Opsional (Owner memutuskan) | Syarat penggunaan, hak cipta publikasi dan potret (FEATURE-AND-PAGE-INVENTORY menandai "legal review required") | Masuk lingkup atau ditunda |
 
 Di luar lingkup sampai Owner membukanya: buletin/kontak (§2 baris Contact/newsletter, M6) dan pembayaran (M7). Keduanya perlu tinjauan sendiri sebelum dibangun.
@@ -172,6 +178,7 @@ Persetujuan berlaku untuk versi teks dan daftar penyedia yang ditinjau. Tinjau u
 - DEC-020 menjadi Accepted; M4-02 dan M4-05 ditutup di MILESTONES.
 - Menghapus label draf dan `noindex` halaman privasi, menambahkannya ke sitemap, dan mengisi nilai retensi nyata.
 - Peluncuran publik yang sebenarnya. Owner menyatakan peluncuran belum terjadi (DECISIONS §2.26 butir 2).
+- Membuka form Bergabung di Production (M8-04): menunggu persetujuan teks "applications" dan nilai retensi lamaran dari reviewer. Form dibangun dan diuji, tetapi sakelar `join-settings.applicationsOpen` tetap mati (DECISIONS §2.27 jawaban 18).
 
 Tidak tertahan: pengisian taksonomi dan konten, daftar periksa About selain butir nama legal, serta pekerjaan kode lain.
 

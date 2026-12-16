@@ -262,7 +262,7 @@ Pemetaan fase (DECISIONS §2.8; AC 11 dan 12 = pra-launch M8, §2.27): AC 1–4 
 >
 > **11.** *(Pra-launch, M8-02; DECISIONS §2.27)* Pengunjung dapat melihat acara mendatang lalu acara lampau, membuka detail acara, dan menuju pendaftaran eksternal. *(Status 2026-12-15: diterapkan di kode dan lolos gerbang lokal pada branch lokal `feat/prelaunch-events`, menunggu push Owner, CI, dan migrasi Owner; belum di-merge. Bukti: TEST-PLAN §12.2 "Hasil M8-02".)*
 >
-> **12.** *(Pra-launch, M8-03; DECISIONS §2.27)* Pengunjung dapat melihat peluang yang terbuka dan mengirim lamaran tanpa login dengan validasi di server; lamaran dan CV hanya dapat dibuka Admin; form tertutup di Production sampai sakelar CMS dibuka.
+> **12.** *(Pra-launch, M8-03; DECISIONS §2.27)* Pengunjung dapat melihat peluang yang terbuka dan mengirim lamaran tanpa login dengan validasi di server; lamaran dan CV hanya dapat dibuka Admin; form tertutup di Production sampai sakelar CMS dibuka. *(Status 2026-12-15: diterapkan di kode dan lolos gerbang lokal pada branch lokal `feat/prelaunch-join`, menunggu push Owner, CI, dan migrasi Owner; belum di-merge; form tetap tertutup di Production sampai M8-04 dan DEC-020. Bukti: TEST-PLAN §12.2 "Hasil M8-03".)*
 # Glosarium
 
 | **Istilah**    | **Definisi dalam konteks project**                                           |
