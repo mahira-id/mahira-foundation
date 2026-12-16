@@ -14,7 +14,7 @@ import type { IndexItem } from "@/lib/publications/index-view";
  */
 export function PublicationGrid({ items, locale }: { items: IndexItem[]; locale: Locale }) {
   return (
-    <ol className="mt-8 grid grid-cols-1 gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-4" data-index-grid>
+    <ol className="mt-5 grid grid-cols-1 gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-4" data-index-grid>
       {items.map((item) => (
         <li className="relative flex min-w-0 flex-col" key={item.slug}>
           <PublicationThumb cover={item.cover} title={item.title} typeName={item.typeName} />

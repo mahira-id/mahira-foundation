@@ -262,6 +262,11 @@ describe(`env gate over HTTP (GATE_MODE=${MODE || "unset"})`, () => {
       assert.equal(home.status, 200);
       assert.equal(home.body.includes('data-home-notice="empty"'), true, 'data-home-notice="empty"');
       assert.equal(home.body.includes("Belum ada publikasi yang terbit"), true, "empty notice text (P1 A)");
+      // Owner 2026-12-16 item 1: the three skeleton cards of "Mulai dari sini" say "Segera Hadir"; item 8: the header has no CTA.
+      const skeletons = home.body.match(/data-home-start-skeleton(?![-\w])/g)?.length ?? 0;
+      assert.equal(skeletons >= 3 && skeletons % 3 === 0, true, `skeleton cards (a multiple of 3: fallback and streamed result): ${skeletons}`);
+      assert.equal((home.body.match(/Segera Hadir/g) ?? []).length >= skeletons, true, '"Segera Hadir" in each skeleton card');
+      assert.equal(/<header[^>]*>[\s\S]*?<\/header>/.exec(home.body)?.[0].includes("Jelajahi publikasi"), false, "no header CTA");
       for (const marker of ["data-home-lead", "data-home-latest", "data-home-topic", 'href="/id/publications"']) {
         assert.equal(home.body.includes(marker), false, `${marker} on / with the CMS off`);
       }

@@ -36,23 +36,23 @@ export default async function PrivacyPage({ params }: Props) {
             {content.draftLabel}
           </p>
           <h1 className="mt-6 text-4xl font-bold tracking-tight text-ink">{content.title}</h1>
-          <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted">{content.intro}</p>
+          <p className="mt-4 text-lg leading-relaxed text-muted">{content.intro}</p>
           {content.sections.map((section) => (
-            <section aria-labelledby={`privacy-${section.id}`} className="mt-12 border-t border-line pt-8" data-privacy-section={section.id} key={section.id}>
+            <section aria-labelledby={`privacy-${section.id}`} className="mt-8 border-t border-line pt-8" data-privacy-section={section.id} key={section.id}>
               <h2 className="text-2xl font-bold tracking-[-0.01em] text-ink" id={`privacy-${section.id}`}>
                 {section.heading}
               </h2>
               {section.paragraphs.map((paragraph, index) => (
-                <p className="mt-4 max-w-2xl text-base leading-relaxed text-ink-soft" key={index}>
+                <p className="mt-4 text-base leading-relaxed text-ink-soft" key={index}>
                   {paragraph}
                 </p>
               ))}
               {section.items ? (
-                <ul className="mt-6 divide-y divide-line border-y border-line">
+                <ul className="mt-6 space-y-5">
                   {section.items.map((item) => (
-                    <li className="py-4" key={item.title}>
+                    <li key={item.title}>
                       <p className="text-base font-bold text-ink">{item.title}</p>
-                      <p className="mt-1 max-w-2xl text-base leading-relaxed text-ink-soft">{item.text}</p>
+                      <p className="mt-1 text-base leading-relaxed text-ink-soft">{item.text}</p>
                     </li>
                   ))}
                 </ul>

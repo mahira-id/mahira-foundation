@@ -24,7 +24,7 @@ export function Footer({ items, locale = "id", home = false }: { items: NavItem[
   const topHref = home ? "#beranda" : "#";
   const logoLinkProps = home ? { href: "#beranda" } : { href: "/", hrefLang: locale === "id" ? undefined : "id" };
   return (
-    <footer className="on-dark border-t-2 border-orange bg-ink text-silver" data-site-footer={locale}>
+    <footer className="on-dark mt-auto border-t-2 border-orange bg-ink text-silver" data-site-footer={locale}>
       <div className="container-editorial py-14 md:py-16">
         <div className="grid gap-12 lg:grid-cols-12">
           <div className="lg:col-span-5">

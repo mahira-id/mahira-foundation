@@ -3,6 +3,8 @@ import { Hanken_Grotesk } from "next/font/google";
 import Link from "next/link";
 
 import { Logo } from "@/components/brand/mahira";
+import { Footer } from "@/components/site/footer";
+import { footerNav } from "@/lib/site/navigation";
 import { THEME_COLOR } from "@/lib/design/tokens";
 import { getDictionary } from "@/lib/i18n/dictionaries";
 import type { Locale } from "@/lib/i18n/locales";
@@ -22,6 +24,14 @@ import "./globals.css";
  * first (`<html lang="id">`), then English in a `lang="en"` section. Links
  * to the publication indexes only while the CMS is on; with the CMS off
  * (Production today) proxy.ts answers 404 for them, so only `/` is linked.
+ *
+ * Footer (M8, Owner 2026-12-16 item 9): the site footer in Indonesian
+ * (`locale="id"`), the language the page itself is declared in
+ * (`<html lang="id">`, Indonesian section first); the English section stays
+ * marked `lang="en"` inside `main` only. Its list has no About item (this
+ * page reads no CMS data) and is the CMS-off list (Beranda only) when the CMS
+ * is off. The body is a column flex container and the footer has `mt-auto`,
+ * so it sits at the viewport bottom.
  */
 const hankenGrotesk = Hanken_Grotesk({
   variable: "--font-hanken-grotesk",
@@ -62,7 +72,7 @@ export default function GlobalNotFound() {
   const withIndex = isCmsEnabled();
   return (
     <html lang="id" className={`${hankenGrotesk.variable} h-full antialiased`}>
-      <body className="min-h-full bg-white font-sans text-ink">
+      <body className="flex min-h-full flex-col bg-white font-sans text-ink">
         <a href="#main" className="skip-link">
           {id.skipLink}
         </a>
@@ -95,6 +105,7 @@ export default function GlobalNotFound() {
             </section>
           </div>
         </main>
+        <Footer items={footerNav("id", { cms: withIndex, aboutHref: null, withHome: true })} locale="id" />
       </body>
     </html>
   );
