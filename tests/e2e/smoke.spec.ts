@@ -24,25 +24,30 @@ test.describe("smoke", () => {
     expect(headers["x-powered-by"]).toBeUndefined();
   });
 
-  for (const [locale, title, label] of [
-    ["id", "Kebijakan privasi (draf)", "Draf — belum disetujui reviewer hukum"],
-    ["en", "Privacy policy (draft)", "Draft — not yet approved by legal review"],
+  // DECISIONS §2.29 (DEC-020 Accepted for MVP): the final policy, no draft label, indexable, in the sitemap.
+  for (const [locale, title, updated] of [
+    ["id", "Kebijakan privasi", "Terakhir diperbarui: 16 Desember 2026"],
+    ["en", "Privacy policy", "Last updated: 16 December 2026"],
   ] as const) {
-    test(`S2 the draft privacy page /${locale}/privacy shows the draft label, is noindex and names the processors @smoke`, async ({ page }) => {
+    test(`S2 the privacy page /${locale}/privacy is final and indexable, names the controller, the contact and the processors @smoke`, async ({ page }) => {
       const response = await page.goto(`/${locale}/privacy`);
       expect(response?.status()).toBe(200);
       await expect(page.locator("html")).toHaveAttribute("lang", locale);
       await expect(page.getByRole("heading", { level: 1 })).toHaveText(title);
-      await expect(page.locator("[data-privacy-draft]")).toHaveText(label);
-      await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
+      await expect(page.locator("[data-privacy-updated]")).toHaveText(updated);
+      await expect(page.locator("[data-privacy-draft]")).toHaveCount(0);
+      await expect(page.locator('meta[name="robots"]')).toHaveCount(0);
+      await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", `https://mahira.id/${locale}/privacy`);
       const main = await page.locator("main").innerText();
-      for (const name of ["Supabase", "Vercel", "Resend", "Google", "Cloudflare", "eu-central-1", "eu-west-1", "ap-northeast-1"]) {
+      expect(main).not.toMatch(/\bdraf(t)?\b|reviewer hukum|legal review/i);
+      for (const name of ["Mahira Indonesia Development", "privacy@mahira.id", "Supabase", "Vercel", "Resend", "Google", "Cloudflare", "UptimeRobot", "eu-central-1", "eu-west-1", "ap-northeast-1", "dub1"]) {
         expect(main).toContain(name);
       }
+      await expect(page.locator("footer [data-footer-privacy]").last()).toHaveText(title);
     });
   }
 
-  test("S3 robots.txt has the form of the environment, and the sitemap does not list the privacy page @smoke", async ({ request }) => {
+  test("S3 robots.txt has the form of the environment, and the sitemap lists the privacy page of both locales @smoke", async ({ request }) => {
     const robots = await request.get("/robots.txt");
     expect(robots.status()).toBe(200);
     const text = await robots.text();
@@ -57,7 +62,9 @@ test.describe("smoke", () => {
     }
     const sitemap = await request.get("/sitemap.xml");
     expect(sitemap.status()).toBe(200);
-    expect(await sitemap.text()).not.toContain("/privacy");
+    const map = await sitemap.text();
+    expect(map).toContain("<loc>https://mahira.id/id/privacy</loc>");
+    expect(map).toContain("<loc>https://mahira.id/en/privacy</loc>");
   });
   test("S4 Production: the first-user door is closed, /admin/login is noindex, /api/keepalive refuses without the secret @smoke", async ({ request }) => {
     test.skip(process.env.E2E_EXPECT_PRODUCTION !== "1", "Production only (--production)");
@@ -71,4 +78,5 @@ test.describe("smoke", () => {
     const keepalive = await request.get("/api/keepalive", { maxRedirects: 0 });
     expect(keepalive.status()).toBe(401);
     expect(keepalive.headers()["cache-control"]).toMatch(/no-store/);
-  });});
+  });
+});

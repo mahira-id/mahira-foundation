@@ -4,28 +4,33 @@ import path from "node:path";
 import { describe, test } from "node:test";
 
 import { LOCALES } from "../../lib/i18n/locales";
-import { getPrivacyContent, PROCESSOR_NAMES, PROCESSOR_REGIONS, privacyPath, type PrivacyContent } from "../../lib/privacy/privacy-content";
+import { getPrivacyContent, PRIVACY_LAST_UPDATED, PROCESSOR_NAMES, PROCESSOR_REGIONS, privacyPath, type PrivacyContent } from "../../lib/privacy/privacy-content";
+import { privacyMetadata, privacySitemapEntries } from "../../lib/seo/metadata";
 
 /**
- * Draft privacy page (M4-02, DECISIONS §2.22 decision 9; Owner answers 1 to 3
- * to the PR-1 plan): both locales, the draft label, every processor with its
- * region, the 14-day deletion, and no invented contact or retention period.
+ * Privacy policy, final for the MVP (DEC-020 Accepted for MVP, DECISIONS
+ * §2.29): both locales with the same sections, no draft label, the
+ * controller and its one contact address, the retention periods the Owner
+ * decided and the provider defaults read from their docs (no other period),
+ * the 14-working-day deletion, the rights of UU 27/2022 Pasal 5 to 13, every
+ * processor with its documented region, and an indexable page in the sitemap.
  */
 const ROOT = path.resolve(import.meta.dirname, "..", "..");
 
-function fullText(content: PrivacyContent): string {
-  return [
-    content.title,
-    content.intro,
-    content.draftLabel,
-    ...content.sections.flatMap((section) => [section.heading, ...section.paragraphs, ...(section.items ?? []).flatMap((item) => [item.title, item.text])]),
-  ].join("\n");
+function sectionText(content: PrivacyContent, id: string): string {
+  const section = content.sections.find((entry) => entry.id === id);
+  assert.ok(section, `section ${id}`);
+  return [section.heading, ...section.paragraphs, ...(section.items ?? []).flatMap((item) => [item.title, item.text])].join("\n");
 }
 
-describe("privacy page content (M4-02 decision 9)", () => {
-  test("PRU1 both locales have the same sections in the same order, each with a heading and text", () => {
+function fullText(content: PrivacyContent): string {
+  return [content.title, content.updated, content.intro, ...content.sections.map((section) => sectionText(content, section.id))].join("\n");
+}
+
+describe("privacy policy content (DECISIONS §2.29)", () => {
+  test("PRU1 both locales have the same sections in the same order, each with a heading and text; the same item count per section", () => {
     const ids = getPrivacyContent("id").sections.map((section) => section.id);
-    assert.deepEqual(ids, ["data", "purposes", "applications", "deletion", "processors", "retention", "contact"]);
+    assert.deepEqual(ids, ["controller", "data", "purposes", "applications", "retention", "deletion", "rights", "processors", "changes"]);
     for (const locale of LOCALES) {
       const content = getPrivacyContent(locale);
       assert.deepEqual(content.sections.map((section) => section.id), ids, `${locale}: section order`);
@@ -33,14 +38,24 @@ describe("privacy page content (M4-02 decision 9)", () => {
         assert.ok(section.heading.length > 0 && section.paragraphs.length > 0, `${locale}/${section.id}`);
       }
     }
+    const count = (locale: "id" | "en") => getPrivacyContent(locale).sections.map((section) => [section.paragraphs.length, section.items?.length ?? 0]);
+    assert.deepEqual(count("en"), count("id"), "same paragraphs and items in both locales");
   });
 
-  test("PRU2 the draft label says that legal review has not approved the text", () => {
-    assert.equal(getPrivacyContent("id").draftLabel, "Draf — belum disetujui reviewer hukum");
-    assert.equal(getPrivacyContent("en").draftLabel, "Draft — not yet approved by legal review");
+  test("PRU2 no draft label and no pending-review wording: the final titles and the date of the text", () => {
+    assert.equal(getPrivacyContent("id").title, "Kebijakan privasi");
+    assert.equal(getPrivacyContent("en").title, "Privacy policy");
+    assert.equal(getPrivacyContent("id").updated, "Terakhir diperbarui: 16 Desember 2026");
+    assert.equal(getPrivacyContent("en").updated, "Last updated: 16 December 2026");
+    assert.equal(PRIVACY_LAST_UPDATED, "2026-12-16");
+    for (const locale of LOCALES) {
+      const text = fullText(getPrivacyContent(locale));
+      assert.equal(/\bdraf(t)?\b|reviewer|legal review|ditinjau hukum|1\.0\.0|belum ditetapkan|not yet decided/i.test(text), false, `${locale}: no draft or pending wording`);
+      assert.equal("draftLabel" in getPrivacyContent(locale), false, `${locale}: no draftLabel field`);
+    }
   });
 
-  test("PRU3 every processor, region and the data they hold appear in both locales", () => {
+  test("PRU3 every processor and its documented region appear in both locales; data stored outside Indonesia", () => {
     for (const locale of LOCALES) {
       const text = fullText(getPrivacyContent(locale));
       for (const name of PROCESSOR_NAMES) assert.equal(text.includes(name), true, `${locale}: ${name}`);
@@ -49,60 +64,97 @@ describe("privacy page content (M4-02 decision 9)", () => {
         assert.equal(text.includes(word), true, `${locale}: ${word}`);
       }
       const processors = getPrivacyContent(locale).sections.find((section) => section.id === "processors");
-      assert.equal(processors?.items?.length, 5, `${locale}: five processors listed`);
+      assert.deepEqual(
+        processors?.items?.map((item) => item.title),
+        locale === "id" ? ["Supabase", "Vercel", "Resend", "YouTube dan Google", "Cloudflare", "UptimeRobot"] : ["Supabase", "Vercel", "Resend", "YouTube and Google", "Cloudflare", "UptimeRobot"],
+        `${locale}: six processors`,
+      );
     }
     assert.match(fullText(getPrivacyContent("id")), /di luar Indonesia/);
     assert.match(fullText(getPrivacyContent("en")), /outside Indonesia/);
   });
 
-  test("PRU4 data collected and the deletion period: email, verification status, server logs; 14 days on request", () => {
-    const id = fullText(getPrivacyContent("id"));
-    const en = fullText(getPrivacyContent("en"));
-    assert.match(id, /email dan status verifikasi/i);
-    assert.match(id, /Log server/);
-    assert.match(id, /14 hari/);
-    assert.match(en, /email address and its verification status/i);
-    assert.match(en, /Server logs/);
-    assert.match(en, /within 14 days/);
+  test("PRU4 data collected: email and verification status, session cookie, server logs, statistics, YouTube, email to us", () => {
+    const id = sectionText(getPrivacyContent("id"), "data");
+    const en = sectionText(getPrivacyContent("en"), "data");
+    for (const pattern of [/email dan status verifikasi/i, /cookie sesi/, /Log server/, /alamat IP/, /Vercel Web Analytics/, /youtube-nocookie\.com/, /privacy@mahira\.id/]) assert.match(id, pattern);
+    for (const pattern of [/email address and its verification status/i, /session cookie/, /Server logs/, /IP address/, /Vercel Web Analytics/, /youtube-nocookie\.com/, /privacy@mahira\.id/]) assert.match(en, pattern);
   });
 
-  test("PRU5 contact is privacy@mahira.id only; reviewer and retention stay OPEN: no invented period", () => {
-    for (const locale of LOCALES) {
-      const text = fullText(getPrivacyContent(locale));
-      const addresses = [...new Set((text.match(/[\w.+-]+@[\w-]+\.[\w.-]+/g) ?? []).map((address) => address.replace(/\.+$/, "")))];
-      assert.deepEqual(addresses, ["privacy@mahira.id"], `${locale}: privacy@mahira.id is the only address in the text`);
-      assert.equal(/\b\d+\s*(hari|bulan|tahun|days|months|years)\b/i.test(text.replace(/14 (hari|days)/g, "")), false, `${locale}: no period besides the 14 days`);
-    }
-    assert.match(fullText(getPrivacyContent("id")), /Alamat kontak privasi: privacy@mahira\.id\. Reviewer hukum belum ditetapkan\./);
-    assert.match(fullText(getPrivacyContent("en")), /Privacy contact address: privacy@mahira\.id\. The legal reviewer is not yet named\./);
-    assert.match(fullText(getPrivacyContent("id")), /Lama penyimpanan log server dan data statistik belum ditetapkan/);
-    assert.match(fullText(getPrivacyContent("en")), /How long server logs and statistics are kept is not yet decided/);
-  });
-
-  test("PRU7 the draft Join applications section exists in ID and EN: fields, never-collected data, storage, Admin only, no email, retention not decided", () => {
+  test("PRU5 controller and contact: Mahira Indonesia Development and privacy@mahira.id only; no legal entity claimed", () => {
     for (const locale of LOCALES) {
       const content = getPrivacyContent(locale);
-      const section = content.sections.find((entry) => entry.id === "applications");
-      assert.ok(section, `${locale}: applications section`);
-      assert.match(section.heading, locale === "id" ? /draf/i : /draft/i, `${locale}: the section heading says draft`);
-      const text = [section.heading, ...section.paragraphs, ...(section.items ?? []).flatMap((item) => [item.title, item.text])].join("\n");
-      for (const word of ["applications", "mahira-cms", "mahira.id", "eu-west-1", "eu-central-1", "privacy@mahira.id", "LinkedIn", "NIK"]) {
-        assert.equal(text.includes(word), true, `${locale}: ${word}`);
-      }
-      assert.match(text, locale === "id" ? /belum ditetapkan/ : /not yet decided/, `${locale}: retention is not decided`);
-      assert.match(text, locale === "id" ? /Hanya Admin/ : /Only Mahira Admins/, `${locale}: Admin only`);
-      assert.match(text, locale === "id" ? /tidak mengirim email/ : /sends no email/, `${locale}: no email`);
+      const text = fullText(content);
+      const addresses = [...new Set((text.match(/[\w.+-]+@[\w-]+\.[\w.-]+/g) ?? []).map((address) => address.replace(/\.+$/, "")))];
+      assert.deepEqual(addresses, ["privacy@mahira.id"], `${locale}: privacy@mahira.id is the only address in the text`);
+      assert.match(sectionText(content, "controller"), /Mahira Indonesia Development/);
+      assert.match(sectionText(content, "controller"), /privacy@mahira\.id/);
+      assert.equal(/\b(PT|Yayasan|Perkumpulan|Ltd|Inc|Foundation)\b/.test(text), false, `${locale}: no legal entity form`);
     }
   });
 
-  test("PRU6 the page is noindex and static; the sitemap does not list it; the register form and the homepage footer link to it", () => {
+  test("PRU6 retention: the Owner's periods and the provider defaults, and no other period", () => {
+    const expected = {
+      id: ["12 bulan", "1 jam", "1 bulan", "24 jam", "1 hari", "14 hari kerja", "5 menit"],
+      en: ["12 months", "1 hour", "1 month", "24 hours", "1 day", "14 working days", "5 minutes"],
+    } as const;
+    for (const locale of LOCALES) {
+      const content = getPrivacyContent(locale);
+      const retention = sectionText(content, "retention");
+      const periods = (fullText(content).replace("Nomor 27 Tahun 2022", "").match(/\b\d+\s*(jam|hari kerja|hari|bulan|tahun|menit|hours?|working days|days?|months?|years?|minutes?)\b/gi) ?? []).sort();
+      assert.deepEqual(periods, [...expected[locale]].sort(), `${locale}: exactly these periods`);
+      assert.match(retention, locale === "id" ? /sampai Anda meminta akun dihapus/ : /until you ask for the account to be deleted/);
+      assert.match(retention, locale === "id" ? /12 bulan setelah peluang/ : /12 months after the opportunity/);
+      assert.match(retention, locale === "id" ? /selama Anda terlibat/ : /for as long as you work with Mahira/);
+      assert.match(retention, locale === "id" ? /empat set mingguan terakhir/ : /last four weekly sets/);
+      assert.match(retention, /Hobby/);
+      assert.match(retention, /Free/);
+    }
+  });
+
+  test("PRU7 the Join applications section in ID and EN: fields, never-collected data, storage, Admin only, no email; consent is the purpose basis", () => {
+    for (const locale of LOCALES) {
+      const content = getPrivacyContent(locale);
+      const text = sectionText(content, "applications");
+      for (const word of ["applications", "mahira-cms", "mahira.id", "eu-west-1", "eu-central-1", "LinkedIn", "NIK"]) {
+        assert.equal(text.includes(word), true, `${locale}: ${word}`);
+      }
+      assert.match(text, locale === "id" ? /Hanya Admin/ : /Only Mahira Admins/, `${locale}: Admin only`);
+      assert.match(text, locale === "id" ? /tidak mengirim email/ : /sends no email/, `${locale}: no email`);
+      assert.match(sectionText(content, "purposes"), locale === "id" ? /kotak persetujuan/ : /consent box/, `${locale}: consent`);
+    }
+  });
+
+  test("PRU8 deletion by email to privacy@mahira.id within 14 working days, with a reply; the rights of UU 27/2022 Pasal 5 to 13", () => {
+    const id = getPrivacyContent("id");
+    const en = getPrivacyContent("en");
+    assert.match(sectionText(id, "deletion"), /privacy@mahira\.id[\s\S]*paling lambat 14 hari kerja[\s\S]*mengabari Anda lewat email/);
+    assert.match(sectionText(en, "deletion"), /privacy@mahira\.id[\s\S]*within 14 working days[\s\S]*tells you by email/);
+    assert.match(sectionText(id, "rights"), /Undang-Undang Nomor 27 Tahun 2022 tentang Pelindungan Data Pribadi \(Pasal 5 sampai Pasal 13\)/);
+    assert.match(sectionText(en, "rights"), /Law Number 27 of 2022 on Personal Data Protection \(Articles 5 to 13\)/);
+    assert.equal(id.sections.find((section) => section.id === "rights")?.items?.length, 9, "nine rights");
+  });
+
+  test("PRU9 the page is indexable and static; canonical and hreflang; the sitemap lists both locales; register form and footer link to it", () => {
     assert.equal(privacyPath("id"), "/id/privacy");
     assert.equal(privacyPath("en"), "/en/privacy");
     const page = readFileSync(path.join(ROOT, "app", "[locale]", "privacy", "page.tsx"), "utf8");
-    assert.match(page, /robots: \{ index: false, follow: true \}/);
+    assert.equal(/robots|index: false/.test(page), false, "no robots override");
+    assert.match(page, /privacyMetadata\(locale/);
     assert.equal(/connection\(\)|getPayload|cookies\(\)/.test(page), false, "no request-time read");
-    const sitemap = readFileSync(path.join(ROOT, "lib", "seo", "metadata.ts"), "utf8");
-    assert.equal(/privacy/i.test(sitemap), false, "lib/seo/metadata.ts does not mention the privacy page");
+    for (const locale of LOCALES) {
+      const meta = privacyMetadata(locale, getPrivacyContent(locale));
+      assert.equal(meta.robots, undefined, `${locale}: indexable`);
+      assert.deepEqual(meta.alternates, { canonical: `/${locale}/privacy`, languages: { id: "/id/privacy", en: "/en/privacy" } }, locale);
+      assert.equal(meta.title, getPrivacyContent(locale).title);
+      assert.equal((meta.openGraph as Record<string, unknown>).url, `/${locale}/privacy`);
+    }
+    assert.deepEqual(privacySitemapEntries(), [
+      { url: "https://mahira.id/id/privacy", lastModified: "2026-12-16" },
+      { url: "https://mahira.id/en/privacy", lastModified: "2026-12-16" },
+    ]);
+    const sitemap = readFileSync(path.join(ROOT, "app", "sitemap.ts"), "utf8");
+    assert.equal((sitemap.match(/\.\.\.privacySitemapEntries\(\)/g) ?? []).length, 2, "both modes list the privacy page");
     assert.match(readFileSync(path.join(ROOT, "app", "[locale]", "register", "page.tsx"), "utf8"), /privacyPath\(locale\)/);
     assert.match(readFileSync(path.join(ROOT, "components", "site", "footer.tsx"), "utf8"), /data-footer-privacy/);
   });

@@ -1,26 +1,30 @@
 import type { Locale } from "@/lib/i18n/locales";
 
 /**
- * Draft privacy page `/{locale}/privacy` (M4-02, DECISIONS §2.22 decision 9,
- * Owner answers 1 to 3 to the PR-1 plan). Static text in Indonesian and
- * English; no CMS read. Labelled as a draft that legal review has not
- * approved. Nothing here is invented:
+ * Privacy policy `/{locale}/privacy`, final for the MVP (DEC-020 Accepted for
+ * MVP, Owner decisions 2026-12-16, DECISIONS §2.29). Static text in
+ * Indonesian and English with the same content; no CMS read. Indexable and
+ * in the sitemap. Nothing here is invented:
  *
- * - The privacy contact address is privacy@mahira.id (Owner, DECISIONS §2.23
- *   item 4); it is the only address on the page. The legal reviewer is not
- *   decided (OPEN, §2.22): the page says so and does not name one.
- * - Retention periods are not decided (OPEN): the only period stated is the
- *   one decided in decision 10 (account deleted on request within 14 days).
- *   Logs and analytics say "belum ditetapkan" / "not yet decided".
- * - Join applications (M8-03, DECISIONS §2.27 answer 18): the section
- *   `applications` is a draft like the rest; the application retention
- *   stays "belum ditetapkan" (DEC-020, DATA-PRIVACY-INVENTORY §10).
+ * - Controller: the public brand "Mahira Indonesia Development" (DEC-001)
+ *   with the contact privacy@mahira.id (§2.23 item 4), the only address on
+ *   the page. The legal name does not exist yet: the page names no legal
+ *   entity and claims none; it is added when it exists (§2.29 item 3).
+ * - Retention (§2.29 item 4): accounts until the user asks for deletion;
+ *   applications and CVs 12 months after the opportunity closes, or for the
+ *   engagement of an accepted applicant; backups as the 4 last weekly sets
+ *   (DEC-023); Vercel runtime logs 1 hour on Hobby, Web Analytics reporting
+ *   window 1 month on Hobby, visitor hash discarded after 24 hours (Vercel
+ *   docs "Runtime logs", "Pricing for Web Analytics", "Privacy and
+ *   Compliance", read 2026-12-16); Speed Insights states no storage period;
+ *   Supabase API and database logs 1 day on Free (Supabase docs "Logs").
+ * - Deletion (§2.29 item 5): by email to privacy@mahira.id, handled by an
+ *   Admin within 14 working days (runbook ENVIRONMENTS §8).
+ * - Rights: UU 27/2022 Pasal 5 to 13 (JDIH Komdigi text, read 2026-12-16),
+ *   listed without interpretation.
  * - Regions: `mahira-cms` eu-west-1, `mahira.id` eu-central-1 (Supabase),
- *   Resend ap-northeast-1; data is therefore stored outside Indonesia.
- *
- * Replace the draft label and the retention lines (and remove
- * `noindex`, add the page to the sitemap) only after the Owner records the
- * legal approval.
+ *   Vercel functions dub1, Resend ap-northeast-1 (DEC-017, DEC-019); no
+ *   region is named where the provider documents none.
  */
 export type PrivacySection = {
   id: string;
@@ -33,25 +37,36 @@ export type PrivacyContent = {
   title: string;
   /** Description for the page metadata. */
   description: string;
-  /** Visible label at the top: this text is a draft. */
-  draftLabel: string;
+  /** Visible line under the title: the date of this text. */
+  updated: string;
   intro: string;
   sections: PrivacySection[];
 };
 
+/** Date of this text (ISO), also the sitemap `lastmod` of the page. */
+export const PRIVACY_LAST_UPDATED = "2026-12-16";
+
 /** Names every processor must carry on the page (asserted by tests/unit/privacy.test.ts). */
-export const PROCESSOR_NAMES = ["Supabase", "Vercel", "Resend", "YouTube", "Google", "Cloudflare"] as const;
+export const PROCESSOR_NAMES = ["Supabase", "Vercel", "Resend", "YouTube", "Google", "Cloudflare", "UptimeRobot"] as const;
 
 /** Regions the page states (asserted by tests/unit/privacy.test.ts). */
-export const PROCESSOR_REGIONS = ["eu-west-1", "eu-central-1", "ap-northeast-1"] as const;
+export const PROCESSOR_REGIONS = ["eu-west-1", "eu-central-1", "ap-northeast-1", "dub1"] as const;
 
 const ID: PrivacyContent = {
-  title: "Kebijakan privasi (draf)",
-  description: "Draf kebijakan privasi Mahira Indonesia Development: data yang dikumpulkan, tujuan, penghapusan akun, dan pihak yang memproses data.",
-  draftLabel: "Draf — belum disetujui reviewer hukum",
+  title: "Kebijakan privasi",
+  description:
+    "Kebijakan privasi Mahira Indonesia Development: data yang dikumpulkan situs mahira.id, tujuannya, lama penyimpanan, hak Anda, penghapusan data, dan pihak yang memprosesnya.",
+  updated: "Terakhir diperbarui: 16 Desember 2026",
   intro:
-    "Halaman ini menjelaskan data apa yang dikumpulkan situs mahira.id, untuk apa data itu dipakai, dan siapa yang memprosesnya. Teks ini masih draf: reviewer hukum belum menyetujuinya dan dapat berubah sebelum rilis 1.0.0.",
+    "Halaman ini menjelaskan data apa yang dikumpulkan situs mahira.id, untuk apa data itu dipakai, berapa lama disimpan, siapa yang memprosesnya, dan cara Anda memakai hak atas data Anda.",
   sections: [
+    {
+      id: "controller",
+      heading: "Pengendali data dan kontak",
+      paragraphs: [
+        "Data di situs ini dikendalikan oleh Mahira Indonesia Development. Semua pertanyaan dan permintaan tentang data pribadi dikirim ke privacy@mahira.id.",
+      ],
+    },
     {
       id: "data",
       heading: "Data yang kami kumpulkan",
@@ -59,15 +74,23 @@ const ID: PrivacyContent = {
       items: [
         {
           title: "Data akun",
-          text: "Alamat email dan status verifikasi email, bila Anda membuat akun. Kami tidak meminta nama, nomor telepon, atau data lain untuk akun.",
+          text: "Alamat email dan status verifikasi email, bila Anda membuat akun. Kami tidak meminta nama, nomor telepon, atau data lain untuk akun. Selama Anda masuk, situs menyimpan cookie sesi agar Anda tetap masuk.",
         },
         {
           title: "Log server",
-          text: "Server mencatat permintaan teknis, misalnya waktu, jalur halaman, dan kode jawaban, untuk menjaga keamanan dan memperbaiki gangguan. Catatan unduhan file hanya memuat nomor file, level akses, dan hasilnya; tidak memuat identitas pengguna atau alamat IP.",
+          text: "Untuk mengirim halaman, server menerima alamat IP perangkat Anda. Log server mencatat permintaan teknis, misalnya waktu, jalur halaman dan parameternya, kode jawaban, dan jenis browser, untuk menjaga keamanan dan memperbaiki gangguan. Catatan unduhan file hanya memuat nomor file, level akses, dan hasilnya; tidak memuat identitas pengguna atau alamat IP.",
         },
         {
           title: "Statistik kunjungan",
-          text: "Situs memakai Vercel Web Analytics dan Vercel Speed Insights untuk statistik kunjungan dan kecepatan halaman. Kami mengatur keduanya agar tidak mengirim parameter di URL.",
+          text: "Situs memakai Vercel Web Analytics dan Vercel Speed Insights untuk statistik kunjungan dan kecepatan halaman. Web Analytics tidak memakai cookie pihak ketiga, dan keduanya mencatat data tanpa nama: alamat halaman, perujuk, negara atau kota, jenis perangkat, sistem operasi, browser, dan angka kecepatan. Kami mengatur keduanya agar tidak mengirim parameter di URL.",
+        },
+        {
+          title: "Video YouTube",
+          text: "Gambar mini video di Learning Hub dimuat dari server gambar YouTube, sehingga alamat IP Anda terlihat oleh Google; gambar itu tidak memasang cookie. Pemutar youtube-nocookie.com baru dimuat setelah Anda menekan tombol putar.",
+        },
+        {
+          title: "Email ke kami",
+          text: "Bila Anda mengirim email ke privacy@mahira.id, kami menerima alamat email dan isi pesan Anda.",
         },
       ],
     },
@@ -75,16 +98,16 @@ const ID: PrivacyContent = {
       id: "purposes",
       heading: "Untuk apa data dipakai",
       paragraphs: [
-        "Email dan status verifikasi dipakai untuk membuat dan mengamankan akun, mengirim tautan verifikasi dan atur ulang password, dan mengizinkan unduhan dokumen yang memerlukan akun.",
-        "Log server dipakai untuk keamanan dan pemecahan masalah. Statistik kunjungan dipakai untuk memahami penggunaan situs dan kecepatannya.",
+        "Email dan status verifikasi dipakai karena Anda membuat akun: untuk membuat dan mengamankan akun, mengirim tautan verifikasi dan atur ulang password, dan mengizinkan unduhan dokumen yang memerlukan akun.",
+        "Log server dipakai untuk keamanan dan pemecahan masalah. Statistik kunjungan dipakai untuk memahami penggunaan situs dan kecepatannya. Email ke privacy@mahira.id dipakai untuk menjawab dan menjalankan permintaan Anda.",
+        "Data lamaran dipakai hanya untuk meninjau lamaran, atas persetujuan yang Anda berikan lewat kotak persetujuan di form lamaran.",
       ],
     },
     {
       id: "applications",
-      heading: "Lamaran Bergabung (draf)",
+      heading: "Lamaran Bergabung",
       paragraphs: [
-        "Bagian ini masih draf dan baru berlaku setelah reviewer hukum menyetujuinya. Form lamaran di halaman Bergabung tidak memerlukan akun, dan baru dibuka setelah kebijakan ini mencakup data lamaran.",
-        "Bila Anda mengirim lamaran, kami menyimpan data berikut. Kami tidak meminta NIK atau KTP, tanggal lahir, foto, agama, status pernikahan, maupun alamat lengkap.",
+        "Form lamaran di halaman Bergabung tidak memerlukan akun. Bila Anda mengirim lamaran, kami menyimpan data berikut. Kami tidak meminta NIK atau KTP, tanggal lahir, foto, agama, status pernikahan, maupun alamat lengkap.",
       ],
       items: [
         {
@@ -96,24 +119,62 @@ const ID: PrivacyContent = {
           text: "Tautan LinkedIn atau portofolio, pengalaman yang relevan, dan dari mana Anda mengenal Mahira.",
         },
         {
-          title: "Tujuan dan siapa yang melihat",
-          text: "Data dipakai hanya untuk meninjau lamaran Anda. Hanya Admin Mahira yang dapat membuka lamaran dan CV lewat panel staf; tautan ke CV berlaku sebentar dan dibuat oleh server. Halaman situs tidak pernah menampilkan lamaran. Situs tidak mengirim email: Anda hanya melihat konfirmasi di layar.",
+          title: "Siapa yang melihat",
+          text: "Hanya Admin Mahira yang dapat membuka lamaran dan CV lewat panel staf; tautan ke CV berlaku sebentar dan dibuat oleh server. Halaman situs tidak pernah menampilkan lamaran. Situs tidak mengirim email: Anda hanya melihat konfirmasi di layar.",
         },
         {
           title: "Tempat penyimpanan",
           text: "Data isian disimpan di proyek mahira-cms di wilayah eu-west-1 (Irlandia). Berkas CV disimpan di bucket privat applications pada proyek mahira.id di wilayah eu-central-1 (Frankfurt). Keduanya berada di luar Indonesia.",
         },
+      ],
+    },
+    {
+      id: "retention",
+      heading: "Lama penyimpanan",
+      paragraphs: ["Setiap jenis data disimpan selama waktu berikut, lalu dihapus."],
+      items: [
         {
-          title: "Lama penyimpanan dan penghapusan",
-          text: "Lama penyimpanan lamaran belum ditetapkan. Anda dapat meminta lamaran dan CV Anda dihapus lewat privacy@mahira.id.",
+          title: "Akun",
+          text: "Disimpan sampai Anda meminta akun dihapus (lihat Permintaan penghapusan).",
+        },
+        {
+          title: "Lamaran dan CV",
+          text: "Dihapus 12 bulan setelah peluang yang Anda lamar ditutup (tidak lagi tampil di halaman Bergabung). Bila lamaran Anda diterima, data dan CV disimpan selama Anda terlibat bersama Mahira.",
+        },
+        {
+          title: "Salinan cadangan",
+          text: "Kami membuat salinan cadangan database dan berkas setiap minggu dan menyimpan empat set mingguan terakhir; set yang lebih lama dihapus. Data yang sudah dihapus masih ada di set cadangan lama sampai set itu terhapus.",
+        },
+        {
+          title: "Log dan statistik",
+          text: "Mengikuti masa simpan bawaan penyedia. Menurut dokumentasi Vercel, log server disimpan 1 jam pada paket Hobby yang kami pakai; data Web Analytics dijamin tersedia selama 1 bulan pada paket Hobby dan Vercel dapat menyimpannya lebih lama; sesi pengunjung di Web Analytics dibuang setelah 24 jam. Dokumentasi Vercel Speed Insights tidak menyebut masa simpan. Menurut dokumentasi Supabase, log API dan database disimpan 1 hari pada paket Free yang kami pakai.",
         },
       ],
     },
     {
       id: "deletion",
-      heading: "Penghapusan akun",
+      heading: "Permintaan penghapusan",
       paragraphs: [
-        "Akun dihapus secara manual atas permintaan Anda, paling lambat 14 hari setelah permintaan diterima. Kirim permintaan itu ke privacy@mahira.id.",
+        "Kirim permintaan penghapusan akun atau lamaran ke privacy@mahira.id, sebaiknya dari alamat email akun atau lamaran itu. Admin Mahira menghapus data Anda secara manual paling lambat 14 hari kerja setelah permintaan diterima, lalu mengabari Anda lewat email.",
+        "Bila permintaan datang dari alamat lain, kami dapat meminta konfirmasi dari alamat email akun atau lamaran sebelum menghapus.",
+      ],
+    },
+    {
+      id: "rights",
+      heading: "Hak Anda",
+      paragraphs: [
+        "Undang-Undang Nomor 27 Tahun 2022 tentang Pelindungan Data Pribadi (Pasal 5 sampai Pasal 13) memberi Anda hak berikut. Untuk memakainya, kirim permintaan ke privacy@mahira.id.",
+      ],
+      items: [
+        { title: "Informasi", text: "Mendapat informasi tentang identitas pihak yang meminta data, dasar kepentingan hukum, tujuan permintaan dan penggunaan data, serta akuntabilitasnya." },
+        { title: "Perbaikan", text: "Melengkapi, memperbarui, atau memperbaiki data tentang Anda yang salah atau tidak akurat." },
+        { title: "Akses dan salinan", text: "Mendapat akses dan salinan data tentang Anda." },
+        { title: "Penghapusan", text: "Mengakhiri pemrosesan, menghapus, atau memusnahkan data tentang Anda." },
+        { title: "Menarik persetujuan", text: "Menarik kembali persetujuan pemrosesan yang pernah Anda berikan." },
+        { title: "Keberatan atas keputusan otomatis", text: "Mengajukan keberatan atas keputusan yang hanya didasarkan pada pemrosesan otomatis. Situs ini tidak mengambil keputusan seperti itu." },
+        { title: "Penundaan atau pembatasan", text: "Menunda atau membatasi pemrosesan data Anda." },
+        { title: "Ganti rugi", text: "Menggugat dan menerima ganti rugi atas pelanggaran pemrosesan data tentang Anda." },
+        { title: "Data dalam format umum", text: "Mendapat data tentang Anda dalam format yang lazim atau dapat dibaca sistem elektronik." },
       ],
     },
     {
@@ -125,11 +186,11 @@ const ID: PrivacyContent = {
       items: [
         {
           title: "Supabase",
-          text: "Akun pengguna dan file disimpan di proyek mahira.id di wilayah eu-central-1 (Frankfurt). Konten editorial dikelola di proyek mahira-cms di wilayah eu-west-1 (Irlandia).",
+          text: "Akun pengguna, berkas publikasi, dan CV disimpan di proyek mahira.id di wilayah eu-central-1 (Frankfurt). Konten editorial dan data isian lamaran disimpan di proyek mahira-cms di wilayah eu-west-1 (Irlandia).",
         },
         {
           title: "Vercel",
-          text: "Hosting situs, termasuk Vercel Web Analytics dan Vercel Speed Insights.",
+          text: "Hosting situs, log server, Vercel Web Analytics, dan Vercel Speed Insights. Fungsi server berjalan di wilayah dub1 (Dublin, Irlandia). Dokumentasi Vercel yang kami baca tidak menyebut lokasi penyimpanan data statistik.",
         },
         {
           title: "Resend",
@@ -137,38 +198,41 @@ const ID: PrivacyContent = {
         },
         {
           title: "YouTube dan Google",
-          text: "Gambar mini video di Learning Hub dimuat dari server gambar YouTube, sehingga alamat IP Anda terlihat oleh Google; gambar itu tidak memasang cookie. Pemutar youtube-nocookie.com baru dimuat setelah Anda menekan tombol putar.",
+          text: "Menyajikan gambar mini dan pemutar video di Learning Hub (lihat Video YouTube).",
         },
         {
           title: "Cloudflare",
-          text: "Layanan DNS untuk domain mahira.id.",
+          text: "Layanan DNS untuk domain mahira.id, dan penerusan email yang dikirim ke privacy@mahira.id ke kotak surat tim Mahira.",
+        },
+        {
+          title: "UptimeRobot",
+          text: "Memeriksa apakah situs dapat dibuka dengan membuka beranda dan halaman masuk staf setiap 5 menit. UptimeRobot tidak menerima data pengunjung. Kebijakan privasi UptimeRobot tidak menyebut lokasi penyimpanan datanya.",
         },
       ],
     },
     {
-      id: "retention",
-      heading: "Lama penyimpanan",
-      paragraphs: [
-        "Akun disimpan sampai dihapus atas permintaan Anda (lihat Penghapusan akun). Lama penyimpanan log server dan data statistik belum ditetapkan.",
-      ],
-    },
-    {
-      id: "contact",
-      heading: "Kontak dan peninjauan hukum",
-      paragraphs: [
-        "Alamat kontak privasi: privacy@mahira.id. Reviewer hukum belum ditetapkan.",
-      ],
+      id: "changes",
+      heading: "Perubahan kebijakan",
+      paragraphs: ["Bila kebijakan ini berubah, kami memperbarui halaman ini dan tanggal di bagian atasnya."],
     },
   ],
 };
 
 const EN: PrivacyContent = {
-  title: "Privacy policy (draft)",
-  description: "Draft privacy policy of Mahira Indonesia Development: the data we collect, why, account deletion, and who processes the data.",
-  draftLabel: "Draft — not yet approved by legal review",
+  title: "Privacy policy",
+  description:
+    "Privacy policy of Mahira Indonesia Development: the data the mahira.id site collects, why, how long it is kept, your rights, data deletion, and who processes it.",
+  updated: "Last updated: 16 December 2026",
   intro:
-    "This page explains what data the mahira.id site collects, what it is used for, and who processes it. This text is a draft: legal review has not approved it and it may change before release 1.0.0.",
+    "This page explains what data the mahira.id site collects, what it is used for, how long it is kept, who processes it, and how you can use your rights over your data.",
   sections: [
+    {
+      id: "controller",
+      heading: "Data controller and contact",
+      paragraphs: [
+        "The data on this site is controlled by Mahira Indonesia Development. Send every question and request about personal data to privacy@mahira.id.",
+      ],
+    },
     {
       id: "data",
       heading: "Data we collect",
@@ -176,15 +240,23 @@ const EN: PrivacyContent = {
       items: [
         {
           title: "Account data",
-          text: "Your email address and its verification status, if you create an account. We do not ask for a name, phone number, or other data for an account.",
+          text: "Your email address and its verification status, if you create an account. We do not ask for a name, phone number, or other data for an account. While you are signed in, the site keeps a session cookie so that you stay signed in.",
         },
         {
           title: "Server logs",
-          text: "The server records technical requests, such as the time, the page path, and the response code, to keep the site secure and to fix faults. The log line of a file download holds only the file number, the access level, and the result; it holds no user identity or IP address.",
+          text: "To send a page, the server receives the IP address of your device. The server logs record technical requests, such as the time, the page path and its parameters, the response code, and the browser type, to keep the site secure and to fix faults. The log line of a file download holds only the file number, the access level, and the result; it holds no user identity or IP address.",
         },
         {
           title: "Visit statistics",
-          text: "The site uses Vercel Web Analytics and Vercel Speed Insights for visit statistics and page speed. We configure both so that they do not send URL parameters.",
+          text: "The site uses Vercel Web Analytics and Vercel Speed Insights for visit statistics and page speed. Web Analytics uses no third-party cookies, and both record data without names: the page address, the referrer, the country or city, the device type, the operating system, the browser, and speed figures. We configure both so that they do not send URL parameters.",
+        },
+        {
+          title: "YouTube videos",
+          text: "Video thumbnails in the Learning Hub load from YouTube image servers, so Google can see your IP address; the images set no cookies. The youtube-nocookie.com player loads only after you press play.",
+        },
+        {
+          title: "Email to us",
+          text: "If you send an email to privacy@mahira.id, we receive your email address and your message.",
         },
       ],
     },
@@ -192,16 +264,16 @@ const EN: PrivacyContent = {
       id: "purposes",
       heading: "What the data is used for",
       paragraphs: [
-        "Your email and its verification status are used to create and secure your account, to send verification and password reset links, and to allow downloads of documents that need an account.",
-        "Server logs are used for security and troubleshooting. Visit statistics are used to understand how the site is used and how fast it is.",
+        "Your email and its verification status are used because you created an account: to create and secure your account, to send verification and password reset links, and to allow downloads of documents that need an account.",
+        "Server logs are used for security and troubleshooting. Visit statistics are used to understand how the site is used and how fast it is. Email to privacy@mahira.id is used to answer and carry out your request.",
+        "Application data is used only to review your application, with the consent you give through the consent box of the application form.",
       ],
     },
     {
       id: "applications",
-      heading: "Join applications (draft)",
+      heading: "Join applications",
       paragraphs: [
-        "This section is a draft and applies only once legal review has approved it. The application form on the Join page needs no account, and it opens only after this policy covers application data.",
-        "If you send an application, we store the data below. We do not ask for a national ID number (NIK or KTP), date of birth, photo, religion, marital status, or full address.",
+        "The application form on the Join page needs no account. If you send an application, we store the data below. We do not ask for a national ID number (NIK or KTP), date of birth, photo, religion, marital status, or full address.",
       ],
       items: [
         {
@@ -213,24 +285,62 @@ const EN: PrivacyContent = {
           text: "A LinkedIn or portfolio link, relevant experience, and how you heard about Mahira.",
         },
         {
-          title: "Purpose and who sees it",
-          text: "The data is used only to review your application. Only Mahira Admins can open applications and CVs, in the staff panel; the link to a CV is created by the server and works only briefly. No page of the site ever shows an application. The site sends no email: you only see a confirmation on screen.",
+          title: "Who sees it",
+          text: "Only Mahira Admins can open applications and CVs, in the staff panel; the link to a CV is created by the server and works only briefly. No page of the site ever shows an application. The site sends no email: you only see a confirmation on screen.",
         },
         {
           title: "Where it is stored",
           text: "The form data is stored in the mahira-cms project in the eu-west-1 region (Ireland). The CV file is stored in the private bucket applications of the mahira.id project in the eu-central-1 region (Frankfurt). Both are outside Indonesia.",
         },
+      ],
+    },
+    {
+      id: "retention",
+      heading: "How long we keep data",
+      paragraphs: ["Each kind of data is kept for the time below and then deleted."],
+      items: [
         {
-          title: "Retention and deletion",
-          text: "How long applications are kept is not yet decided. You can ask for your application and CV to be deleted through privacy@mahira.id.",
+          title: "Accounts",
+          text: "Kept until you ask for the account to be deleted (see Deletion requests).",
+        },
+        {
+          title: "Applications and CVs",
+          text: "Deleted 12 months after the opportunity you applied for closes (it no longer appears on the Join page). If your application is accepted, the data and CV are kept for as long as you work with Mahira.",
+        },
+        {
+          title: "Backup copies",
+          text: "We back up the database and the files every week and keep the last four weekly sets; older sets are deleted. Deleted data stays in older backup sets until those sets are deleted.",
+        },
+        {
+          title: "Logs and statistics",
+          text: "These follow the default retention of the providers. According to the Vercel documentation, server logs are kept for 1 hour on the Hobby plan we use; Web Analytics data is guaranteed to be available for 1 month on the Hobby plan and Vercel may keep it longer; a visitor session in Web Analytics is discarded after 24 hours. The Vercel Speed Insights documentation states no retention period. According to the Supabase documentation, API and database logs are kept for 1 day on the Free plan we use.",
         },
       ],
     },
     {
       id: "deletion",
-      heading: "Account deletion",
+      heading: "Deletion requests",
       paragraphs: [
-        "We delete an account manually on your request, within 14 days of receiving it. Send the request to privacy@mahira.id.",
+        "Send a request to delete your account or application to privacy@mahira.id, preferably from the email address of that account or application. A Mahira Admin deletes your data by hand within 14 working days of receiving the request, then tells you by email.",
+        "If the request comes from another address, we may ask for a confirmation from the email address of the account or application before deleting.",
+      ],
+    },
+    {
+      id: "rights",
+      heading: "Your rights",
+      paragraphs: [
+        "Indonesian Law Number 27 of 2022 on Personal Data Protection (Articles 5 to 13) gives you the rights below. To use them, send a request to privacy@mahira.id.",
+      ],
+      items: [
+        { title: "Information", text: "To get information about the identity of the party asking for the data, the legal interest, the purpose of the request and of the use of the data, and its accountability." },
+        { title: "Correction", text: "To complete, update, or correct data about you that is wrong or inaccurate." },
+        { title: "Access and copy", text: "To get access to and a copy of the data about you." },
+        { title: "Deletion", text: "To end the processing of, delete, or destroy the data about you." },
+        { title: "Withdrawing consent", text: "To withdraw a consent to processing that you gave." },
+        { title: "Objection to automated decisions", text: "To object to a decision based only on automated processing. This site makes no such decisions." },
+        { title: "Suspension or restriction", text: "To suspend or restrict the processing of your data." },
+        { title: "Compensation", text: "To sue for and receive compensation for a violation in the processing of data about you." },
+        { title: "Data in a common format", text: "To get the data about you in a common format, or one that an electronic system can read." },
       ],
     },
     {
@@ -242,11 +352,11 @@ const EN: PrivacyContent = {
       items: [
         {
           title: "Supabase",
-          text: "User accounts and files are stored in the mahira.id project in the eu-central-1 region (Frankfurt). Editorial content is managed in the mahira-cms project in the eu-west-1 region (Ireland).",
+          text: "User accounts, publication files, and CVs are stored in the mahira.id project in the eu-central-1 region (Frankfurt). Editorial content and application form data are stored in the mahira-cms project in the eu-west-1 region (Ireland).",
         },
         {
           title: "Vercel",
-          text: "Site hosting, including Vercel Web Analytics and Vercel Speed Insights.",
+          text: "Site hosting, server logs, Vercel Web Analytics, and Vercel Speed Insights. Server functions run in the dub1 region (Dublin, Ireland). The Vercel documentation we read does not state where the statistics data is stored.",
         },
         {
           title: "Resend",
@@ -254,27 +364,22 @@ const EN: PrivacyContent = {
         },
         {
           title: "YouTube and Google",
-          text: "Video thumbnails in the Learning Hub load from YouTube image servers, so Google can see your IP address; the images set no cookies. The youtube-nocookie.com player loads only after you press play.",
+          text: "Serve the video thumbnails and the player in the Learning Hub (see YouTube videos).",
         },
         {
           title: "Cloudflare",
-          text: "DNS service for the mahira.id domain.",
+          text: "DNS service for the mahira.id domain, and forwarding of email sent to privacy@mahira.id to the Mahira team's mailbox.",
+        },
+        {
+          title: "UptimeRobot",
+          text: "Checks that the site can be opened by loading the homepage and the staff sign-in page every 5 minutes. UptimeRobot receives no visitor data. The UptimeRobot privacy policy does not state where its data is stored.",
         },
       ],
     },
     {
-      id: "retention",
-      heading: "How long we keep data",
-      paragraphs: [
-        "An account is kept until it is deleted on your request (see Account deletion). How long server logs and statistics are kept is not yet decided.",
-      ],
-    },
-    {
-      id: "contact",
-      heading: "Contact and legal review",
-      paragraphs: [
-        "Privacy contact address: privacy@mahira.id. The legal reviewer is not yet named.",
-      ],
+      id: "changes",
+      heading: "Changes to this policy",
+      paragraphs: ["If this policy changes, we update this page and the date at its top."],
     },
   ],
 };

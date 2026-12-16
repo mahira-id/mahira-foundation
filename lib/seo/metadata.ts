@@ -6,6 +6,7 @@ import { eventPath, eventsPath, type EventPage, type EventsSitemap } from "@/lib
 import { LOCALES, otherLocale, type Locale } from "@/lib/i18n/locales";
 import { joinPath, type JoinSitemap } from "@/lib/join/opportunity-view";
 import { learningHubPath, resourcePath, type CatalogPlan, type GuidePage, type LearningHubSitemap } from "@/lib/learning-hub/catalog-view";
+import { PRIVACY_LAST_UPDATED, privacyPath } from "@/lib/privacy/privacy-content";
 import type { PublicationDetail } from "@/lib/publications/detail-view";
 import { indexHref, parsePage, type IndexQuery } from "@/lib/publications/index-params";
 import { indexNoindex, type IndexState } from "@/lib/publications/index-view";
@@ -305,6 +306,33 @@ export function sitemapEntries(
     ...events.events.map((event) => ({ url: `${SITE_URL}${eventPath(event.locale, event.slug)}`, ...lastModified(event.lastModified) })),
     ...join.indexes.map((index) => ({ url: `${SITE_URL}${joinPath(index.locale)}`, ...lastModified(index.lastModified) })),
   ];
+}
+
+/**
+ * The privacy page (DEC-020 Accepted for MVP, DECISIONS §2.29 item 2):
+ * indexable like the other public pages. `<title>` from the content with the
+ * site-name template, its description, a self canonical `/{locale}/privacy`,
+ * hreflang for both locales (the static page always exists in both), Open
+ * Graph `website` with `/og/site`.
+ */
+export function privacyMetadata(locale: Locale, text: { title: string; description: string }): Metadata {
+  const canonical = privacyPath(locale);
+  const ogTitle = `${text.title} — ${SITE_NAME}`;
+  return {
+    title: text.title,
+    description: text.description,
+    alternates: { canonical, languages: Object.fromEntries(LOCALES.map((code) => [code, privacyPath(code)])) },
+    ...social({ type: "website", locale, title: ogTitle, description: text.description, url: canonical, image: generatedImage("/og/site", SITE_NAME) }),
+  };
+}
+
+/**
+ * Sitemap entries of the privacy page in both locales (§2.29 item 2). The
+ * page is static and live in every mode, so app/sitemap.ts adds these with
+ * the CMS on and off; `lastmod` is the date of the text.
+ */
+export function privacySitemapEntries(): MetadataRoute.Sitemap {
+  return LOCALES.map((locale) => ({ url: `${SITE_URL}${privacyPath(locale)}`, lastModified: PRIVACY_LAST_UPDATED }));
 }
 
 /**

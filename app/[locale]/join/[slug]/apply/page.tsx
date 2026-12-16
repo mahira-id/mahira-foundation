@@ -23,7 +23,7 @@ import { SLUG_PATTERN } from "@/payload/fields/slug";
  * - `?status=sent` (the endpoint's answer, also for a filled honeypot): the
  *   on-screen confirmation, no form (no email is sent);
  * - the CMS switch "Form lamaran dibuka" is off (the default, and always in
- *   Production until DEC-020 is settled): "Pendaftaran belum dibuka.", no
+ *   Production until the Owner opens it, M8-04): "Pendaftaran belum dibuka.", no
  *   form;
  * - otherwise the form, with the error summary of `?status=invalid&fields=`
  *   (known keys only, never echoed input) or the save-failed alert of

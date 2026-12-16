@@ -404,7 +404,7 @@ describe(`env gate over HTTP (GATE_MODE=${MODE || "unset"})`, () => {
     assert.equal(image.headers?.get("content-type"), "image/png");
   });
 
-  test(`G9.3 GET /sitemap.xml: ${CMS_ON ? "/, both indexes and more" : "only https://mahira.id/"}`, async () => {
+  test(`G9.3 GET /sitemap.xml: ${CMS_ON ? "/, both indexes and more" : "https://mahira.id/ and the privacy page"}`, async () => {
     const sitemap = await request("GET", "/sitemap.xml");
     assert.equal(sitemap.status, 200);
     const locs = [...sitemap.body.matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) => match[1]);
@@ -420,8 +420,10 @@ describe(`env gate over HTTP (GATE_MODE=${MODE || "unset"})`, () => {
         assert.equal(locs.includes(url), true, `sitemap lists ${url}`);
       }
     } else {
-      assert.deepEqual(locs, ["https://mahira.id/"], "sitemap with the CMS off");
+      // DECISIONS §2.29 item 2: the static privacy page of both locales is listed in every mode.
+      assert.deepEqual(locs, ["https://mahira.id/", "https://mahira.id/id/privacy", "https://mahira.id/en/privacy"], "sitemap with the CMS off");
     }
+    assert.deepEqual(locs.slice(-2), ["https://mahira.id/id/privacy", "https://mahira.id/en/privacy"], "the privacy page comes last");
   });
 
   test(`G9.4 GET /robots.txt: ${PRODUCTION ? "Allow: / + download Disallows + Sitemap" : "Disallow: /, no Sitemap"}`, async () => {
@@ -439,25 +441,31 @@ describe(`env gate over HTTP (GATE_MODE=${MODE || "unset"})`, () => {
     }
   });
 
-  // M4-02 (DECISIONS §2.22 decision 9; Owner answer 1 to the PR-1 plan): the draft privacy page is static and
-  // live in every mode, Production included. It says it is a draft, is noindex, is not in the sitemap, and
-  // names every processor. The homepage footer links to it; with the CMS off the homepage still does.
-  for (const [locale, label, title] of [
-    ["id", "Draf — belum disetujui reviewer hukum", "Kebijakan privasi (draf)"],
-    ["en", "Draft — not yet approved by legal review", "Privacy policy (draft)"],
+  // M4-02 (DECISIONS §2.22 decision 9; Owner answer 1 to the PR-1 plan): the privacy page is static and
+  // live in every mode, Production included. Since DECISIONS §2.29 (DEC-020 Accepted for MVP) it is final:
+  // no draft label, indexable with a self canonical and hreflang, listed in the sitemap in every mode, and it
+  // names the controller, the contact and every processor. The homepage footer links to it in every mode.
+  for (const [locale, title, updated] of [
+    ["id", "Kebijakan privasi", "Terakhir diperbarui: 16 Desember 2026"],
+    ["en", "Privacy policy", "Last updated: 16 December 2026"],
   ] as const) {
-    test(`G14.${locale} GET /${locale}/privacy: 200, draft label, noindex, processors, not in the sitemap`, async () => {
+    test(`G14.${locale} GET /${locale}/privacy: 200, final text, indexable, canonical, processors, in the sitemap`, async () => {
       const result = await request("GET", `/${locale}/privacy`);
       assert.equal(result.status, 200, `/${locale}/privacy: HTTP ${result.status}`);
-      assert.equal(result.body.includes("data-privacy-draft"), true, "draft marker");
-      assert.equal(result.body.includes(label), true, "draft label");
-      assert.equal(result.body.includes(title), true, "title");
-      assert.match(result.body, /<meta name="robots" content="noindex/, "robots meta noindex");
-      for (const name of ["Supabase", "Vercel", "Resend", "Cloudflare", "eu-central-1", "eu-west-1", "ap-northeast-1"]) {
+      assert.equal(result.body.includes("data-privacy-draft"), false, "no draft marker");
+      assert.equal(/belum disetujui reviewer hukum|not yet approved by legal review|\(draf\)|\(draft\)/.test(result.body), false, "no draft wording");
+      assert.equal(result.body.includes(`<title>${title} — Mahira Indonesia Development</title>`), true, "title");
+      assert.equal(result.body.includes(updated), true, "date of the text");
+      assert.equal(/<meta name="robots"/.test(result.body), false, "no robots meta: indexable");
+      assert.match(result.body, new RegExp(`<link rel="canonical" href="https://mahira\\.id/${locale}/privacy"`), "self canonical");
+      for (const code of ["id", "en"]) {
+        assert.match(result.body, new RegExp(`<link rel="alternate" hreflang="${code}" href="https://mahira\\.id/${code}/privacy"`, "i"), `hreflang ${code}`);
+      }
+      for (const name of ["Mahira Indonesia Development", "privacy@mahira.id", "Supabase", "Vercel", "Resend", "Cloudflare", "UptimeRobot", "eu-central-1", "eu-west-1", "ap-northeast-1", "dub1"]) {
         assert.equal(result.body.includes(name), true, `${name} on the page`);
       }
       const sitemap = await request("GET", "/sitemap.xml");
-      assert.equal(sitemap.body.includes("/privacy"), false, "the sitemap does not list the privacy page");
+      assert.equal(sitemap.body.includes(`<loc>https://mahira.id/${locale}/privacy</loc>`), true, "the sitemap lists the privacy page");
     });
   }
 

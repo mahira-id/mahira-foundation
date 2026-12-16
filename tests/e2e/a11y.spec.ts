@@ -134,7 +134,7 @@ test.describe("axe: public pages", () => {
     }
   });
 
-  test("A2 the draft privacy page in ID and EN @smoke", async ({ page }, info) => {
+  test("A2 the privacy page in ID and EN @smoke", async ({ page }, info) => {
     for (const locale of ["id", "en"] as const) {
       await page.goto(`/${locale}/privacy`);
       const summary = await runAxe(page);
