@@ -20,8 +20,14 @@ import type { Locale } from "@/lib/i18n/locales";
  *   Supabase API and database logs 1 day on Free (Supabase docs "Logs").
  * - Deletion (§2.29 item 5): by email to privacy@mahira.id, handled by an
  *   Admin within 14 working days (runbook ENVIRONMENTS §8).
- * - Rights: UU 27/2022 Pasal 5 to 13 (JDIH Komdigi text, read 2026-12-16),
- *   listed without interpretation.
+ * - Rights: UU 27/2022 Pasal 5 to 13, Pasal 13 with both ayat (JDIH Komdigi
+ *   text, read 2026-12-16), listed without interpretation.
+ * - Account data: what Supabase Auth stores (docs "Password security":
+ *   bcrypt hash only; "User sessions": a session row per sign-in, removed at
+ *   sign-out; "Auth Audit Logs": sign-up, sign-in, sign-out, reset and
+ *   verification events with user_agent, the session IP in auth.sessions;
+ *   read 2026-12-16). Supabase states no retention for the Auth log, so the
+ *   page names none.
  * - Regions: `mahira-cms` eu-west-1, `mahira.id` eu-central-1 (Supabase),
  *   Vercel functions dub1, Resend ap-northeast-1 (DEC-017, DEC-019); no
  *   region is named where the provider documents none.
@@ -74,7 +80,7 @@ const ID: PrivacyContent = {
       items: [
         {
           title: "Data akun",
-          text: "Alamat email dan status verifikasi email, bila Anda membuat akun. Kami tidak meminta nama, nomor telepon, atau data lain untuk akun. Selama Anda masuk, situs menyimpan cookie sesi agar Anda tetap masuk.",
+          text: "Alamat email, password, dan status verifikasi email, bila Anda membuat akun. Password disimpan oleh Supabase Auth dalam bentuk hash, bukan teks aslinya. Kami tidak meminta nama, nomor telepon, atau data lain untuk akun. Supabase Auth juga mencatat setiap sesi masuk, termasuk alamat IP, dan log peristiwa akun (misalnya pendaftaran, masuk, keluar, atur ulang password, dan verifikasi email) beserta jenis browser. Selama Anda masuk, situs menyimpan cookie sesi agar Anda tetap masuk.",
         },
         {
           title: "Log server",
@@ -98,7 +104,7 @@ const ID: PrivacyContent = {
       id: "purposes",
       heading: "Untuk apa data dipakai",
       paragraphs: [
-        "Email dan status verifikasi dipakai karena Anda membuat akun: untuk membuat dan mengamankan akun, mengirim tautan verifikasi dan atur ulang password, dan mengizinkan unduhan dokumen yang memerlukan akun.",
+        "Email, password, dan status verifikasi dipakai karena Anda membuat akun: untuk membuat dan mengamankan akun, mengirim tautan verifikasi dan atur ulang password, dan mengizinkan unduhan dokumen yang memerlukan akun. Sesi masuk dan log peristiwa akun dipakai untuk menjaga Anda tetap masuk dan untuk keamanan akun.",
         "Log server dipakai untuk keamanan dan pemecahan masalah. Statistik kunjungan dipakai untuk memahami penggunaan situs dan kecepatannya. Email ke privacy@mahira.id dipakai untuk menjawab dan menjalankan permintaan Anda.",
         "Data lamaran dipakai hanya untuk meninjau lamaran, atas persetujuan yang Anda berikan lewat kotak persetujuan di form lamaran.",
       ],
@@ -135,7 +141,7 @@ const ID: PrivacyContent = {
       items: [
         {
           title: "Akun",
-          text: "Disimpan sampai Anda meminta akun dihapus (lihat Permintaan penghapusan).",
+          text: "Akun, termasuk password, disimpan sampai Anda meminta akun dihapus (lihat Permintaan penghapusan). Sesi masuk dihapus saat Anda keluar atau saat akun dihapus.",
         },
         {
           title: "Lamaran dan CV",
@@ -147,7 +153,7 @@ const ID: PrivacyContent = {
         },
         {
           title: "Log dan statistik",
-          text: "Mengikuti masa simpan bawaan penyedia. Menurut dokumentasi Vercel, log server disimpan 1 jam pada paket Hobby yang kami pakai; data Web Analytics dijamin tersedia selama 1 bulan pada paket Hobby dan Vercel dapat menyimpannya lebih lama; sesi pengunjung di Web Analytics dibuang setelah 24 jam. Dokumentasi Vercel Speed Insights tidak menyebut masa simpan. Menurut dokumentasi Supabase, log API dan database disimpan 1 hari pada paket Free yang kami pakai.",
+          text: "Mengikuti masa simpan bawaan penyedia. Menurut dokumentasi Vercel, log server disimpan 1 jam pada paket Hobby yang kami pakai; data Web Analytics dijamin tersedia selama 1 bulan pada paket Hobby dan Vercel dapat menyimpannya lebih lama; sesi pengunjung di Web Analytics dibuang setelah 24 jam. Dokumentasi Vercel Speed Insights tidak menyebut masa simpan. Menurut dokumentasi Supabase, log API dan database disimpan 1 hari pada paket Free yang kami pakai. Log peristiwa akun disimpan oleh Supabase Auth; dokumentasi Supabase tidak menyebut masa simpannya, dan tidak menyebut apakah log itu ikut terhapus bersama akun.",
         },
       ],
     },
@@ -174,7 +180,7 @@ const ID: PrivacyContent = {
         { title: "Keberatan atas keputusan otomatis", text: "Mengajukan keberatan atas keputusan yang hanya didasarkan pada pemrosesan otomatis. Situs ini tidak mengambil keputusan seperti itu." },
         { title: "Penundaan atau pembatasan", text: "Menunda atau membatasi pemrosesan data Anda." },
         { title: "Ganti rugi", text: "Menggugat dan menerima ganti rugi atas pelanggaran pemrosesan data tentang Anda." },
-        { title: "Data dalam format umum", text: "Mendapat data tentang Anda dalam format yang lazim atau dapat dibaca sistem elektronik." },
+        { title: "Data dalam format umum dan pengiriman data", text: "Mendapat dan/atau menggunakan data tentang Anda dalam format yang lazim atau dapat dibaca sistem elektronik, serta menggunakan dan mengirimkan data itu ke pengendali data pribadi lain, sepanjang sistem yang dipakai dapat saling berkomunikasi secara aman sesuai prinsip pelindungan data pribadi dalam undang-undang ini." },
       ],
     },
     {
@@ -240,7 +246,7 @@ const EN: PrivacyContent = {
       items: [
         {
           title: "Account data",
-          text: "Your email address and its verification status, if you create an account. We do not ask for a name, phone number, or other data for an account. While you are signed in, the site keeps a session cookie so that you stay signed in.",
+          text: "Your email address, password, and email verification status, if you create an account. Supabase Auth stores the password as a hash, not as the original text. We do not ask for a name, phone number, or other data for an account. Supabase Auth also records each sign-in session, including the IP address, and a log of account events (such as sign-up, sign-in, sign-out, password reset, and email verification) with the browser type. While you are signed in, the site keeps a session cookie so that you stay signed in.",
         },
         {
           title: "Server logs",
@@ -264,7 +270,7 @@ const EN: PrivacyContent = {
       id: "purposes",
       heading: "What the data is used for",
       paragraphs: [
-        "Your email and its verification status are used because you created an account: to create and secure your account, to send verification and password reset links, and to allow downloads of documents that need an account.",
+        "Your email, password, and verification status are used because you created an account: to create and secure your account, to send verification and password reset links, and to allow downloads of documents that need an account. Sign-in sessions and the account event log are used to keep you signed in and to keep your account secure.",
         "Server logs are used for security and troubleshooting. Visit statistics are used to understand how the site is used and how fast it is. Email to privacy@mahira.id is used to answer and carry out your request.",
         "Application data is used only to review your application, with the consent you give through the consent box of the application form.",
       ],
@@ -301,7 +307,7 @@ const EN: PrivacyContent = {
       items: [
         {
           title: "Accounts",
-          text: "Kept until you ask for the account to be deleted (see Deletion requests).",
+          text: "The account, including the password, is kept until you ask for the account to be deleted (see Deletion requests). A sign-in session is deleted when you sign out or when the account is deleted.",
         },
         {
           title: "Applications and CVs",
@@ -313,7 +319,7 @@ const EN: PrivacyContent = {
         },
         {
           title: "Logs and statistics",
-          text: "These follow the default retention of the providers. According to the Vercel documentation, server logs are kept for 1 hour on the Hobby plan we use; Web Analytics data is guaranteed to be available for 1 month on the Hobby plan and Vercel may keep it longer; a visitor session in Web Analytics is discarded after 24 hours. The Vercel Speed Insights documentation states no retention period. According to the Supabase documentation, API and database logs are kept for 1 day on the Free plan we use.",
+          text: "These follow the default retention of the providers. According to the Vercel documentation, server logs are kept for 1 hour on the Hobby plan we use; Web Analytics data is guaranteed to be available for 1 month on the Hobby plan and Vercel may keep it longer; a visitor session in Web Analytics is discarded after 24 hours. The Vercel Speed Insights documentation states no retention period. According to the Supabase documentation, API and database logs are kept for 1 day on the Free plan we use. The account event log is kept by Supabase Auth; the Supabase documentation states neither its retention period nor whether it is deleted with the account.",
         },
       ],
     },
@@ -340,7 +346,7 @@ const EN: PrivacyContent = {
         { title: "Objection to automated decisions", text: "To object to a decision based only on automated processing. This site makes no such decisions." },
         { title: "Suspension or restriction", text: "To suspend or restrict the processing of your data." },
         { title: "Compensation", text: "To sue for and receive compensation for a violation in the processing of data about you." },
-        { title: "Data in a common format", text: "To get the data about you in a common format, or one that an electronic system can read." },
+        { title: "Data in a common format and sending data", text: "To get and/or use the data about you in a common format, or one that an electronic system can read, and to use and send that data to another personal data controller, as long as the systems used can communicate with each other securely in line with the personal data protection principles of this law." },
       ],
     },
     {

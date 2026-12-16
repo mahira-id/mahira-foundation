@@ -74,11 +74,11 @@ describe("privacy policy content (DECISIONS §2.29)", () => {
     assert.match(fullText(getPrivacyContent("en")), /outside Indonesia/);
   });
 
-  test("PRU4 data collected: email and verification status, session cookie, server logs, statistics, YouTube, email to us", () => {
+  test("PRU4 data collected: email, password hash, verification status, sign-in sessions and the Auth event log, session cookie, server logs, statistics, YouTube, email to us", () => {
     const id = sectionText(getPrivacyContent("id"), "data");
     const en = sectionText(getPrivacyContent("en"), "data");
-    for (const pattern of [/email dan status verifikasi/i, /cookie sesi/, /Log server/, /alamat IP/, /Vercel Web Analytics/, /youtube-nocookie\.com/, /privacy@mahira\.id/]) assert.match(id, pattern);
-    for (const pattern of [/email address and its verification status/i, /session cookie/, /Server logs/, /IP address/, /Vercel Web Analytics/, /youtube-nocookie\.com/, /privacy@mahira\.id/]) assert.match(en, pattern);
+    for (const pattern of [/email, password, dan status verifikasi/i, /dalam bentuk hash/, /sesi masuk, termasuk alamat IP/, /log peristiwa akun/, /cookie sesi/, /Log server/, /alamat IP/, /Vercel Web Analytics/, /youtube-nocookie\.com/, /privacy@mahira\.id/]) assert.match(id, pattern);
+    for (const pattern of [/email address, password, and email verification status/i, /as a hash/, /sign-in session, including the IP address/, /log of account events/, /session cookie/, /Server logs/, /IP address/, /Vercel Web Analytics/, /youtube-nocookie\.com/, /privacy@mahira\.id/]) assert.match(en, pattern);
   });
 
   test("PRU5 controller and contact: Mahira Indonesia Development and privacy@mahira.id only; no legal entity claimed", () => {
@@ -125,7 +125,7 @@ describe("privacy policy content (DECISIONS §2.29)", () => {
     }
   });
 
-  test("PRU8 deletion by email to privacy@mahira.id within 14 working days, with a reply; the rights of UU 27/2022 Pasal 5 to 13", () => {
+  test("PRU8 deletion by email to privacy@mahira.id within 14 working days, with a reply; the rights of UU 27/2022 Pasal 5 to 13, including Pasal 13 ayat (2)", () => {
     const id = getPrivacyContent("id");
     const en = getPrivacyContent("en");
     assert.match(sectionText(id, "deletion"), /privacy@mahira\.id[\s\S]*paling lambat 14 hari kerja[\s\S]*mengabari Anda lewat email/);
@@ -133,6 +133,8 @@ describe("privacy policy content (DECISIONS §2.29)", () => {
     assert.match(sectionText(id, "rights"), /Undang-Undang Nomor 27 Tahun 2022 tentang Pelindungan Data Pribadi \(Pasal 5 sampai Pasal 13\)/);
     assert.match(sectionText(en, "rights"), /Law Number 27 of 2022 on Personal Data Protection \(Articles 5 to 13\)/);
     assert.equal(id.sections.find((section) => section.id === "rights")?.items?.length, 9, "nine rights");
+    assert.match(sectionText(id, "rights"), /mengirimkan data itu ke pengendali data pribadi lain/, "Pasal 13 ayat (2)");
+    assert.match(sectionText(en, "rights"), /send that data to another personal data controller/, "Article 13(2)");
   });
 
   test("PRU9 the page is indexable and static; canonical and hreflang; the sitemap lists both locales; register form and footer link to it", () => {
