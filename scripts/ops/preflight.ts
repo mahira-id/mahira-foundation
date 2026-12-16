@@ -57,7 +57,7 @@ export async function preflightFacts(payload: Payload): Promise<PreflightFacts> 
 export function preflightProblems(facts: PreflightFacts): string[] {
   const problems: string[] = [];
   if (!facts.readOnly) problems.push("the session is not read-only");
-  if (facts.users !== 1 || facts.admins !== 1) problems.push(`staff guard: users=${facts.users} admins=${facts.admins} (expected 1 and 1)`);
+  if (facts.users !== 2 || facts.admins !== 2) problems.push(`staff guard: users=${facts.users} admins=${facts.admins} (expected 2 and 2)`);
   if (facts.aboutFixture) problems.push("the published About holds [FIXTURE] text");
   if (facts.learningHubFixture) problems.push("the published Learning Hub holds [FIXTURE] text");
   return problems;
