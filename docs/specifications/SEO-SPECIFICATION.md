@@ -131,7 +131,7 @@ Keputusan Owner M3-11/M3-12 (DECISIONS §2.16 keputusan 13) diterapkan di branch
 
 ## 15. Homepage English dan hreflang homepage (2026-12-17, DECISIONS §2.31)
 
-- **§2, §3:** `/en` dapat diindeks. `<title>` dan deskripsi English dari `HOME_TEXT.en` di `lib/seo/site.ts` (teks menunggu tinjauan Owner); `<html lang="en">`; Open Graph `website` dengan `og:locale` `en_GB` dan gambar `/og/site`. `/` tidak berubah.
+- **§2, §3:** `/en` dapat diindeks. `<title>` dan deskripsi English dari `HOME_TEXT.en` di `lib/seo/site.ts` (teks menunggu tinjauan Owner); `<html lang="en">`; Open Graph `website` dengan `og:locale` `en_GB` dan gambar English `/og/site/en` (`app/og/site/en/route.tsx`, teks dari `homeCopy.en`; `homeMetadata` di `lib/seo/metadata.ts`). `/` memakai `/og/site` (Indonesia) dan tidak berubah. Halaman English lain (About, Learning Hub, Events, Join) masih memakai `/og/site`; Owner dapat meminta gambar English untuk halaman itu.
 - **§4:** keputusan "tanpa x-default dan tanpa hreflang di homepage" (§11, DECISIONS §2.13 keputusan 3) diganti untuk dua homepage ini: canonical ke diri sendiri (`https://mahira.id` dan `https://mahira.id/en`), hreflang `id` → `/`, `en` → `/en`, `x-default` → `/`. Ini satu-satunya `x-default`; halaman lain tidak berubah. Hreflang homepage selalu timbal balik karena kedua halaman statis ada di mode CMS hidup dan mati.
 - **§7:** sitemap memuat `https://mahira.id/` dan `https://mahira.id/en` di semua mode (`app/sitemap.ts`).
 - **§8:** header memakai logo landscape SVG; homepage tidak lagi memuat blok Bidang kerja (satu query DB lebih sedikit di `/`).

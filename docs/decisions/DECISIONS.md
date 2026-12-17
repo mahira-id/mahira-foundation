@@ -1118,8 +1118,10 @@ Branch `feat/m8-header-home-en` (basis `origin/master` `ae945cc`; commit kode `c
 **Jawaban Owner 2026-12-17 atas permintaan 1 sampai 4 (perbaikan kecil UI; semuanya perubahan UI):**
 1. **Bidang kerja tidak tampil di homepage;** hanya menjadi metadata publikasi (label topik utama pada baris tetap). Blok, `TopicIndex`, `findActiveTopics`, `toHomeTopics`, dan data `topics` di homepage dihapus, sehingga `/` membaca satu query lebih sedikit. Menggantikan P10 (§2.7) untuk homepage.
 2. **Eyebrow seksi Publikasi dan Tentang** di homepage berada di atas headline, seperti seksi "Mulai dari sini" (`SectionHeader` dan seksi About).
-3. **Header memakai logo landscape** (berlabel `L` di `public/logo/`). Agen memilih `MAHIRA_L_SILVER.svg` karena latar header `bg-brand-500` (biru): varian biru, hijau, oranye, hitam, dan abu-abu tengah tidak terlihat di atasnya dan `FLAT` multiwarna; kontras silver terhadap `bg-brand-500` sekitar 4,5:1 (batas uji 3:1, WCAG 1.4.11). Pengalih bahasa dipindah ke kiri "Akun"/"Account" (desktop dan panel seluler).
+3. **Header memakai logo landscape** (berlabel `L` di `public/logo/`). Agen memilih `MAHIRA_L_SILVER.svg` karena latar header `bg-brand-500` (biru): varian biru, hijau, oranye, hitam, dan abu-abu tengah tidak terlihat di atasnya dan `FLAT` multiwarna; kontras silver terhadap `bg-brand-500` sekitar 4,5:1 (batas uji 3:1, WCAG 1.4.11). Pengalih bahasa dipindah ke kiri "Akun"/"Account" hanya di bar desktop; di panel seluler tetap di bawah daftar menu (jawaban Owner 2026-12-17, putaran 3; tanpa perubahan UI).
 4. **Satu header untuk semua halaman** (`components/site/site-header.tsx`), konsep homepage sebagai bawaan. Menggantikan `locale-header`, `home-header`, dan `header-about-link`. Berlaku juga di halaman account, 404, dan error boundary.
+
+**Putaran 3 (2026-12-17):** pengalih bahasa di panel seluler tetap di bawah daftar menu (pilihan Owner; tanpa perubahan UI). Gambar Open Graph `/en` kini English (`/og/site/en`, `4cbfcb2`); halaman English lain masih memakai `/og/site`.
 
 Pengujian: Owner 2026-12-17 menyatakan build-matrix dan pengujian berat tidak diperlukan karena perubahan hanya UI, dan pengujian tidak memakai DB lokal. Daftar cek yang tidak dijalankan ada di CHANGELOG dan TEST-PLAN §12.
 ## 3. Legacy ID mapping
