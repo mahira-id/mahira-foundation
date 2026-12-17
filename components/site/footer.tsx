@@ -1,9 +1,11 @@
 import { Logo } from "@/components/brand/mahira";
 import { ArrowIcon } from "@/components/ui/icons";
+import { SocialIcon } from "@/components/ui/social-icons";
 import { getDictionary } from "@/lib/i18n/dictionaries";
 import { homePath, LOCALES, type Locale } from "@/lib/i18n/locales";
 import { getPrivacyContent, privacyPath } from "@/lib/privacy/privacy-content";
 import type { NavItem } from "@/lib/site/navigation";
+import { SOCIAL_LINKS } from "@/lib/site/social-links";
 /** Each language in its own name, as the note showed them before ("Indonesia / English"). */
 const FOOTER_LANGUAGE_NAMES: Record<Locale, string> = { id: "Indonesia", en: "English" };
 /**
@@ -41,7 +43,22 @@ export function Footer({ items, locale = "id", home = false }: { items: NavItem[
               <Logo className="h-8 w-auto" tone="silver" />
             </a>
             <p className="mt-5 max-w-sm text-sm leading-relaxed text-silver">{footer.about}</p>
-            <p className="mt-6 text-[0.6875rem] font-bold uppercase tracking-[0.16em] text-silver">{footer.development}</p>
+            <ul aria-label={footer.social} className="mt-6 flex items-center gap-2" data-footer-social>
+              {SOCIAL_LINKS.map((link) => (
+                <li key={link.key}>
+                  <a
+                    aria-label={link.label}
+                    className="inline-flex h-11 w-11 items-center justify-center rounded-sm text-silver transition-colors hover:bg-white/10 hover:text-white"
+                    data-footer-social-link={link.key}
+                    href={link.href}
+                    rel="noopener noreferrer"
+                    target="_blank"
+                  >
+                    <SocialIcon className="h-5 w-5" name={link.key} />
+                  </a>
+                </li>
+              ))}
+            </ul>
           </div>
           <div className="grid grid-cols-2 gap-8 sm:grid-cols-2 lg:col-span-7">
             <nav aria-label={footer.explore}>

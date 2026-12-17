@@ -21,8 +21,8 @@ export type Dictionary = {
     explore: string;
     /** Short description under the logo. */
     about: string;
-    /** "Site under development" marker. */
-    development: string;
+    /** Label of the social media icon links. */
+    social: string;
     copyright: string;
     motto: string;
     backToTop: string;
@@ -290,7 +290,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
       explore: "Jelajahi",
       about:
         "Riset, analisis kebijakan, dan pembelajaran untuk memahami persoalan pembangunan Indonesia dan mendorong perubahan yang berbasis bukti.",
-      development: "Situs dalam tahap pengembangan",
+      social: "Media sosial Mahira",
       copyright: "© 2026 Mahira Indonesia Development. Seluruh hak cipta.",
       motto: "Riset · Kebijakan · Pembelajaran",
       backToTop: "Kembali ke atas",
@@ -570,7 +570,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
       explore: "Explore",
       about:
         "Research, policy analysis and learning to understand Indonesia's development challenges and drive evidence-based change.",
-      development: "Site under development",
+      social: "Mahira on social media",
       copyright: "© 2026 Mahira Indonesia Development. All rights reserved.",
       motto: "Research · Policy · Learning",
       backToTop: "Back to top",
