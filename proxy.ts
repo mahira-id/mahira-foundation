@@ -199,6 +199,9 @@ function redirectToAdminLogin(request: NextRequest): NextResponse {
   return NextResponse.redirect(login, 307);
 }
 
+// No entry matches the homepages `/` and `/en` (Owner 2026-12-17 request 5):
+// they answer in every mode and degrade to static copy with the CMS off
+// (tests/unit/home-en.test.ts HEN2). Bare `/id` is no route and stays 404.
 export const config = {
   matcher: [
     "/admin/:path*",

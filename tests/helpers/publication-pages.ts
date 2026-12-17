@@ -166,7 +166,8 @@ function linkTags(html: string, href: string): string[] {
  * HTML document (no RSC error shell): `<html lang="id">`, the title,
  * `<main data-global-not-found>` with the Indonesian not-found title as H1
  * and its text, then a `lang="en"` section with the English title as H2 and
- * its text. Both parts link to `/` (the English one with `hreflang="id"`);
+ * its text. Each part links to the homepage of its language (`/`, `/en`
+ * since Owner 2026-12-17 request 5), without hreflang;
  * the links to `/id/publications` and `/en/publications` are there only when
  * `withIndex` (CMS on).
  */
@@ -192,9 +193,10 @@ export function globalNotFoundProblems(html: string, withIndex: boolean): string
   for (const [name, part, heading, text, locale] of parts) {
     if (!new RegExp(`<${heading}[^>]*>${text.title}</${heading}>`).test(part)) problems.push(`${name} ${heading} "${text.title}" missing`);
     if (!part.includes(`>${text.body}</p>`)) problems.push(`${name} text missing`);
-    const home = linkTags(part, "/");
-    if (home.length !== 1 || !part.includes(`>${text.homeLink}</a>`)) problems.push(`${name} link to / missing`);
-    if (locale === "en" && !home.every((tag) => tag.includes('hreflang="id"'))) problems.push('EN link to / without hreflang="id"');
+    const homeHref = locale === "id" ? "/" : "/en";
+    const home = linkTags(part, homeHref);
+    if (home.length !== 1 || !part.includes(`>${text.homeLink}</a>`)) problems.push(`${name} link to ${homeHref} missing`);
+    if (home.some((tag) => tag.includes("hreflang"))) problems.push(`${name} link to ${homeHref} with hreflang`);
     const index = linkTags(part, `/${locale}/publications`);
     if (withIndex && (index.length !== 1 || !part.includes(`>${text.indexLink}</a>`))) problems.push(`${name} link to /${locale}/publications missing`);
     if (!withIndex && index.length !== 0) problems.push(`${name} link to /${locale}/publications with the CMS off`);

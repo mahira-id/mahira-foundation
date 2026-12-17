@@ -1,9 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
-import type { Payload } from "payload";
 
-import { findActiveTopics, PUBLICATION_POPULATE, PUBLICATION_SELECT } from "../../lib/cms/homepage-query";
+import { PUBLICATION_POPULATE, PUBLICATION_SELECT } from "../../lib/cms/homepage-query";
 import { homepageIds, planHomepageTabs, toHomepageContent, type HomeTabsPlan } from "../../lib/home/homepage-tabs";
 import {
   HOME_TAB_LIMIT,
@@ -12,10 +11,8 @@ import {
   publicationYear,
   readErrorLabel,
   toHomePublication,
-  toHomeTopics,
   type HomePublication,
   type HomePublicationDoc,
-  type HomepageData,
 } from "../../lib/home/homepage-view";
 import type { IndexRef, IndexTermDoc } from "../../lib/publications/index-view";
 
@@ -64,27 +61,6 @@ function row(id: number): HomePublicationDoc & { id: number } {
   return { ...doc({ slug: `pub-${id}` }), id };
 }
 
-type FindArgs = Record<string, unknown>;
-
-/** A `find` that records its arguments and answers call n with `answers[n]` as docs. */
-function recordingFind(answers: unknown[][]): { payload: Pick<Payload, "find">; calls: FindArgs[] } {
-  const calls: FindArgs[] = [];
-  const find = async (args: FindArgs) => {
-    calls.push(args);
-    return { docs: answers[calls.length - 1] ?? [] };
-  };
-  return { payload: { find } as unknown as Pick<Payload, "find">, calls };
-}
-
-/** Anonymous public read options (DEC-002, no draft, no locale fallback). */
-function assertAnonymousRead(args: FindArgs, label: string, withDraft: boolean): void {
-  assert.equal(args.locale, "id", `${label}: locale id`);
-  assert.equal(args.fallbackLocale, false, `${label}: fallbackLocale false`);
-  assert.equal(args.overrideAccess, false, `${label}: overrideAccess false`);
-  assert.equal("user" in args, false, `${label}: no user`);
-  if (withDraft) assert.equal(args.draft, false, `${label}: draft false`);
-}
-
 describe("lib/home/homepage-view.ts", () => {
   test("H1 dates are formatted in WIB (P9 A), not UTC and not the machine zone", () => {
     assert.equal(formatPublicationDate("2026-10-27T18:30:00Z"), "28 Okt 2026", "01:30 WIB on 28 Oct (UTC: 27 Oct)");
@@ -130,53 +106,24 @@ describe("lib/home/homepage-view.ts", () => {
     );
   });
 
-  test("H4 toHomeTopics: only active topics with an ID name, sorted with the id collator, empty description -> null", () => {
-    const topics = toHomeTopics([
-      { slug: "zebra", name: "Zebra", isActive: true, description: "Z" },
-      { slug: "off", name: "Aktif tidak", isActive: false },
-      { slug: "unset", name: "Tanpa status", isActive: null },
-      { slug: "noname", name: "", isActive: true },
-      { slug: "ekonomi", name: "Ekonomi", isActive: true, description: "" },
-      { slug: "air", name: "air", isActive: true, description: "Tata kelola air" },
-    ]);
-    assert.deepEqual(topics, [
-      { slug: "air", name: "air", description: "Tata kelola air" },
-      { slug: "ekonomi", name: "Ekonomi", description: null },
-      { slug: "zebra", name: "Zebra", description: "Z" },
-    ]);
-  });
-
-  test("H5 / HTU5 planHomepage: off, error, empty, lead + tabs (the lead stays in its tab), tabs without a lead", () => {
-    const topics = [{ slug: "t", name: "T", description: null }];
-    assert.deepEqual(planHomepage({ status: "off" }), { notice: "empty", lead: null, tabs: [], topics: [] });
-    assert.deepEqual(planHomepage({ status: "error" }), { notice: "error", lead: null, tabs: [], topics: [] });
-    assert.deepEqual(
-      planHomepage({ status: "error", topics } as unknown as HomepageData).topics,
-      [],
-      "an error result never shows Bidang kerja, even with topics attached (P3 A)",
-    );
-    assert.deepEqual(planHomepage({ status: "ok", publications: [], tabs: [], topics }), {
-      notice: "empty",
-      lead: null,
-      tabs: [],
-      topics,
-    });
+  test("H5 / HTU5 planHomepage: off, error, empty, lead + tabs (the lead stays in its tab), tabs without a lead; no topics (Owner 2026-12-17, request 1)", () => {
+    assert.deepEqual(planHomepage({ status: "off" }), { notice: "empty", lead: null, tabs: [] });
+    assert.deepEqual(planHomepage({ status: "error" }), { notice: "error", lead: null, tabs: [] });
+    assert.deepEqual(planHomepage({ status: "ok", publications: [], tabs: [] }), { notice: "empty", lead: null, tabs: [] });
     const [only] = pubs(1);
-    assert.deepEqual(planHomepage({ status: "ok", publications: [only], tabs: [], topics }), {
+    assert.deepEqual(planHomepage({ status: "ok", publications: [only], tabs: [] }), {
       notice: null,
       lead: only,
       tabs: [],
-      topics,
     }, "a lead without a typed tab (no active named type) still shows");
     const five = pubs(5);
     const tabs = [{ slug: "riset", name: "Riset", items: five }];
-    assert.deepEqual(planHomepage({ status: "ok", publications: [five[0]], tabs, topics }), {
+    assert.deepEqual(planHomepage({ status: "ok", publications: [five[0]], tabs }), {
       notice: null,
       lead: five[0],
       tabs,
-      topics,
     });
-    assert.equal(planHomepage({ status: "ok", publications: [], tabs, topics }).notice, null, "tabs without a lead are not empty");
+    assert.equal(planHomepage({ status: "ok", publications: [], tabs }).notice, null, "tabs without a lead are not empty");
   });
 
   test("HTU1 planHomepageTabs: only active types with an ID name and a visible publication, sorted by name with the id collator", () => {
@@ -271,16 +218,6 @@ describe("lib/home/homepage-view.ts", () => {
       "url",
       "width",
     ], "the storage adapter needs filename, prefix and _objectKey to build the url");
-  });
-
-  test("H7 findActiveTopics: isActive equals true, locale id, no fallback, anonymous", async () => {
-    const { payload, calls } = recordingFind([[{ slug: "t" }]]);
-    await findActiveTopics(payload);
-    assert.equal(calls.length, 1);
-    const [args] = calls;
-    assert.equal(args.collection, "topics");
-    assert.deepEqual(args.where, { isActive: { equals: true } });
-    assertAnonymousRead(args, "topics", false);
   });
 
   test("H8 readErrorLabel gives the error name only, never the message (P3 A)", () => {

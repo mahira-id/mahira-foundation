@@ -4,17 +4,19 @@ import { AccessBadge } from "@/components/home/access-badge";
 import { PublicationThumb } from "@/components/publication/publication-thumb";
 import { ArrowIcon } from "@/components/ui/icons";
 import type { HomePublication, HomeTab } from "@/lib/home/homepage-view";
+import type { Locale } from "@/lib/i18n/locales";
+import { homeCopy } from "@/lib/landing-content";
 import { indexHref } from "@/lib/publications/index-params";
 
 /**
- * Panel of one Publication Type tab on `/` (M8-01, DECISIONS §2.27 answer
- * 7; Celios concept): numbered rows with the cover on the left, then the
- * metadata line (type, primary topic, date) and the title, and a "Lihat
- * semua" link to the index filtered by this type. Server component: the
- * rows are in the HTML whether or not the tab is selected. The homepage is
- * Indonesian only, so the texts are Indonesian.
+ * Panel of one Publication Type tab on `/` and `/en` (M8-01, DECISIONS
+ * §2.27 answer 7; Celios concept): numbered rows with the cover on the
+ * left, then the metadata line (type, primary topic, date) and the title,
+ * and a "Lihat semua" / "See all" link to the index of the homepage locale
+ * filtered by this type. Server component: the rows are in the HTML whether
+ * or not the tab is selected. Texts and links follow `locale`.
  */
-export function HomePublicationRows({ tab }: { tab: HomeTab }) {
+export function HomePublicationRows({ tab, locale = "id" }: { tab: HomeTab; locale?: Locale }) {
   return (
     <>
       <ol className="mt-8 border-t border-line">
@@ -32,14 +34,14 @@ export function HomePublicationRows({ tab }: { tab: HomeTab }) {
                 <Link
                   className="underline-offset-4 transition-colors after:absolute after:inset-0 hover:text-brand-700 hover:underline"
                   data-home-read={item.slug}
-                  href={`/id/publications/${item.slug}`}
+                  href={`/${locale}/publications/${item.slug}`}
                 >
                   {item.title}
                 </Link>
               </h3>
               {item.authorNames ? <p className="mt-1 text-sm text-muted">{item.authorNames}</p> : null}
               <div className="mt-3">
-                <AccessBadge level={item.accessLevel} />
+                <AccessBadge level={item.accessLevel} locale={locale} />
               </div>
             </div>
           </li>
@@ -49,9 +51,9 @@ export function HomePublicationRows({ tab }: { tab: HomeTab }) {
         <Link
           className="inline-flex min-h-11 items-center gap-2 text-xs font-bold uppercase tracking-[0.14em] text-brand-700 transition-colors hover:text-brand-900"
           data-home-tab-all={tab.slug}
-          href={indexHref("id", { type: tab.slug }, 1)}
+          href={indexHref(locale, { type: tab.slug }, 1)}
         >
-          {`Lihat semua ${tab.name}`}
+          {homeCopy[locale].publications.typeLink.replace("{type}", tab.name)}
           <ArrowIcon className="h-3.5 w-3.5" />
         </Link>
       </p>

@@ -1,5 +1,6 @@
 type LogoProps = {
-  tone?: "blue" | "silver" | "flat" | "emblem";
+  /** Landscape lockup (`MAHIRA_L_*`); `silver` reads on the blue header and the dark footer. */
+  tone?: "blue" | "silver" | "flat";
   className?: string;
   priority?: boolean;
 };
@@ -8,10 +9,9 @@ const logoSources = {
   blue: "/logo/MAHIRA_L_BLUE.svg",
   silver: "/logo/MAHIRA_L_SILVER.svg",
   flat: "/logo/MAHIRA_L_FLAT.svg",
-  emblem: "/logo/M_MAHIRA.svg",
 } as const;
 
-export function Logo({ tone = "emblem", className, priority = false }: LogoProps) {
+export function Logo({ tone = "silver", className, priority = false }: LogoProps) {
   return (
     // The brand asset is a local SVG lockup; next/image would add no value here.
     // eslint-disable-next-line @next/next/no-img-element
@@ -19,10 +19,10 @@ export function Logo({ tone = "emblem", className, priority = false }: LogoProps
       alt="Mahira Indonesia Development"
       className={className}
       decoding="async"
-      height={tone === "emblem" ? 320 : 373}
+      height={373}
       loading={priority ? "eager" : "lazy"}
       src={logoSources[tone]}
-      width={tone === "emblem" ? 700 : 2221}
+      width={2221}
     />
   );
 }

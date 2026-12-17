@@ -274,12 +274,24 @@ describe("SEO (M3-07 metadata, sitemap, robots, Open Graph images)", () => {
     }
   });
 
-  test("SE4 homepage: canonical https://mahira.id, Open Graph website id_ID with the site image, no hreflang", async () => {
+  test("SE4 homepages: canonical https://mahira.id and /en, hreflang / ↔ /en with x-default / (Owner 2026-12-17 request 5), Open Graph website with the site image", async () => {
+    const noSlash = (links: Record<string, string>) => Object.fromEntries(Object.entries(links).map(([code, href]) => [code, href.replace(/\/$/, "")]));
+    const pair = { id: SITE, en: `${SITE}/en`, "x-default": SITE };
+    for (const [path, self, ogLocale] of [["/en", `${SITE}/en`, "en_GB"]] as const) {
+      for (const [agent, result] of await both(path)) {
+        const label = `${agent} GET ${path}`;
+        assert.equal(result.status, 200, `${label}: ${pageFact(result)}`);
+        assert.deepEqual(canonicals(result.body), [self], `${label}: canonical`);
+        assert.deepEqual(noSlash(hreflangs(result.body)), pair, `${label}: hreflang`);
+        assert.deepEqual(meta(result.body, "og:locale"), [ogLocale], `${label}: og:locale`);
+        assert.deepEqual(meta(result.body, "og:url"), [self], `${label}: og:url`);
+      }
+    }
     for (const [agent, result] of await both("/")) {
       const label = `${agent} GET /`;
       assert.equal(result.status, 200, `${label}: ${pageFact(result)}`);
       assert.deepEqual(canonicals(result.body), [SITE], `${label}: canonical`);
-      assert.deepEqual(hreflangs(result.body), {}, `${label}: hreflang`);
+      assert.deepEqual(noSlash(hreflangs(result.body)), pair, `${label}: hreflang`);
       assert.deepEqual(meta(result.body, "og:type"), ["website"], `${label}: og:type`);
       assert.deepEqual(meta(result.body, "og:locale"), ["id_ID"], `${label}: og:locale`);
       assert.deepEqual(meta(result.body, "og:url"), [SITE], `${label}: og:url`);
@@ -292,7 +304,7 @@ describe("SEO (M3-07 metadata, sitemap, robots, Open Graph images)", () => {
     const result = await getPage("/sitemap.xml");
     assert.equal(result.status, 200, `GET /sitemap.xml: ${pageFact(result)}`);
     const locs = [...result.body.matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) => match[1] as string);
-    for (const url of [`${SITE}/`, `${SITE}/id/publications`, `${SITE}/en/publications`]) {
+    for (const url of [`${SITE}/`, `${SITE}/en`, `${SITE}/id/publications`, `${SITE}/en/publications`]) {
       assert.equal(locs.includes(url), true, `sitemap lists ${url}`);
     }
     for (const [locale, name] of [

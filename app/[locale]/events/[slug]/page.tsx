@@ -2,8 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { EventDetail } from "@/components/events/event-detail";
-import { AboutNavLink } from "@/components/site/header-about-link";
-import { LocaleHeader } from "@/components/site/locale-header";
+import { SiteHeader } from "@/components/site/site-header";
 import { EventReadError, getEvent, type EventResult } from "@/lib/cms/public-content";
 import { eventsPath } from "@/lib/events/event-view";
 import { getDictionary } from "@/lib/i18n/dictionaries";
@@ -62,7 +61,7 @@ export default async function EventPage({ params }: Props) {
     const dictionary = getDictionary(locale);
     return (
       <>
-        <LocaleHeader aboutLink={<AboutNavLink locale={locale} />} locale={locale} />
+        <SiteHeader locale={locale} />
         <main className="container-editorial py-16" data-event-error id="main">
           <h1 className="text-3xl font-bold tracking-tight text-ink">{dictionary.events.errorTitle}</h1>
           <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted">{dictionary.detail.errorBody}</p>
@@ -82,7 +81,7 @@ export default async function EventPage({ params }: Props) {
   const switcher = counterpart ? { href: counterpart, unavailable: false } : { href: eventsPath(otherLocale(locale)), unavailable: true };
   return (
     <>
-      <LocaleHeader aboutLink={<AboutNavLink locale={locale} />} locale={locale} switcher={switcher} />
+      <SiteHeader locale={locale} switcher={switcher} />
       <EventDetail event={result.event} />
     </>
   );

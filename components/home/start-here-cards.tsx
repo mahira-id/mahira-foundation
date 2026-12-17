@@ -4,26 +4,25 @@ import { Suspense } from "react";
 import { SkeletonCard } from "@/components/ui/skeleton-card";
 import { getHomepageLearningHub } from "@/lib/cms/public-content";
 import { getDictionary } from "@/lib/i18n/dictionaries";
+import type { Locale } from "@/lib/i18n/locales";
 import { isCmsEnabled } from "@/payload/env";
 
 /**
- * Cards of the "Mulai dari sini" section of `/` (M8-01, DECISIONS §2.27
- * request 9, answer 8): up to three newest Learning Hub resources; while the
- * Indonesian catalog has none (or the CMS is off, or the read failed) three
- * skeleton cards stand in (`data-home-start-skeleton`), and real cards
- * replace them once content exists. Request-time read inside Suspense (the
- * homepage shell stays static, a publish shows without a deploy);
- * `getHomepageLearningHub` never throws. The homepage is Indonesian only; each
- * skeleton shows "Segera Hadir" centred in its media area (Owner request of
- * 2026-12-16).
+ * Cards of the "Mulai dari sini" / "Start here" section of `/` and `/en`
+ * (M8-01, DECISIONS §2.27 request 9, answer 8; `/en` since Owner 2026-12-17
+ * request 5): up to three newest Learning Hub resources of the homepage
+ * locale; while that catalog has none (or the CMS is off, or the read
+ * failed) three skeleton cards stand in (`data-home-start-skeleton`), and
+ * real cards replace them once content exists. Request-time read inside
+ * Suspense (the homepage shell stays static, a publish shows without a
+ * deploy); `getHomepageLearningHub` never throws. Each skeleton shows the
+ * locale's placeholder word ("Segera Hadir" / "Coming Soon") centred in its
+ * media area (Owner request of 2026-12-16).
  */
-const dictionary = getDictionary("id");
-const labels = dictionary.learningHub;
-const comingSoon = dictionary.events.comingSoon;
-
 const gridClass = "mt-10 grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-3";
 
-function Skeletons() {
+function Skeletons({ locale }: { locale: Locale }) {
+  const comingSoon = getDictionary(locale).events.comingSoon;
   return (
     <ul className={gridClass} data-home-start-skeletons>
       {[0, 1, 2].map((index) => (
@@ -35,10 +34,11 @@ function Skeletons() {
   );
 }
 
-async function StartHereContent() {
+async function StartHereContent({ locale }: { locale: Locale }) {
   await connection();
-  const hub = await getHomepageLearningHub();
-  if (!hub) return <Skeletons />;
+  const hub = await getHomepageLearningHub(locale);
+  if (!hub) return <Skeletons locale={locale} />;
+  const labels = getDictionary(locale).learningHub;
   return (
     <ul className={gridClass} data-home-start-cards>
       {hub.cards.map((card) => (
@@ -69,11 +69,11 @@ async function StartHereContent() {
   );
 }
 
-export function StartHereCards() {
-  if (!isCmsEnabled()) return <Skeletons />;
+export function StartHereCards({ locale = "id" }: { locale?: Locale }) {
+  if (!isCmsEnabled()) return <Skeletons locale={locale} />;
   return (
-    <Suspense fallback={<Skeletons />}>
-      <StartHereContent />
+    <Suspense fallback={<Skeletons locale={locale} />}>
+      <StartHereContent locale={locale} />
     </Suspense>
   );
 }

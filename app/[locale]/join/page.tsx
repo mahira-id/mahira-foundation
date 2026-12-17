@@ -3,8 +3,7 @@ import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { OpportunityGrid, OpportunityGridFallback } from "@/components/join/opportunity-grid";
-import { AboutNavLink } from "@/components/site/header-about-link";
-import { LocaleHeader } from "@/components/site/locale-header";
+import { SiteHeader } from "@/components/site/site-header";
 import { getJoinIndex, JoinReadError, type JoinIndexResult } from "@/lib/cms/public-content";
 import { getDictionary } from "@/lib/i18n/dictionaries";
 import { isLocale, otherLocale, type Locale } from "@/lib/i18n/locales";
@@ -47,8 +46,7 @@ export default async function JoinPage({ params }: Props) {
   const dictionary = getDictionary(locale).join;
   return (
     <>
-      <LocaleHeader
-        aboutLink={<AboutNavLink locale={locale} />}
+      <SiteHeader
         locale={locale}
         switcher={{ href: joinPath(otherLocale(locale)), unavailable: false }}
       />

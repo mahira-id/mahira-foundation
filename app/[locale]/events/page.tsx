@@ -3,8 +3,7 @@ import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { EventGrid, EventGridFallback } from "@/components/events/event-grid";
-import { AboutNavLink } from "@/components/site/header-about-link";
-import { LocaleHeader } from "@/components/site/locale-header";
+import { SiteHeader } from "@/components/site/site-header";
 import { EventReadError, getEventsIndex, type EventsIndexResult } from "@/lib/cms/public-content";
 import { eventsPath } from "@/lib/events/event-view";
 import { getDictionary } from "@/lib/i18n/dictionaries";
@@ -52,8 +51,7 @@ export default async function EventsPage({ params }: Props) {
   const dictionary = getDictionary(locale).events;
   return (
     <>
-      <LocaleHeader
-        aboutLink={<AboutNavLink locale={locale} />}
+      <SiteHeader
         locale={locale}
         switcher={{ href: eventsPath(otherLocale(locale)), unavailable: false }}
       />

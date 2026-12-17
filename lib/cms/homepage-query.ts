@@ -1,15 +1,10 @@
-import type { Payload } from "payload";
-
 /**
- * Server-only. Local API queries of the homepage `/` (M3-04, DECISIONS §2.7).
- * Anonymous reads, like lib/cms/public-content.ts: no `user`,
- * `overrideAccess: false`, `draft: false`, `fallbackLocale: false`, so
- * Payload access limits publications to published + public (DEC-002).
- * `payload` is only the `find` method, so unit tests pass a fake. Since
- * M8-01 the homepage publications come from the index queries
- * (lib/cms/publication-index-query.ts, the tabs of lib/home/homepage-tabs.ts).
+ * Server-only. Field selection of the homepage `/` and the publication index
+ * (M3-04, DECISIONS §2.7). Since M8-01 the homepage publications come from
+ * the index queries (lib/cms/publication-index-query.ts, the tabs of
+ * lib/home/homepage-tabs.ts); the "Bidang kerja" read was removed with the
+ * block (Owner 2026-12-17, request 1).
  */
-type FindPort = Pick<Payload, "find">;
 
 /** Row fields of the homepage and the publication index (M3-05; cover since M8-01); no staff field. */
 export const PUBLICATION_SELECT = {
@@ -38,17 +33,3 @@ export const PUBLICATION_POPULATE = {
   media: { url: true, alt: true, width: true, height: true, mimeType: true, filename: true, prefix: true, _objectKey: true },
 } as const;
 
-/** Active topics (P10 A); the Indonesian-name filter and the sort are in toHomeTopics. */
-export async function findActiveTopics(payload: FindPort) {
-  const result = await payload.find({
-    collection: "topics",
-    where: { isActive: { equals: true } },
-    locale: "id",
-    fallbackLocale: false,
-    overrideAccess: false,
-    depth: 0,
-    limit: 100,
-    select: { name: true, slug: true, description: true, isActive: true },
-  });
-  return result.docs;
-}

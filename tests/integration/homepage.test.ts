@@ -267,22 +267,14 @@ describe("homepage (M3-04 / from CMS data)", () => {
     }
   });
 
-  test("HP4 Bidang kerja: active topics only, A before B, no inactive topic", async () => {
+  test("HP4 no Bidang kerja block (Owner 2026-12-17, request 1): active topics exist, `/` lists none of them", async () => {
     const html = await home();
-    const topics = matches(html, "data-home-topic");
-    const indexA = topics.indexOf(slug("topic-a"));
-    const indexB = topics.indexOf(slug("topic-b"));
-    assert.equal(indexA !== -1 && indexB !== -1 && indexA < indexB, true, `data-home-topic order: ${topics.join(", ")}`);
-    const inactive = await p().find({
-      collection: "topics",
-      where: { isActive: { not_equals: true } },
-      depth: 0,
-      pagination: false,
-      overrideAccess: true,
-    });
-    const shown = inactive.docs.map((doc) => doc.slug).filter((inactiveSlug) => topics.includes(inactiveSlug));
-    assert.equal(inactive.docs.some((doc) => doc.slug === slug("topic-off")), true, "topic-off is inactive");
-    assert.deepEqual(shown, [], `inactive topics listed: ${shown.join(", ")}`);
+    assert.equal(html.includes("data-home-topic"), false, "no data-home-topic marker");
+    assert.equal(html.includes('id="topik"'), false, "no topic section");
+    for (const topic of [fx?.topics.a, fx?.topics.b]) {
+      assert.ok(topic, "fixture topic");
+      assert.equal(html.includes(topic.name), false, "an active topic is not listed on `/`");
+    }
   });
 
   test("HP5 the inactive primary topic of the lead still shows as its label in its row (P10 A)", async () => {
@@ -386,7 +378,7 @@ describe("homepage (M3-04 / from CMS data)", () => {
 
 
   // M8-01, DECISIONS §2.27 answer 2 of 2026-12-16: the locale pages have the footer too, in their locale.
-  test("FT1 /id and /en pages have the footer in their locale: labels, same-locale page links, privacy link, hrefLang on links to the Indonesian homepage, the Acara/Events link last, no Bergabung yet", async () => {
+  test("FT1 /id and /en pages have the footer in their locale: labels, same-locale page links (Home to / or /en), privacy link, no hrefLang, the Acara/Events then Bergabung/Join links last", async () => {
     for (const locale of ["id", "en"] as const) {
       const page = await getPage(`/${locale}/publications`);
       assert.equal(page.status, 200, `GET /${locale}/publications ${pageFact(page)}`);
@@ -400,9 +392,11 @@ describe("homepage (M3-04 / from CMS data)", () => {
       assert.deepEqual(keys.slice(0, 3), ["home", "publications", "learning-hub"], `${locale}: footer item order`);
       for (const tag of items) {
         const href = /href="([^"]+)"/.exec(tag)?.[1] ?? "";
-        assert.equal(href === "/" || href.startsWith(`/${locale}/`), true, `${locale}: footer link stays in the locale: ${tag}`);
+        // Since /en (Owner 2026-12-17 request 5) the home item opens the homepage of the locale, so no link needs hrefLang.
+        const home = locale === "id" ? "/" : "/en";
+        assert.equal(href === home || href.startsWith(`/${locale}/`), true, `${locale}: footer link stays in the locale: ${tag}`);
         assert.equal(/href="#/.test(tag), false, `section link in the footer: ${tag}`);
-        assert.equal(/hreflang="id"/i.test(tag), href === "/" && locale === "en", `${locale}: hrefLang on ${tag}`);
+        assert.equal(/hreflang/i.test(tag), false, `${locale}: hrefLang on ${tag}`);
       }
       assert.equal(html.includes(`href="/${locale}/privacy"`), true, `${locale}: privacy link`);
       assert.equal(html.includes(locale === "id" ? "Jelajahi" : "Explore"), true, `${locale}: list heading`);

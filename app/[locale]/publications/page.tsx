@@ -8,8 +8,7 @@ import { IndexPagination } from "@/components/publication/index-pagination";
 import { PublicationGrid } from "@/components/publication/publication-grid";
 import { PublicationList } from "@/components/publication/publication-list";
 import { ViewToggle } from "@/components/publication/view-toggle";
-import { AboutNavLink } from "@/components/site/header-about-link";
-import { LocaleHeader } from "@/components/site/locale-header";
+import { SiteHeader } from "@/components/site/site-header";
 import { getPublicationIndex } from "@/lib/cms/public-content";
 import { getDictionary } from "@/lib/i18n/dictionaries";
 import { isLocale, type Locale } from "@/lib/i18n/locales";
@@ -54,7 +53,7 @@ export default async function PublicationsPage({ params, searchParams }: Props) 
   const dictionary = getDictionary(locale);
   return (
     <>
-      <LocaleHeader aboutLink={<AboutNavLink locale={locale} />} current="publications" locale={locale} />
+      <SiteHeader current="publications" locale={locale} />
       <main id="main" className="container-editorial py-16">
         <h1 className="text-4xl font-bold tracking-tight">{dictionary.publications.title}</h1>
         <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted">{dictionary.publications.intro}</p>

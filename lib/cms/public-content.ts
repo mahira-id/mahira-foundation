@@ -8,7 +8,6 @@ import type { Principal } from "@/lib/access/evaluator";
 import { decideFileDownload, type FileDownloadDecision } from "@/lib/access/file-download";
 import { isAuthEnabled } from "@/lib/auth/env";
 import { findPublicAbout } from "@/lib/cms/about-query";
-import { findActiveTopics } from "@/lib/cms/homepage-query";
 import { findPublicPublication, findPublicRef, findPublicTitle } from "@/lib/cms/publication-detail-query";
 import { findLivePublicationOfFile, findPublicFile } from "@/lib/cms/publication-file-query";
 import { FileStorageError, signedFileUrl, type StoredFile } from "@/lib/cms/publication-file-storage";
@@ -40,7 +39,7 @@ import {
   type EventsSitemap,
 } from "@/lib/events/event-view";
 import { homepageIds, planHomepageTabs, toHomepageContent } from "@/lib/home/homepage-tabs";
-import { readErrorLabel, toHomeTopics, type HomepageData } from "@/lib/home/homepage-view";
+import { readErrorLabel, type HomepageData } from "@/lib/home/homepage-view";
 import { LOCALES, otherLocale, type Locale } from "@/lib/i18n/locales";
 import {
   applyPath,
@@ -173,26 +172,27 @@ export type { EventsSitemap, JoinSitemap, LearningHubSitemap, SitemapPublication
  */
 
 /**
- * Data of the homepage `/` (M3-04, DECISIONS §2.7; tabs since M8-01, §2.27
- * answer 7): the newest Indonesian publication (the lead), the Publication
- * Type tabs (up to five rows each, index order) and the active topics, read
- * at request time. The tabs reuse the anonymous index reads of the
- * publication index (findIndexRefs, findIndexTerms, findIndexPage), so they
- * hold exactly the published + public Indonesian records visitors can see.
- * Deduplicated per request by React `cache` (the hero cover and the
- * sections both ask). A failed read is logged with the error name only
- * (P3 A) and gives `{ status: "error" }`; the page still answers 200.
+ * Data of a homepage, `/` (`id`) or `/en` (`en`, Owner 2026-12-17 request
+ * 5) (M3-04, DECISIONS §2.7; tabs since M8-01, §2.27 answer 7): the newest
+ * publication of the locale (the lead), the Publication Type tabs (up to
+ * five rows each, index order), read at request time. The tabs reuse the
+ * anonymous index reads of the publication index of that locale
+ * (findIndexRefs, findIndexTerms, findIndexPage), so they hold exactly the
+ * published + public records visitors can see on `/{locale}/publications`
+ * (no fallback locale). Deduplicated per request by React `cache` (the hero
+ * cover and the sections both ask). A failed read is logged with the error
+ * name only (P3 A) and gives `{ status: "error" }`; the page still answers
+ * 200.
  */
-export const getHomepageData = cache(async (): Promise<HomepageData> => {
+export const getHomepageData = cache(async (locale: Locale = "id"): Promise<HomepageData> => {
   if (!isCmsEnabled()) return { status: "off" };
   try {
     const payload = await getPayload({ config });
-    const refs = (await findIndexRefs(payload, "id")).map(toIndexRef);
-    const types = await findIndexTerms(payload, "publication-types", "id", termIds(refs).types);
-    const plan = planHomepageTabs(refs, types);
-    const docs = await findIndexPage(payload, "id", homepageIds(plan));
-    const topics = await findActiveTopics(payload);
-    return { status: "ok", ...toHomepageContent(plan, docs), topics: toHomeTopics(topics) };
+    const refs = (await findIndexRefs(payload, locale)).map(toIndexRef);
+    const types = await findIndexTerms(payload, "publication-types", locale, termIds(refs).types);
+    const plan = planHomepageTabs(refs, types, locale);
+    const docs = await findIndexPage(payload, locale, homepageIds(plan));
+    return { status: "ok", ...toHomepageContent(plan, docs, locale) };
   } catch (error) {
     console.error("[homepage] CMS read failed:", readErrorLabel(error));
     return { status: "error" };
@@ -667,30 +667,31 @@ export async function getPublicToolkitFileDownload(fileId: number, locale: Local
 }
 
 export type HomeLearningHub = {
-  /** `/id/learning-hub`. */
+  /** `/{locale}/learning-hub`. */
   href: string;
-  /** The published ID catalog H1, else "Learning Hub". */
+  /** The published catalog H1 of the locale, else "Learning Hub". */
   title: string;
-  /** The published ID catalog intro paragraphs ([] without). */
+  /** The published catalog intro paragraphs of the locale ([] without). */
   intro: string[];
-  /** Up to 3 newest visible ID resources, newest first. */
+  /** Up to 3 newest resources visible in the locale, newest first. */
   cards: LearningCard[];
 };
 
 /**
- * The Learning Hub block of the homepage `/` (Indonesian, decision 11A): up
- * to three newest visible ID resources and the link to `/id/learning-hub`,
- * or null when the ID catalog does not exist (no block). Never throws: with
- * the CMS off null; a failed read is logged with the error name only and
- * gives null, so the homepage never breaks.
+ * The Learning Hub cards of a homepage ("Mulai dari sini" / "Start here";
+ * decision 11A; `/en` since Owner 2026-12-17 request 5): up to three newest
+ * resources visible in the locale and the link to `/{locale}/learning-hub`,
+ * or null when that catalog does not exist (skeleton cards). Never throws:
+ * with the CMS off null; a failed read is logged with the error name only
+ * and gives null, so the homepage never breaks.
  */
-export const getHomepageLearningHub = cache(async (): Promise<HomeLearningHub | null> => {
+export const getHomepageLearningHub = cache(async (locale: Locale = "id"): Promise<HomeLearningHub | null> => {
   if (!isCmsEnabled()) return null;
   try {
-    const cards = newestCards(await readPublicResources("id"), "id");
+    const cards = newestCards(await readPublicResources(locale), locale);
     if (cards.length === 0) return null;
-    const texts = catalogTexts(await readLearningHubTexts("id"));
-    return { href: learningHubPath("id"), title: texts.title, intro: texts.intro, cards };
+    const texts = catalogTexts(await readLearningHubTexts(locale));
+    return { href: learningHubPath(locale), title: texts.title, intro: texts.intro, cards };
   } catch (error) {
     console.error("[home-learning-hub] CMS read failed:", readErrorLabel(error));
     return null;

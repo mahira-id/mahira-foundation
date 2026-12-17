@@ -63,23 +63,27 @@ describe("components/site/footer.tsx", () => {
     const off = renderToStaticMarkup(createElement(Footer, { items: footerNav("en", { cms: false, aboutHref: null, withHome: true }), locale: "en" }));
     assert.equal(off.includes("/join"), false, "CMS off: no Join link");
   });
-  test("FTU3 DEC-005: on an English page every link to the Indonesian homepage `/` has hrefLang=id; Indonesian pages have none", () => {
+  test("FTU3 DEC-005: the logo and the Home item open the homepage of the page locale (/ or /en since the English homepage), so no link needs hrefLang", () => {
     const en = render("en");
-    const enLinks = [...en.matchAll(/<a\s[^>]*href="\/"[^>]*>/g)].map((match) => match[0]);
-    assert.equal(enLinks.length, 2, "logo and Home item");
-    for (const tag of enLinks) assert.match(tag, /hrefLang="id"/, tag);
-    assert.equal(/hrefLang/.test(render("id")), false);
+    assert.equal([...en.matchAll(/<a\s[^>]*href="\/en"[^>]*>/g)].length, 2, "logo and Home item");
+    assert.equal(/<a\s[^>]*href="\/"/.test(en), false, "no link to the Indonesian homepage");
+    const id = render("id");
+    assert.equal([...id.matchAll(/<a\s[^>]*href="\/"[^>]*>/g)].length, 2, "logo and Beranda item");
+    for (const html of [id, en]) assert.equal(/hrefLang/.test(html), false);
   });
-  test("FTU4 the homepage footer keeps its in-page logo and top links and the language note", () => {
+  test("FTU4 the homepage footer keeps its in-page logo and top links and the language note, which links the other homepage without the 'segera' marker", () => {
     const html = render("id", true);
     assert.match(html, /href="#beranda"/);
-    assert.match(html, /English/);
-    assert.match(html, /segera/);
+    assert.match(html, /<a[^>]*href="\/en"[^>]*hrefLang="en"[^>]*>English<\/a>/);
+    assert.equal(html.includes("segera"), false, "no English coming-soon marker (Owner 2026-12-17 request 5)");
     assert.equal(/href="\/"[^>]*><svg|href="\/" class="inline-block"/.test(html), false, "the homepage logo link stays on the page");
+    const en = render("en", true);
+    assert.match(en, /<a[^>]*href="\/"[^>]*hrefLang="id"[^>]*>Indonesia<\/a>/);
+    assert.match(en, />Language</);
   });
   test("FTU5 the locale layout renders the footer; the homepage page uses the home variant; the old Learning Hub block is gone", () => {
     assert.match(read("app", "[locale]", "layout.tsx"), /<LocaleFooter locale=\{locale\} \/>/);
-    assert.match(read("components", "site", "home-header.tsx"), /<Footer home items=/);
+    assert.match(read("components", "site", "home-footer.tsx"), /<Footer home items=/);
     const page = read("app", "(site)", "page.tsx");
     assert.equal(/HomeLearningHub|home-learning-hub/.test(page), false);
     assert.equal(/data-home-learning-hub/.test(read("components", "home", "start-here-cards.tsx")), false);

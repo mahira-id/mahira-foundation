@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { locale as localeParam } from "next/root-params";
 
-import { LocaleHeader } from "@/components/site/locale-header";
+import { SiteHeader } from "@/components/site/site-header";
 import { getDictionary } from "@/lib/i18n/dictionaries";
 import { DEFAULT_LOCALE, isLocale } from "@/lib/i18n/locales";
 
@@ -23,7 +23,7 @@ export default async function LocaleNotFound() {
 
   return (
     <>
-      <LocaleHeader locale={locale} />
+      <SiteHeader locale={locale} />
       <main className="container-editorial py-16" data-not-found={locale} id="main">
         <h1 className="text-3xl font-bold tracking-tight text-ink">{dictionary.title}</h1>
         <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted">{dictionary.body}</p>

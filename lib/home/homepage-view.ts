@@ -1,13 +1,15 @@
 import { coverOf, type MediaRelation, type PublicationCoverImage } from "@/lib/publications/cover";
 import { formatPublicationDate as formatLocaleDate, publicationYear } from "@/lib/publications/dates";
+import type { Locale } from "@/lib/i18n/locales";
 import type { Publication } from "@/payload/payload-types";
 
 /**
  * Homepage view model (M3-04, DECISIONS §2.7; tabs by Publication Type since
  * M8-01, §2.27 answer 7). Pure: no I/O, no Payload import at runtime.
  * lib/cms/public-content.ts reads the CMS and maps the documents through
- * these functions and lib/home/homepage-tabs.ts; app/(site)/page.tsx
- * renders the plan.
+ * these functions and lib/home/homepage-tabs.ts; components/home/homepage.tsx
+ * renders the plan on `/` (Indonesian) and `/en` (English, Owner 2026-12-17
+ * request 5).
  */
 
 /** Rows per Publication Type tab (answer 7). */
@@ -28,7 +30,6 @@ export type HomePublication = {
   cover: PublicationCoverImage | null;
 };
 
-export type HomeTopic = { slug: string; name: string; description: string | null };
 
 /** One Publication Type tab: the type's slug (for `?type=`), its Indonesian name, up to HOME_TAB_LIMIT rows in index order. */
 export type HomeTab = { slug: string; name: string; items: HomePublication[] };
@@ -37,13 +38,12 @@ export type HomepageData =
   | { status: "off" }
   | { status: "error" }
   /** `publications`: the lead only ([] or [lead]). */
-  | { status: "ok"; publications: HomePublication[]; tabs: HomeTab[]; topics: HomeTopic[] };
+  | { status: "ok"; publications: HomePublication[]; tabs: HomeTab[] };
 
 export type HomepagePlan = {
   notice: "empty" | "error" | null;
   lead: HomePublication | null;
   tabs: HomeTab[];
-  topics: HomeTopic[];
 };
 
 /** A relation as the Local API returns it: an id when not populated, else the (selected) document. */
@@ -64,16 +64,9 @@ export type HomePublicationDoc = {
   createdAt?: string | null;
 };
 
-/** The topic fields the homepage query selects. */
-export type HomeTopicDoc = {
-  slug: string;
-  name?: string | null;
-  description?: string | null;
-  isActive?: boolean | null;
-};
 
 // P9 A: "28 Okt 2026", in WIB (dates from the admin are stored in UTC).
-// The homepage is Indonesian only; lib/publications/dates.ts has both locales.
+// The `/` default; `/en` passes its locale to toHomePublication (lib/publications/dates.ts).
 export function formatPublicationDate(iso: string): string {
   return formatLocaleDate(iso, "id");
 }
@@ -99,7 +92,7 @@ function authorName(value: AuthorRelation): string | null {
  * primary topic is topics[0] (DEC-003). Without publishedAt no date is shown:
  * createdAt is not a publication date (P4b (i)).
  */
-export function toHomePublication(doc: HomePublicationDoc): HomePublication {
+export function toHomePublication(doc: HomePublicationDoc, locale: Locale = "id"): HomePublication {
   const publishedAt = nonEmpty(doc.publishedAt);
   return {
     slug: doc.slug,
@@ -113,23 +106,10 @@ export function toHomePublication(doc: HomePublicationDoc): HomePublication {
       .join(", "),
     accessLevel: doc.accessLevel,
     publishedAt,
-    dateLabel: publishedAt ? formatPublicationDate(publishedAt) : null,
+    dateLabel: publishedAt ? formatLocaleDate(publishedAt, locale) : null,
     year: publishedAt ? publicationYear(publishedAt) : null,
     cover: coverOf(doc.coverImage),
   };
-}
-
-const TOPIC_COLLATOR = new Intl.Collator("id");
-
-/** "Bidang kerja" (P10 A): active topics with an Indonesian name, sorted by name. */
-export function toHomeTopics(docs: HomeTopicDoc[]): HomeTopic[] {
-  const topics: HomeTopic[] = [];
-  for (const doc of docs) {
-    const name = nonEmpty(doc.name);
-    if (doc.isActive !== true || !name) continue;
-    topics.push({ slug: doc.slug, name, description: nonEmpty(doc.description) });
-  }
-  return topics.sort((a, b) => TOPIC_COLLATOR.compare(a.name, b.name));
 }
 
 /**
@@ -138,11 +118,11 @@ export function toHomeTopics(docs: HomeTopicDoc[]): HomeTopic[] {
  * when there is no publication at all.
  */
 export function planHomepage(data: HomepageData): HomepagePlan {
-  if (data.status === "off") return { notice: "empty", lead: null, tabs: [], topics: [] };
-  if (data.status === "error") return { notice: "error", lead: null, tabs: [], topics: [] };
+  if (data.status === "off") return { notice: "empty", lead: null, tabs: [] };
+  if (data.status === "error") return { notice: "error", lead: null, tabs: [] };
   const lead = data.publications[0] ?? null;
-  if (!lead && data.tabs.length === 0) return { notice: "empty", lead: null, tabs: [], topics: data.topics };
-  return { notice: null, lead, tabs: data.tabs, topics: data.topics };
+  if (!lead && data.tabs.length === 0) return { notice: "empty", lead: null, tabs: [] };
+  return { notice: null, lead, tabs: data.tabs };
 }
 
 /** Server log label of a failed read (P3 A): the error name only, never its message (host, user, URI). */

@@ -663,7 +663,7 @@ describe("Learning Hub SEO (lib/seo/metadata.ts)", () => {
       languages: { en: "/en/learning-hub/fixture-guide", id: "/id/learning-hub/panduan" },
     });
 
-    assert.deepEqual(sitemapEntries(null, [], { catalogs: [{ locale: "id", lastModified: null }], guides: [] }), [{ url: "https://mahira.id/" }], "CMS off: only /");
+    assert.deepEqual(sitemapEntries(null, [], { catalogs: [{ locale: "id", lastModified: null }], guides: [] }), [{ url: "https://mahira.id/" }, { url: "https://mahira.id/en" }], "CMS off: only the homepages");
     assert.deepEqual(
       sitemapEntries([], [], {
         catalogs: [{ locale: "id", lastModified: "2090-01-06T00:00:00.000Z" }],
@@ -674,6 +674,7 @@ describe("Learning Hub SEO (lib/seo/metadata.ts)", () => {
       }),
       [
         { url: "https://mahira.id/" },
+        { url: "https://mahira.id/en" },
         { url: "https://mahira.id/id/publications" },
         { url: "https://mahira.id/en/publications" },
         { url: "https://mahira.id/id/learning-hub", lastModified: "2090-01-06T00:00:00.000Z" },
