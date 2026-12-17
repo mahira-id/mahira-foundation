@@ -120,17 +120,19 @@ function cases(): Case[] {
 }
 
 test.describe("axe: public pages", () => {
-  test("A1 the homepage (ID), also with the mobile menu open on the mobile project @smoke", async ({ page }, info) => {
-    await page.goto("/");
-    const summary = await runAxe(page);
-    auditLine(info, "/", summary);
-    expect(summary.blocking, "serious/critical violations on /").toEqual([]);
-    if (info.project.name === "mobile") {
-      await page.getByRole("button", { name: "Buka menu" }).click();
-      await expect(page.locator("#mobile-navigation")).toBeVisible();
-      const open = await runAxe(page);
-      auditLine(info, "/ (menu open)", open);
-      expect(open.blocking, "serious/critical violations on / with the menu open").toEqual([]);
+  test("A1 the homepages / (ID) and /en (EN), also with the mobile menu open on the mobile project @smoke", async ({ page }, info) => {
+    for (const [path, openLabel] of [["/", "Buka menu"], ["/en", "Open menu"]] as const) {
+      await page.goto(path);
+      const summary = await runAxe(page);
+      auditLine(info, path, summary);
+      expect(summary.blocking, `serious/critical violations on ${path}`).toEqual([]);
+      if (info.project.name === "mobile") {
+        await page.getByRole("button", { name: openLabel }).click();
+        await expect(page.locator("#mobile-navigation")).toBeVisible();
+        const open = await runAxe(page);
+        auditLine(info, `${path} (menu open)`, open);
+        expect(open.blocking, `serious/critical violations on ${path} with the menu open`).toEqual([]);
+      }
     }
   });
 
@@ -281,7 +283,7 @@ test.describe("reflow at 320 px (WCAG 1.4.10)", () => {
 
   test("Z1 no horizontal scrolling on the public pages", async ({ page }) => {
     const { pub, hub } = facts();
-    const paths = ["/", "/id/publications", "/id/publications?view=grid", `/id/publications/${pub.slug}`, "/id/events", "/en/events", "/id/join", `/id/join/${facts().join.slug.id}/apply`, "/id/learning-hub", `/id/learning-hub/${hub.guide.slug.id}`, "/id/privacy", "/id/login", "/id/register", "/en/publications", "/en/privacy"];
+    const paths = ["/", "/en", "/id/publications", "/id/publications?view=grid", `/id/publications/${pub.slug}`, "/id/events", "/en/events", "/id/join", `/id/join/${facts().join.slug.id}/apply`, "/id/learning-hub", `/id/learning-hub/${hub.guide.slug.id}`, "/id/privacy", "/id/login", "/id/register", "/en/publications", "/en/privacy"];
     const wide: string[] = [];
     for (const path of paths) {
       await page.goto(path);

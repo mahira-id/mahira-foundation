@@ -9,6 +9,7 @@ import type { Publication } from "@/payload/payload-types";
  * lib/cms/public-content.ts reads the CMS and maps the documents through
  * these functions and lib/home/homepage-tabs.ts; components/home/homepage.tsx
  * renders the plan on `/` (Indonesian) and `/en` (English, Owner 2026-12-17
+ * request 5).
  */
 
 /** Rows per Publication Type tab (answer 7). */
