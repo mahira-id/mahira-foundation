@@ -81,8 +81,12 @@ describe("privacy policy content (DECISIONS §2.29)", () => {
   test("PRU4 data collected: email, password hash, verification status, sign-in sessions and the Auth event log, session cookie, server logs, statistics, YouTube, email to us", () => {
     const id = sectionText(getPrivacyContent("id"), "data");
     const en = sectionText(getPrivacyContent("en"), "data");
-    for (const pattern of [/email, password, dan status verifikasi/i, /dalam bentuk hash/, /sesi masuk, termasuk alamat IP/, /log peristiwa akun/, /cookie sesi/, /Log server/, /alamat IP/, /Vercel Web Analytics/, /youtube-nocookie\.com/, /privacy@mahira\.id/, /log peristiwa itu juga disimpan di database/, /disimpan oleh Google/]) assert.match(id, pattern);
-    for (const pattern of [/email address, password, and email verification status/i, /as a hash/, /sign-in session, including the IP address/, /log of account events/, /session cookie/, /Server logs/, /IP address/, /Vercel Web Analytics/, /youtube-nocookie\.com/, /privacy@mahira\.id/, /event log is also stored in the database/, /stored by Google/]) assert.match(en, pattern);
+    for (const pattern of [/email, password, dan status verifikasi/i, /dalam bentuk hash/, /sesi masuk, termasuk alamat IP/, /log peristiwa akun/, /cookie sesi/, /Log server/, /alamat IP/, /Vercel Web Analytics/, /youtube-nocookie\.com/, /privacy@mahira\.id/, /beserta alamat email akun dan jenis browser/, /disimpan oleh Google/]) assert.match(id, pattern);
+    for (const pattern of [/email address, password, and email verification status/i, /as a hash/, /sign-in session, including the IP address/, /log of account events/, /session cookie/, /Server logs/, /IP address/, /Vercel Web Analytics/, /youtube-nocookie\.com/, /privacy@mahira\.id/, /with the account email address and the browser type/, /stored by Google/]) assert.match(en, pattern);
+    // "Write audit logs to the database" is off again since 2026-12-16 (Owner answer, DECISIONS §2.29 item 11): no database audit log is claimed.
+    for (const locale of LOCALES) {
+      assert.equal(/audit_log_entries|disimpan di database proyek|stored in the database of/.test(fullText(getPrivacyContent(locale))), false, `${locale}: no database audit log`);
+    }
   });
 
   test("PRU5 controller and contact: Mahira Indonesia Development and privacy@mahira.id only; no legal entity claimed", () => {
@@ -99,8 +103,8 @@ describe("privacy policy content (DECISIONS §2.29)", () => {
 
   test("PRU6 retention: the Owner's periods and the provider defaults, and no other period", () => {
     const expected = {
-      id: ["12 bulan", "12 bulan", "1 jam", "1 bulan", "24 jam", "1 hari", "14 hari kerja", "5 menit"],
-      en: ["12 months", "12 months", "1 hour", "1 month", "24 hours", "1 day", "14 working days", "5 minutes"],
+      id: ["12 bulan", "12 bulan", "1 jam", "1 bulan", "24 jam", "24 jam", "1 hari", "14 hari kerja", "5 menit"],
+      en: ["12 months", "12 months", "1 hour", "1 month", "24 hours", "24 hours", "1 day", "14 working days", "5 minutes"],
     } as const;
     for (const locale of LOCALES) {
       const content = getPrivacyContent(locale);
@@ -115,8 +119,9 @@ describe("privacy policy content (DECISIONS §2.29)", () => {
       assert.match(retention, /Free/);
       // Owner answer 2026-12-16 (review finding F3): request emails 12 months after the request is closed.
       assert.match(retention, locale === "id" ? /privacy@mahira\.id dihapus dari kotak surat 12 bulan setelah permintaan/ : /privacy@mahira\.id are deleted from the mailbox 12 months after the request is closed/);
-      // Audit log also written to the database since 2026-12-16; no invented period for it.
-      assert.match(retention, locale === "id" ? /database proyek mahira\.id; dokumentasi Supabase tidak menyebut masa simpan/ : /database of the mahira\.id project; the Supabase documentation states no retention period/);
+      // Auth Audit Logs: 24 hours on Free (supabase.com/pricing, read 2026-12-17), platform log storage only; no database copy.
+      assert.match(retention, locale === "id" ? /Auth Audit Logs\) disimpan 24 jam pada paket Free; log peristiwa akun hanya disimpan di penyimpanan log Supabase/ : /Auth Audit Logs\) is kept for 24 hours on the Free plan; the account event log is stored only in the Supabase log storage/);
+      assert.equal(/Salinan di database|copy in the database/.test(retention), false, `${locale}: no database copy`);
       // Review finding F4: a neutral lead, no promise that every kind of data is deleted.
       const lead = content.sections.find((section) => section.id === "retention")?.paragraphs[0];
       assert.equal(lead, locale === "id" ? "Setiap jenis data disimpan seperti berikut." : "Each kind of data is kept as follows.");
