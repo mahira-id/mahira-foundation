@@ -27,7 +27,12 @@ import type { Locale } from "@/lib/i18n/locales";
  *   sign-out; "Auth Audit Logs": sign-up, sign-in, sign-out, reset and
  *   verification events with user_agent, the session IP in auth.sessions;
  *   read 2026-12-16). Supabase states no retention for the Auth log, so the
- *   page names none.
+ *   page names none. Since 2026-12-16 the Owner has "Write audit logs to the
+ *   database" on in mahira.id, so the log is also in auth.audit_log_entries,
+ *   a table with no foreign key to auth.users (not removed with the account).
+ * - Email to privacy@mahira.id: forwarded by Cloudflare Email Routing to the
+ *   main Mahira Gmail account (Google); request emails are deleted 12 months
+ *   after the request is closed (Owner answers 2026-12-16, DECISIONS §2.29).
  * - Regions: `mahira-cms` eu-west-1, `mahira.id` eu-central-1 (Supabase),
  *   Vercel functions dub1, Resend ap-northeast-1 (DEC-017, DEC-019); no
  *   region is named where the provider documents none.
@@ -80,7 +85,7 @@ const ID: PrivacyContent = {
       items: [
         {
           title: "Data akun",
-          text: "Alamat email, password, dan status verifikasi email, bila Anda membuat akun. Password disimpan oleh Supabase Auth dalam bentuk hash, bukan teks aslinya. Kami tidak meminta nama, nomor telepon, atau data lain untuk akun. Supabase Auth juga mencatat setiap sesi masuk, termasuk alamat IP, dan log peristiwa akun (misalnya pendaftaran, masuk, keluar, atur ulang password, dan verifikasi email) beserta jenis browser. Selama Anda masuk, situs menyimpan cookie sesi agar Anda tetap masuk.",
+          text: "Alamat email, password, dan status verifikasi email, bila Anda membuat akun. Password disimpan oleh Supabase Auth dalam bentuk hash, bukan teks aslinya. Kami tidak meminta nama, nomor telepon, atau data lain untuk akun. Supabase Auth juga mencatat setiap sesi masuk, termasuk alamat IP, dan log peristiwa akun (misalnya pendaftaran, masuk, keluar, atur ulang password, dan verifikasi email) beserta jenis browser; log peristiwa itu juga disimpan di database proyek mahira.id. Selama Anda masuk, situs menyimpan cookie sesi agar Anda tetap masuk.",
         },
         {
           title: "Log server",
@@ -96,7 +101,7 @@ const ID: PrivacyContent = {
         },
         {
           title: "Email ke kami",
-          text: "Bila Anda mengirim email ke privacy@mahira.id, kami menerima alamat email dan isi pesan Anda.",
+          text: "Bila Anda mengirim email ke privacy@mahira.id, kami menerima alamat email dan isi pesan Anda. Cloudflare meneruskan email itu ke kotak surat Gmail tim Mahira, sehingga email itu disimpan oleh Google.",
         },
       ],
     },
@@ -137,7 +142,7 @@ const ID: PrivacyContent = {
     {
       id: "retention",
       heading: "Lama penyimpanan",
-      paragraphs: ["Setiap jenis data disimpan selama waktu berikut, lalu dihapus."],
+      paragraphs: ["Setiap jenis data disimpan seperti berikut."],
       items: [
         {
           title: "Akun",
@@ -153,7 +158,11 @@ const ID: PrivacyContent = {
         },
         {
           title: "Log dan statistik",
-          text: "Mengikuti masa simpan bawaan penyedia. Menurut dokumentasi Vercel, log server disimpan 1 jam pada paket Hobby yang kami pakai; data Web Analytics dijamin tersedia selama 1 bulan pada paket Hobby dan Vercel dapat menyimpannya lebih lama; sesi pengunjung di Web Analytics dibuang setelah 24 jam. Dokumentasi Vercel Speed Insights tidak menyebut masa simpan. Menurut dokumentasi Supabase, log API dan database disimpan 1 hari pada paket Free yang kami pakai. Log peristiwa akun disimpan oleh Supabase Auth; dokumentasi Supabase tidak menyebut masa simpannya, dan tidak menyebut apakah log itu ikut terhapus bersama akun.",
+          text: "Mengikuti masa simpan bawaan penyedia. Menurut dokumentasi Vercel, log server disimpan 1 jam pada paket Hobby yang kami pakai; data Web Analytics dijamin tersedia selama 1 bulan pada paket Hobby dan Vercel dapat menyimpannya lebih lama; sesi pengunjung di Web Analytics dibuang setelah 24 jam. Dokumentasi Vercel Speed Insights tidak menyebut masa simpan. Menurut dokumentasi Supabase, log API dan database disimpan 1 hari pada paket Free yang kami pakai. Log peristiwa akun disimpan oleh Supabase Auth di penyimpanan log Supabase dan juga di database proyek mahira.id; dokumentasi Supabase tidak menyebut masa simpan keduanya. Salinan di database tidak terhapus otomatis, juga tidak saat akun dihapus.",
+        },
+        {
+          title: "Email ke kami",
+          text: "Email permintaan ke privacy@mahira.id dihapus dari kotak surat 12 bulan setelah permintaan itu selesai ditangani.",
         },
       ],
     },
@@ -204,11 +213,11 @@ const ID: PrivacyContent = {
         },
         {
           title: "YouTube dan Google",
-          text: "Menyajikan gambar mini dan pemutar video di Learning Hub (lihat Video YouTube).",
+          text: "Menyajikan gambar mini dan pemutar video di Learning Hub (lihat Video YouTube). Google juga menyediakan kotak surat Gmail tim Mahira, tempat email ke privacy@mahira.id disimpan.",
         },
         {
           title: "Cloudflare",
-          text: "Layanan DNS untuk domain mahira.id, dan penerusan email yang dikirim ke privacy@mahira.id ke kotak surat tim Mahira.",
+          text: "Layanan DNS untuk domain mahira.id, dan penerusan email yang dikirim ke privacy@mahira.id ke kotak surat Gmail tim Mahira.",
         },
         {
           title: "UptimeRobot",
@@ -246,7 +255,7 @@ const EN: PrivacyContent = {
       items: [
         {
           title: "Account data",
-          text: "Your email address, password, and email verification status, if you create an account. Supabase Auth stores the password as a hash, not as the original text. We do not ask for a name, phone number, or other data for an account. Supabase Auth also records each sign-in session, including the IP address, and a log of account events (such as sign-up, sign-in, sign-out, password reset, and email verification) with the browser type. While you are signed in, the site keeps a session cookie so that you stay signed in.",
+          text: "Your email address, password, and email verification status, if you create an account. Supabase Auth stores the password as a hash, not as the original text. We do not ask for a name, phone number, or other data for an account. Supabase Auth also records each sign-in session, including the IP address, and a log of account events (such as sign-up, sign-in, sign-out, password reset, and email verification) with the browser type; that event log is also stored in the database of the mahira.id project. While you are signed in, the site keeps a session cookie so that you stay signed in.",
         },
         {
           title: "Server logs",
@@ -262,7 +271,7 @@ const EN: PrivacyContent = {
         },
         {
           title: "Email to us",
-          text: "If you send an email to privacy@mahira.id, we receive your email address and your message.",
+          text: "If you send an email to privacy@mahira.id, we receive your email address and your message. Cloudflare forwards that email to the Mahira team's Gmail mailbox, so the email is stored by Google.",
         },
       ],
     },
@@ -303,7 +312,7 @@ const EN: PrivacyContent = {
     {
       id: "retention",
       heading: "How long we keep data",
-      paragraphs: ["Each kind of data is kept for the time below and then deleted."],
+      paragraphs: ["Each kind of data is kept as follows."],
       items: [
         {
           title: "Accounts",
@@ -319,7 +328,11 @@ const EN: PrivacyContent = {
         },
         {
           title: "Logs and statistics",
-          text: "These follow the default retention of the providers. According to the Vercel documentation, server logs are kept for 1 hour on the Hobby plan we use; Web Analytics data is guaranteed to be available for 1 month on the Hobby plan and Vercel may keep it longer; a visitor session in Web Analytics is discarded after 24 hours. The Vercel Speed Insights documentation states no retention period. According to the Supabase documentation, API and database logs are kept for 1 day on the Free plan we use. The account event log is kept by Supabase Auth; the Supabase documentation states neither its retention period nor whether it is deleted with the account.",
+          text: "These follow the default retention of the providers. According to the Vercel documentation, server logs are kept for 1 hour on the Hobby plan we use; Web Analytics data is guaranteed to be available for 1 month on the Hobby plan and Vercel may keep it longer; a visitor session in Web Analytics is discarded after 24 hours. The Vercel Speed Insights documentation states no retention period. According to the Supabase documentation, API and database logs are kept for 1 day on the Free plan we use. The account event log is kept by Supabase Auth in the Supabase log storage and also in the database of the mahira.id project; the Supabase documentation states no retention period for either. The copy in the database is not deleted automatically, not even when the account is deleted.",
+        },
+        {
+          title: "Email to us",
+          text: "Request emails to privacy@mahira.id are deleted from the mailbox 12 months after the request is closed.",
         },
       ],
     },
@@ -370,11 +383,11 @@ const EN: PrivacyContent = {
         },
         {
           title: "YouTube and Google",
-          text: "Serve the video thumbnails and the player in the Learning Hub (see YouTube videos).",
+          text: "Serve the video thumbnails and the player in the Learning Hub (see YouTube videos). Google also provides the Mahira team's Gmail mailbox, where email to privacy@mahira.id is stored.",
         },
         {
           title: "Cloudflare",
-          text: "DNS service for the mahira.id domain, and forwarding of email sent to privacy@mahira.id to the Mahira team's mailbox.",
+          text: "DNS service for the mahira.id domain, and forwarding of email sent to privacy@mahira.id to the Mahira team's Gmail mailbox.",
         },
         {
           title: "UptimeRobot",
