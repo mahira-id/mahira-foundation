@@ -128,3 +128,11 @@ Keputusan Owner M3-11/M3-12 (DECISIONS §2.16 keputusan 13) diterapkan di branch
 - **§2, §3:** `/{locale}/privacy` dapat diindeks sejak DEC-020 Accepted untuk MVP (sebelumnya draf `noindex, follow` di luar sitemap, M4-02). `<title>` = "Kebijakan privasi" / "Privacy policy" dengan templat nama situs; deskripsi dari teks halaman; canonical `https://mahira.id/{locale}/privacy` ke dirinya sendiri; hreflang `id`/`en` timbal balik (halaman statis selalu ada di kedua locale); Open Graph `website` dengan `/og/site` (`privacyMetadata` di `lib/seo/metadata.ts`).
 - **§7:** sitemap memuat `https://mahira.id/id/privacy` dan `https://mahira.id/en/privacy` dengan `lastmod` tanggal teks (`PRIVACY_LAST_UPDATED`), sebagai entri terakhir, di mode CMS hidup dan mati (`privacySitemapEntries` di `app/sitemap.ts`).
 - **Tes:** PRU9 (unit), G9.3 dan G14 (build-matrix), S2 dan S3 (smoke, juga ke Production).
+
+## 15. Homepage English dan hreflang homepage (2026-12-17, DECISIONS §2.31)
+
+- **§2, §3:** `/en` dapat diindeks. `<title>` dan deskripsi English dari `HOME_TEXT.en` di `lib/seo/site.ts` (teks menunggu tinjauan Owner); `<html lang="en">`; Open Graph `website` dengan `og:locale` `en_GB` dan gambar `/og/site`. `/` tidak berubah.
+- **§4:** keputusan "tanpa x-default dan tanpa hreflang di homepage" (§11, DECISIONS §2.13 keputusan 3) diganti untuk dua homepage ini: canonical ke diri sendiri (`https://mahira.id` dan `https://mahira.id/en`), hreflang `id` → `/`, `en` → `/en`, `x-default` → `/`. Ini satu-satunya `x-default`; halaman lain tidak berubah. Hreflang homepage selalu timbal balik karena kedua halaman statis ada di mode CMS hidup dan mati.
+- **§7:** sitemap memuat `https://mahira.id/` dan `https://mahira.id/en` di semua mode (`app/sitemap.ts`).
+- **§8:** header memakai logo landscape SVG; homepage tidak lagi memuat blok Bidang kerja (satu query DB lebih sedikit di `/`).
+- **Tes:** HEN1–HEN6 dan SEU/`seo.test.ts` (unit, lulus); SE4, SE5, dan G1.en, G1.id, G7.en, G9.3, G14.4 diperbarui tetapi belum dijalankan (TEST-PLAN §12). Owner perlu memeriksa `view-source` `/` dan `/en` (canonical, tiga tautan alternate) dan `sitemap.xml` di Preview dan Production.
