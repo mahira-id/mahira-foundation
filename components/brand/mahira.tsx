@@ -7,7 +7,7 @@ type LogoProps = {
 
 const logoSources = {
   blue: "/logo/MAHIRA_L_BLUE.svg",
-  silver: "/logo/MAHIRA_L_SILVER.svg",
+  silver: "/logo/MAHIRA_L_SILVER_2.svg",
   flat: "/logo/MAHIRA_L_FLAT.svg",
 } as const;
 

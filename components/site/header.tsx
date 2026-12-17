@@ -52,7 +52,7 @@ function navMarks(key: NavItem["key"]): Record<string, string> {
  * centred in the space between (`flex-1 justify-center`), switcher and
  * "Akun" right.
  *
- * Logo: `MAHIRA_L_SILVER.svg` (the silver token colour) on the
+ * Logo: `MAHIRA_L_SILVER_2.svg` (Owner 2026-12-17; the silver token colour) on the
  * `bg-brand-500` bar, about 4.5:1 (SHU1 checks at least 3:1); the other
  * landscape variants are blue, green, orange, black or mid-grey and do not
  * reach 3:1 on that blue (docs/design/BRAND-ASSETS.md §3).
@@ -106,7 +106,7 @@ export function Header({
           <Logo className="h-6 w-auto sm:h-8" priority tone="silver" />
         </Link>
         {items.length > 0 ? (
-          <nav aria-label={labels.nav} className="hidden flex-1 items-center justify-center gap-8 lg:flex" data-header-nav-center>
+          <nav aria-label={labels.nav} className="hidden uppercase flex-1 items-center justify-center gap-8 lg:flex" data-header-nav-center>
             {items.map((item) => (
               <Link
                 aria-current={item.key === current ? "page" : undefined}
@@ -121,7 +121,7 @@ export function Header({
             ))}
           </nav>
         ) : null}
-        <div className={`hidden items-center gap-6 lg:flex${items.length > 0 ? "" : " ml-auto"}`}>
+        <div className={`hidden items-center uppercase gap-6 lg:flex${items.length > 0 ? "" : " ml-auto"}`}>
           {switcher}
           {account ? (
             <a
