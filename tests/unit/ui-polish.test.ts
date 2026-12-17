@@ -22,7 +22,8 @@ describe("UI polish of 2026-12-16", () => {
     assert.equal(dictionaries.id.events.comingSoon, "Segera Hadir");
     const source = read("components", "home", "start-here-cards.tsx");
     assert.match(source, /<SkeletonCard aspect="aspect-\[4\/3\]" label=\{comingSoon\} \/>/);
-    assert.match(source, /comingSoon = dictionary\.events\.comingSoon/);
+    // Since /en (Owner 2026-12-17 request 5) the word follows the homepage locale: Segera Hadir on /, Coming Soon on /en.
+    assert.match(source, /comingSoon = getDictionary\(locale\)\.events\.comingSoon/);
     const html = renderToStaticMarkup(createElement(SkeletonCard, { aspect: "aspect-[4/3]", label: "Segera Hadir" }));
     assert.match(html, /items-center justify-center/, "the label is centred in the media area");
     assert.match(html, /aria-hidden="true"/, "the card stays decorative");
@@ -88,7 +89,9 @@ describe("UI polish of 2026-12-16", () => {
       assert.equal(source.includes("btn btn-light"), false, `${file}: no light button`);
     }
     assert.equal(/label: "Jelajahi publikasi"/.test(read("components", "site", "site-header.tsx")), false);
-    assert.equal(read("app", "(site)", "page.tsx").includes("Jelajahi publikasi"), true, "the in-page links stay");
+    // The homepage sections moved to components/home/homepage.tsx with the copy in lib/landing-content.ts (/en, Owner 2026-12-17 request 5).
+    assert.equal(read("lib", "landing-content.ts").includes('exploreCta: "Jelajahi publikasi"'), true, "the in-page links stay");
+    assert.match(read("components", "home", "homepage.tsx"), /href="#publikasi">\s*\{copy\.hero\.exploreCta\}/);
   });
 
   test("UIP9 the global not-found page renders the Indonesian site footer after main (the page is declared lang id)", () => {

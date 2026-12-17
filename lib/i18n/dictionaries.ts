@@ -26,6 +26,8 @@ export type Dictionary = {
     copyright: string;
     motto: string;
     backToTop: string;
+    /** Heading of the homepage language note (components/site/footer.tsx `home`). */
+    language: string;
   };
   publications: {
     title: string;
@@ -292,6 +294,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
       copyright: "© 2026 Mahira Indonesia Development. Seluruh hak cipta.",
       motto: "Riset · Kebijakan · Pembelajaran",
       backToTop: "Kembali ke atas",
+      language: "Bahasa",
     },
     publications: {
       title: "Publikasi",
@@ -571,6 +574,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
       copyright: "© 2026 Mahira Indonesia Development. All rights reserved.",
       motto: "Research · Policy · Learning",
       backToTop: "Back to top",
+      language: "Language",
     },
     publications: {
       title: "Publications",

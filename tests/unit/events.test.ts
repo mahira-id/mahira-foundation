@@ -302,7 +302,7 @@ describe("lib/events/event-view.ts", () => {
           { locale: "en", lastModified: null },
         ],
         events: [{ locale: "id", slug: "diskusi", lastModified: "2026-12-14T00:00:00.000Z" }],
-      }).slice(3),
+      }).slice(4),
       [
         { url: "https://mahira.id/id/events", lastModified: "2026-12-15T00:00:00.000Z" },
         { url: "https://mahira.id/en/events" },
@@ -310,7 +310,7 @@ describe("lib/events/event-view.ts", () => {
       ],
       "sitemap: both indexes, then the event pages",
     );
-    assert.deepEqual(sitemapEntries(null, [], undefined, { indexes: [{ locale: "id", lastModified: null }], events: [] }), [{ url: "https://mahira.id/" }], "CMS off: only /");
+    assert.deepEqual(sitemapEntries(null, [], undefined, { indexes: [{ locale: "id", lastModified: null }], events: [] }), [{ url: "https://mahira.id/" }, { url: "https://mahira.id/en" }], "CMS off: only the homepages");
   });
 });
 

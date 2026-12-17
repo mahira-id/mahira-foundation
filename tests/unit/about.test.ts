@@ -375,9 +375,10 @@ describe("About SEO (lib/seo/metadata.ts)", () => {
     });
     assert.equal((aboutMetadata(en, {}).openGraph as Record<string, unknown>).locale, "en_GB");
 
-    assert.deepEqual(sitemapEntries(null, [{ locale: "id", updatedAt: "2026-11-17T00:00:00.000Z" }]), [{ url: "https://mahira.id/" }], "CMS off: only /");
+    assert.deepEqual(sitemapEntries(null, [{ locale: "id", updatedAt: "2026-11-17T00:00:00.000Z" }]), [{ url: "https://mahira.id/" }, { url: "https://mahira.id/en" }], "CMS off: only the homepages");
     assert.deepEqual(sitemapEntries([], [{ locale: "id", updatedAt: "2026-11-17T00:00:00.000Z" }, { locale: "en", updatedAt: null }]), [
       { url: "https://mahira.id/" },
+      { url: "https://mahira.id/en" },
       { url: "https://mahira.id/id/publications" },
       { url: "https://mahira.id/en/publications" },
       { url: "https://mahira.id/id/about", lastModified: "2026-11-17T00:00:00.000Z" },

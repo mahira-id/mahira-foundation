@@ -47,8 +47,8 @@ describe("analytics (M4-01/M4-02 decision 8)", () => {
     assert.equal(event.url.includes("?"), true, "the input is not changed");
   });
 
-  test("ANU3 both public root layouts render the observability component; nothing under app/(payload) or global-not-found imports @vercel/", () => {
-    for (const layout of ["app/(site)/layout.tsx", "app/[locale]/layout.tsx"]) {
+  test("ANU3 the public root layouts (/, /en since 2026-12-17, /{locale}) render the observability component; nothing under app/(payload) or global-not-found imports @vercel/", () => {
+    for (const layout of ["app/(site)/layout.tsx", "app/(site-en)/layout.tsx", "app/[locale]/layout.tsx"]) {
       const text = read(layout);
       assert.match(text, /<VercelObservability \/>/, `${layout}: component rendered`);
       assert.match(text, /@\/components\/site\/vercel-observability/, `${layout}: import`);

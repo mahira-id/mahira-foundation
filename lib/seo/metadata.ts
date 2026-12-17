@@ -3,14 +3,14 @@ import type { Metadata, MetadataRoute } from "next";
 import { aboutPath, type AboutPage } from "@/lib/about/about-view";
 import type { SitemapPublication } from "@/lib/cms/sitemap-query";
 import { eventPath, eventsPath, type EventPage, type EventsSitemap } from "@/lib/events/event-view";
-import { LOCALES, otherLocale, type Locale } from "@/lib/i18n/locales";
+import { homePath, LOCALES, otherLocale, type Locale } from "@/lib/i18n/locales";
 import { joinPath, type JoinSitemap } from "@/lib/join/opportunity-view";
 import { learningHubPath, resourcePath, type CatalogPlan, type GuidePage, type LearningHubSitemap } from "@/lib/learning-hub/catalog-view";
 import { PRIVACY_LAST_UPDATED, privacyPath } from "@/lib/privacy/privacy-content";
 import type { PublicationDetail } from "@/lib/publications/detail-view";
 import { indexHref, parsePage, type IndexQuery } from "@/lib/publications/index-params";
 import { indexNoindex, type IndexState } from "@/lib/publications/index-view";
-import { HOME_DESCRIPTION, HOME_TITLE, OG_IMAGE_SIZE, OG_LOCALE, SITE_NAME, SITE_URL } from "@/lib/seo/site";
+import { HOME_TEXT, OG_IMAGE_SIZE, OG_LOCALE, SITE_NAME, SITE_URL } from "@/lib/seo/site";
 
 /**
  * SEO metadata of the public pages (M3-07, DEC-021, DECISIONS §2.13). Pure:
@@ -25,7 +25,8 @@ import { HOME_DESCRIPTION, HOME_TITLE, OG_IMAGE_SIZE, OG_LOCALE, SITE_NAME, SITE
  *   `noindex, follow` and has no canonical and no hreflang;
  * - hreflang: index page 1 `id` ↔ `en`; a detail page only when the other
  *   locale's record of its Translation Group is published + public; no
- *   x-default; `/` has none;
+ *   x-default, except on the homepages `/` ↔ `/en` (x-default `/`, Owner
+ *   2026-12-17 request 5);
  * - Open Graph + Twitter on every page: title, description, URL, locale,
  *   `article` on a detail page; image = the cover, else the generated
  *   typographic image of `/og/...`;
@@ -54,16 +55,30 @@ function generatedImage(path: string, alt: string): OgImage {
   return { url: path, ...OG_IMAGE_SIZE, alt };
 }
 
-/** The homepage `/` (Indonesian only, no hreflang). */
-export function homeMetadata(): Metadata {
+/**
+ * hreflang of the homepages (Owner 2026-12-17 request 5): `/` (id) ↔ `/en`
+ * (en), x-default `/`. The only x-default of the site: the other pages keep
+ * none (decision 3).
+ */
+export function homeLanguages(): Record<Locale | "x-default", string> {
+  return { id: homePath("id"), en: homePath("en"), "x-default": homePath("id") };
+}
+
+/**
+ * A homepage: `/` (Indonesian) or `/en` (English). Self canonical, the
+ * hreflang pair with x-default, Open Graph `website` with `/og/site`. The
+ * `<title>` is the layout default (HOME_TEXT), so it is not set here.
+ */
+export function homeMetadata(locale: Locale = "id"): Metadata {
+  const canonical = homePath(locale);
   return {
-    alternates: { canonical: "/" },
+    alternates: { canonical, languages: homeLanguages() },
     ...social({
       type: "website",
-      locale: "id",
-      title: HOME_TITLE,
-      description: HOME_DESCRIPTION,
-      url: "/",
+      locale,
+      title: HOME_TEXT[locale].title,
+      description: HOME_TEXT[locale].description,
+      url: canonical,
       image: generatedImage("/og/site", SITE_NAME),
     }),
   };
@@ -266,8 +281,8 @@ export function eventMetadata(event: EventPage, alternates: Partial<Record<Local
 }
 
 /**
- * Entries of /sitemap.xml. `publications` null = CMS off (Vercel Production
- * today): only `/`. Otherwise `/`, both indexes, the About page of every
+ * Entries of /sitemap.xml. `publications` null = CMS off: only the
+ * homepages `/` and `/en`. Otherwise both homepages, both indexes, the About page of every
  * locale where it exists (M3-09 decision 8, with the global's `updatedAt`),
  * every published + public detail page with its `updatedAt` (Owner M3-07
  * decision 4) and, since M3-12 (DECISIONS §2.16 decision 13A), the Learning
@@ -283,11 +298,12 @@ export function sitemapEntries(
   events: EventsSitemap = { indexes: [], events: [] },
   join: JoinSitemap = { indexes: [] },
 ): MetadataRoute.Sitemap {
-  const home = { url: `${SITE_URL}/` };
-  if (publications === null) return [home];
+  // Both homepages (`/en` since Owner 2026-12-17 request 5), in every mode: they answer 200 with the CMS off too.
+  const homes = [{ url: `${SITE_URL}/` }, { url: `${SITE_URL}${homePath("en")}` }];
+  if (publications === null) return homes;
   const lastModified = (value: string | null) => (value ? { lastModified: value } : {});
   return [
-    home,
+    ...homes,
     ...LOCALES.map((locale) => ({ url: `${SITE_URL}${indexHref(locale, {}, 1)}` })),
     ...aboutLocales.map(({ locale, updatedAt }) => ({
       url: `${SITE_URL}${aboutPath(locale)}`,

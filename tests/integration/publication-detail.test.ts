@@ -295,14 +295,15 @@ describe("publication detail (M3-05 published + public only, switcher, not-found
     assert.equal(result.location.endsWith(`/id/publications/${slug("pub")}`), true, `location ${result.location}`);
   });
 
-  test("DT6 EN detail: lang en, EN date and access, EN names without fallback, logo hreflang id, switcher to the ID counterpart", async () => {
+  test("DT6 EN detail: lang en, EN date and access, EN names without fallback, logo to /en without hreflang, switcher to the ID counterpart", async () => {
     const html = await page(`/en/publications/${slug("pub-en")}`);
     for (const text of ['<html lang="en"', "05 Jan 2090", "Public access", ">Language: </span>English<", `${TYPE_NAME} EN<`, `${TOPIC_A_NAME} EN<`]) {
       assert.equal(html.includes(text), true, `"${text}" on the EN detail`);
     }
     assert.equal(html.includes(TOPIC_OFF_NAME), false, "ID-only topic name on the EN page (no locale fallback)");
-    const logo = linksTo(html, "/");
-    assert.equal(logo.length > 0 && logo.every((tag) => tag.includes('hreflang="id"')), true, `logo link: ${logo.join(" | ") || "none"}`);
+    // Since the English homepage /en (Owner 2026-12-17 request 5) the logo of an English page opens it.
+    const logo = linksTo(html, "/en");
+    assert.equal(logo.length > 0 && logo.every((tag) => !tag.includes("hreflang")), true, `logo link: ${logo.join(" | ") || "none"}`);
     const back = linksTo(html, `/id/publications/${slug("pub")}`);
     assert.equal(back.some((tag) => tag.includes('hreflang="id"')), true, `switcher link: ${back.join(" | ") || "none"}`);
     const idLogo = linksTo(await page(`/id/publications/${slug("pub")}`), "/");

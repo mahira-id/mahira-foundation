@@ -14,6 +14,15 @@ export type Locale = (typeof LOCALES)[number];
  */
 export const DEFAULT_LOCALE: Locale = "id";
 
+/**
+ * Homepage of each locale (Owner 2026-12-17, request 5; the 2026-12-16
+ * English-homepage answers): `/` is Indonesian, `/en` is English. Bare `/id`
+ * stays 404 (DEC-005).
+ */
+export function homePath(locale: Locale): string {
+  return locale === "id" ? "/" : "/en";
+}
+
 /** Exact, case-sensitive match: `ID` or `Id` are not locales. */
 export function isLocale(value: string): value is Locale {
   return (LOCALES as readonly string[]).includes(value);

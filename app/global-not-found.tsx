@@ -7,23 +7,25 @@ import { Footer } from "@/components/site/footer";
 import { footerNav } from "@/lib/site/navigation";
 import { THEME_COLOR } from "@/lib/design/tokens";
 import { getDictionary } from "@/lib/i18n/dictionaries";
-import type { Locale } from "@/lib/i18n/locales";
+import { homePath, type Locale } from "@/lib/i18n/locales";
 import { SITE_NAME, SITE_URL } from "@/lib/seo/site";
 import { isCmsEnabled } from "@/payload/env";
 import "./globals.css";
 
 /**
  * Global 404 page (M3-07 item 9, DECISIONS §2.13; `experimental.globalNotFound`
- * in next.config.ts): URLs that match no route, e.g. `/foo`, `/id`, `/en`,
- * `/id/foo`. The app has two root layouts ((site) and [locale]), so there is
- * no app/not-found.tsx; Next renders this file instead of a layout, with
+ * in next.config.ts): URLs that match no route, e.g. `/foo`, `/id`,
+ * `/id/foo`. The app has three root layouts ((site), (site-en) and
+ * [locale]), so there is no app/not-found.tsx; Next renders this file instead of a layout, with
  * HTTP 404 and robots noindex. notFound() below the [locale] layout keeps
  * app/[locale]/not-found.tsx.
  *
  * The URL gives no locale, so the page is in both languages: Indonesian
  * first (`<html lang="id">`), then English in a `lang="en"` section. Links
  * to the publication indexes only while the CMS is on; with the CMS off
- * (Production today) proxy.ts answers 404 for them, so only `/` is linked.
+ * proxy.ts answers 404 for them. The homepage link of each section opens
+ * the homepage of its language: `/` in the Indonesian section, `/en` in the
+ * English one (`homePath`, Owner 2026-12-17 request 5).
  *
  * Footer (M8, Owner 2026-12-16 item 9): the site footer in Indonesian
  * (`locale="id"`), the language the page itself is declared in
@@ -61,7 +63,7 @@ function NotFoundLinks({ locale, withIndex }: { locale: Locale; withIndex: boole
           {text.indexLink}
         </Link>
       ) : null}
-      <Link className={withIndex ? "btn btn-outline-dark" : "btn btn-primary"} href="/" hrefLang={locale === "id" ? undefined : "id"}>
+      <Link className={withIndex ? "btn btn-outline-dark" : "btn btn-primary"} href={homePath(locale)}>
         {text.homeLink}
       </Link>
     </div>

@@ -1,6 +1,6 @@
 import { eventsPath } from "@/lib/events/event-view";
 import { getDictionary } from "@/lib/i18n/dictionaries";
-import type { Locale } from "@/lib/i18n/locales";
+import { homePath, type Locale } from "@/lib/i18n/locales";
 import { joinPath } from "@/lib/join/opportunity-view";
 import { indexHref } from "@/lib/publications/index-params";
 import { learningHubPath } from "@/lib/publications/preview";
@@ -12,8 +12,9 @@ import { learningHubPath } from "@/lib/publications/preview";
  * content (their pages then show an empty state); with the CMS off those
  * pages answer 404 (proxy.ts), so only Beranda is left. Tentang shows only
  * while the About page of the locale is visible (`aboutHref` from
- * getAboutHref). Beranda only where the caller asks for it (`withHome`: the
- * homepage `/`, which is Indonesian only).
+ * getAboutHref). Beranda / Home only where the caller asks for it
+ * (`withHome`); it opens the homepage of the locale (`homePath`: `/` or
+ * `/en`, Owner 2026-12-17 request 5).
  */
 export type NavKey = "home" | "publications" | "learning-hub" | "about" | "events" | "join";
 
@@ -31,7 +32,7 @@ export type NavOptions = {
 export function primaryNav(locale: Locale, { cms, aboutHref, withHome = false }: NavOptions): NavItem[] {
   const { nav } = getDictionary(locale);
   const items: NavItem[] = [];
-  if (withHome) items.push({ key: "home", href: "/", label: nav.home });
+  if (withHome) items.push({ key: "home", href: homePath(locale), label: nav.home });
   if (!cms) return items;
   items.push({ key: "publications", href: indexHref(locale, {}, 1), label: nav.publications });
   items.push({ key: "learning-hub", href: learningHubPath(locale), label: nav.learningHub });

@@ -378,7 +378,7 @@ describe("homepage (M3-04 / from CMS data)", () => {
 
 
   // M8-01, DECISIONS §2.27 answer 2 of 2026-12-16: the locale pages have the footer too, in their locale.
-  test("FT1 /id and /en pages have the footer in their locale: labels, same-locale page links, privacy link, hrefLang on links to the Indonesian homepage, the Acara/Events link last, no Bergabung yet", async () => {
+  test("FT1 /id and /en pages have the footer in their locale: labels, same-locale page links (Home to / or /en), privacy link, no hrefLang, the Acara/Events then Bergabung/Join links last", async () => {
     for (const locale of ["id", "en"] as const) {
       const page = await getPage(`/${locale}/publications`);
       assert.equal(page.status, 200, `GET /${locale}/publications ${pageFact(page)}`);
@@ -392,9 +392,11 @@ describe("homepage (M3-04 / from CMS data)", () => {
       assert.deepEqual(keys.slice(0, 3), ["home", "publications", "learning-hub"], `${locale}: footer item order`);
       for (const tag of items) {
         const href = /href="([^"]+)"/.exec(tag)?.[1] ?? "";
-        assert.equal(href === "/" || href.startsWith(`/${locale}/`), true, `${locale}: footer link stays in the locale: ${tag}`);
+        // Since /en (Owner 2026-12-17 request 5) the home item opens the homepage of the locale, so no link needs hrefLang.
+        const home = locale === "id" ? "/" : "/en";
+        assert.equal(href === home || href.startsWith(`/${locale}/`), true, `${locale}: footer link stays in the locale: ${tag}`);
         assert.equal(/href="#/.test(tag), false, `section link in the footer: ${tag}`);
-        assert.equal(/hreflang="id"/i.test(tag), href === "/" && locale === "en", `${locale}: hrefLang on ${tag}`);
+        assert.equal(/hreflang/i.test(tag), false, `${locale}: hrefLang on ${tag}`);
       }
       assert.equal(html.includes(`href="/${locale}/privacy"`), true, `${locale}: privacy link`);
       assert.equal(html.includes(locale === "id" ? "Jelajahi" : "Explore"), true, `${locale}: list heading`);

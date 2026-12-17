@@ -180,7 +180,8 @@ describe("locale (M3-01 routes, lang, status codes, no public fallback)", () => 
   }
 
   // ------------------------------------------------------------ R status codes
-  for (const [index, path] of ["/id", "/en", "/id/Publications", "/fr/publications", "/does-not-exist"].entries()) {
+  // `/en` left this list on 2026-12-17: it is the English homepage now (Owner request 5); bare `/id` stays 404 (DEC-005).
+  for (const [index, path] of ["/id", "/id/Publications", "/fr/publications", "/does-not-exist"].entries()) {
     test(`R1.${index + 1} GET ${path}: 404`, async () => {
       const result = await getPage(path);
       assert.equal(result.status, 404, `GET ${path} ${pageFact(result)}`);
@@ -193,7 +194,7 @@ describe("locale (M3-01 routes, lang, status codes, no public fallback)", () => 
   // indexes. `/xx/publications` matches [locale]/publications; its layout
   // calls notFound() and Next 16.4.4 renders its built-in 404 page there
   // instead (recorded gap, PP11), so GNF1.5 checks the status only.
-  for (const [index, path] of ["/foo", "/id", "/en", "/id/foo"].entries()) {
+  for (const [index, path] of ["/foo", "/id", "/id/foo"].entries()) {
     test(`GNF1.${index + 1} GET ${path}: 404, noindex, Mahira global 404 page (ID + EN, index links)`, async () => {
       const result = await getPage(path);
       assert.equal(result.status, 404, `GET ${path} ${pageFact(result)}`);
@@ -254,11 +255,20 @@ describe("locale (M3-01 routes, lang, status codes, no public fallback)", () => 
     );
   });
 
-  test('R3.b homepage header unchanged: "segera", no /en/publications link', async () => {
+  test('R3.b homepage: no "segera" marker, the switcher links /en, no /en/publications link (Owner 2026-12-17 request 5)', async () => {
     const home = await getPage("/");
+    const toEn = /<a[^>]*href="\/en"[^>]*hreflang="en"/i.test(home.body);
     assert.ok(
-      home.body.includes("segera") && !home.body.includes('href="/en/publications"'),
-      `"segera"=${home.body.includes("segera")}; no /en/publications link=${!home.body.includes('href="/en/publications"')}`,
+      !home.body.includes("segera") && toEn && !home.body.includes('href="/en/publications"'),
+      `"segera"=${home.body.includes("segera")}; switcher to /en=${toEn}; no /en/publications link=${!home.body.includes('href="/en/publications"')}`,
+    );
+  });
+  test('R3.en GET /en: 200, "Research for a fairer", lang en, the switcher links /', async () => {
+    const home = await getPage("/en");
+    const toId = /<a[^>]*href="\/"[^>]*hreflang="id"/i.test(home.body);
+    assert.ok(
+      home.status === 200 && home.body.includes("Research for a fairer") && home.body.includes('<html lang="en"') && toId,
+      `GET /en ${pageFact(home)}; headline=${home.body.includes("Research for a fairer")}; lang en=${home.body.includes('<html lang="en"')}; switcher to /=${toId}`,
     );
   });
 

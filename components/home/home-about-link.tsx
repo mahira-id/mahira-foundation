@@ -4,17 +4,20 @@ import { Suspense } from "react";
 
 import { ArrowIcon } from "@/components/ui/icons";
 import { getAboutHref } from "@/lib/cms/public-content";
+import type { Locale } from "@/lib/i18n/locales";
+import { homeCopy } from "@/lib/landing-content";
 
 /**
- * "Selengkapnya tentang Mahira" under the homepage `#tentang` text (M3-09,
- * DECISIONS §2.15 decision 5): a link to `/id/about`, shown only while the
- * Indonesian About page is visible to visitors. The section itself stays as
- * it was. Request-time read inside Suspense (the homepage shell stays
- * static); a failed read renders nothing.
+ * "Selengkapnya tentang Mahira" / "More about Mahira" under the homepage
+ * `#tentang` text (M3-09, DECISIONS §2.15 decision 5): a link to
+ * `/{locale}/about`, shown only while the About page of the homepage locale
+ * is visible to visitors. The section itself stays as it was. Request-time
+ * read inside Suspense (the homepage shell stays static); a failed read
+ * renders nothing.
  */
-async function HomeAboutLinkContent() {
+async function HomeAboutLinkContent({ locale }: { locale: Locale }) {
   await connection();
-  const href = await getAboutHref("id");
+  const href = await getAboutHref(locale);
   if (!href) return null;
   return (
     <p className="mt-6">
@@ -23,17 +26,17 @@ async function HomeAboutLinkContent() {
         data-home-about-link
         href={href}
       >
-        Selengkapnya tentang Mahira
+        {homeCopy[locale].about.moreLink}
         <ArrowIcon className="h-3.5 w-3.5" />
       </Link>
     </p>
   );
 }
 
-export function HomeAboutLink() {
+export function HomeAboutLink({ locale = "id" }: { locale?: Locale }) {
   return (
     <Suspense fallback={null}>
-      <HomeAboutLinkContent />
+      <HomeAboutLinkContent locale={locale} />
     </Suspense>
   );
 }

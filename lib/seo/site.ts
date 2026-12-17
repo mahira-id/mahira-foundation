@@ -15,6 +15,20 @@ export const HOME_TITLE = "Mahira Indonesia Development — Riset, Kebijakan, da
 export const HOME_DESCRIPTION =
   "Platform publikasi dan pembelajaran Mahira Indonesia Development. Temukan riset, analisis kebijakan, dan materi pembelajaran untuk pembangunan Indonesia yang lebih adil.";
 
+/**
+ * `<title>` and description of each homepage (`/`, and `/en` since Owner
+ * 2026-12-17 request 5). The English texts translate the Indonesian ones,
+ * with no new claim (for Owner review).
+ */
+export const HOME_TEXT: Record<Locale, { title: string; description: string }> = {
+  id: { title: HOME_TITLE, description: HOME_DESCRIPTION },
+  en: {
+    title: "Mahira Indonesia Development — Research, Policy and Learning",
+    description:
+      "The publication and learning platform of Mahira Indonesia Development. Find research, policy analysis and learning materials for a fairer development of Indonesia.",
+  },
+};
+
 /** `og:locale` per route locale; English dates follow en-GB (DECISIONS §2.11 P15 A). */
 export const OG_LOCALE: Record<Locale, string> = { id: "id_ID", en: "en_GB" };
 

@@ -3,7 +3,7 @@
 import { useParams } from "next/navigation";
 
 import { PublicationErrorState } from "@/components/publication/publication-error-state";
-import { SiteHeader } from "@/components/site/site-header";
+import { SiteHeaderBar } from "@/components/site/site-header-bar";
 import { getDictionary } from "@/lib/i18n/dictionaries";
 import { isLocale, type Locale } from "@/lib/i18n/locales";
 
@@ -20,7 +20,8 @@ export default function PublicationDetailError({ retry }: { error: unknown; retr
 
   return (
     <>
-      <SiteHeader locale={locale} />
+      {/* The bar without the CMS About read: a client boundary must not import components/site/site-header.tsx. */}
+      <SiteHeaderBar aboutHref={null} locale={locale} />
       <PublicationErrorState
         action={
           <button className="btn btn-primary" onClick={() => retry()} type="button">

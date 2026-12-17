@@ -9,6 +9,7 @@ import { Header } from "../../components/site/header";
 import { LanguageSwitcher } from "../../components/site/language-switcher";
 import { getDictionary } from "../../lib/i18n/dictionaries";
 import type { Locale } from "../../lib/i18n/locales";
+import { homeCopy } from "../../lib/landing-content";
 import { primaryNav, type NavKey } from "../../lib/site/navigation";
 
 /**
@@ -87,7 +88,7 @@ describe("components/site/header.tsx and site-header.tsx", () => {
     assert.equal(source.indexOf("{switcher}") < source.indexOf("data-header-account"), true, "desktop: switcher first");
     assert.equal(source.lastIndexOf("{switcher}") > source.lastIndexOf("data-header-account"), true, "mobile panel: switcher after the list");
   });
-  test("SHU3 labels and links follow the page locale; aria-current marks the page; the logo of an English page is marked hrefLang id", () => {
+  test("SHU3 labels and links follow the page locale; aria-current marks the page; the logo and Home of an English page open /en", () => {
     const id = renderHeader("id", "publications");
     assert.match(id, /aria-label="Navigasi utama"/);
     assert.match(id, /aria-label="Buka menu"/);
@@ -100,8 +101,11 @@ describe("components/site/header.tsx and site-header.tsx", () => {
     const anchor = (html: string, marker: string) => html.match(new RegExp(`<a\\b[^>]*${marker}[^>]*>`))?.[0] ?? "";
     assert.match(anchor(en, 'data-nav-item="learning-hub"'), /aria-current="page"/);
     assert.match(anchor(en, 'data-nav-item="publications"'), /href="\/en\/publications"/);
-    assert.match(anchor(en, 'aria-label="Mahira Indonesia Development home"'), /hrefLang="id"/);
-    assert.match(anchor(en, 'data-nav-item="home"'), /hrefLang="id"/);
+    assert.match(anchor(en, 'aria-label="Mahira Indonesia Development home"'), /href="\/en"/);
+    assert.match(anchor(en, 'data-nav-item="home"'), /href="\/en"/);
+    assert.equal(/hrefLang="id"/.test(en.replace(/<nav aria-label="Choose language"[\s\S]*?<\/nav>/g, "")), false, "only the switcher links Indonesian");
+    assert.match(anchor(id, 'aria-label="Beranda Mahira Indonesia Development"'), /href="\/"/);
+    assert.match(anchor(id, 'data-nav-item="home"'), /href="\/"/);
     assert.match(en, />Account</);
     assert.equal(en.includes("Akun"), false);
   });
@@ -129,7 +133,9 @@ describe("components/site/header.tsx and site-header.tsx", () => {
       const source = readFileSync(file, "utf8");
       assert.equal(/LocaleHeader|HomeHeader|AboutNavLink/.test(source), false, `${path.relative(ROOT, file)} names an old header`);
     }
-    assert.match(read("app", "(site)", "page.tsx"), /<SiteHeader current="home" locale="id" \/>/);
+    assert.match(read("components", "home", "homepage.tsx"), /<SiteHeader current="home" locale=\{locale\} switcher=\{\{ href: homePath\(otherLocale\(locale\)\), unavailable: false \}\} \/>/);
+    assert.match(read("app", "(site)", "page.tsx"), /<Homepage locale="id" \/>/);
+    assert.match(read("app", "(site-en)", "en", "page.tsx"), /<Homepage locale="en" \/>/);
     for (const page of ["publications/page.tsx", "learning-hub/page.tsx", "about/page.tsx", "privacy/page.tsx", "not-found.tsx"]) {
       assert.match(read("app", "[locale]", ...page.split("/")), /<SiteHeader/, page);
     }
@@ -141,7 +147,7 @@ describe("components/site/header.tsx and site-header.tsx", () => {
 
 describe("homepage sections (Owner 2026-12-17, requests 1 and 2)", () => {
   test("SHU7 the homepage has no Bidang kerja block and no topic read; topics stay publication metadata", () => {
-    const page = read("app", "(site)", "page.tsx");
+    const page = read("components", "home", "homepage.tsx");
     for (const text of ['id="topik"', "topik-heading", "TopicIndex", "plan.topics", "label=\"Bidang kerja\""]) {
       assert.equal(page.includes(text), false, text);
     }
@@ -153,9 +159,11 @@ describe("homepage sections (Owner 2026-12-17, requests 1 and 2)", () => {
     const html = renderToStaticMarkup(createElement(SectionHeader, { id: "x", label: "Publikasi", title: "Judul" }));
     assert.equal(html.indexOf("Publikasi") < html.indexOf("<h2"), true);
     assert.equal(html.includes("lg:col-span-3"), false, "the eyebrow no longer has its own column");
-    const page = read("app", "(site)", "page.tsx");
-    assert.equal(page.indexOf('>Tentang</p>') < page.indexOf('id="tentang-heading"'), true);
-    assert.equal(page.indexOf('>Mulai dari sini</p>') < page.indexOf('id="bergabung-heading"'), true);
+    const page = read("components", "home", "homepage.tsx");
+    assert.equal(page.indexOf(">{copy.about.label}</p>") !== -1 && page.indexOf(">{copy.about.label}</p>") < page.indexOf('id="tentang-heading"'), true);
+    assert.equal(page.indexOf(">{copy.start.label}</p>") !== -1 && page.indexOf(">{copy.start.label}</p>") < page.indexOf('id="bergabung-heading"'), true);
+    assert.equal(homeCopy.id.about.label, "Tentang");
+    assert.equal(homeCopy.id.start.label, "Mulai dari sini");
     assert.equal(page.includes("lg:col-start-4"), false, "the notices no longer sit in an offset column");
   });
 });

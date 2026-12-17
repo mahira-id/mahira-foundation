@@ -12,7 +12,9 @@ import "../globals.css";
 /**
  * Root layout of the locale-prefixed pages (DEC-005, ADR-0005; Owner
  * 2026-11-10, P4a B). Only `id` and `en` are valid; anything else is 404.
- * There is no page directly under [locale], so `/id` and `/en` are 404 too.
+ * There is no page directly under [locale], so `/id` is 404 too; `/en` is
+ * the English homepage of its own root layout, app/(site-en)/ (Owner
+ * 2026-12-17 request 5).
  * The body is a column flex container and the footer has `mt-auto`, so the
  * footer sits at the viewport bottom on short pages (Owner, 2026-12-16).
  */

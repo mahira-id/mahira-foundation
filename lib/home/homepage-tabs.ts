@@ -1,12 +1,14 @@
 import { HOME_TAB_LIMIT, toHomePublication, type HomePublication, type HomePublicationDoc, type HomeTab } from "@/lib/home/homepage-view";
+import type { Locale } from "@/lib/i18n/locales";
 import { inIdOrder, orderRefs, type IndexRef, type IndexTermDoc } from "@/lib/publications/index-view";
 
 /**
- * Publication Type tabs of the homepage `/` (M8-01, DECISIONS §2.27 answer
- * 7). Pure: no I/O. Its own module because it reuses the index order
+ * Publication Type tabs of the homepages `/` and `/en` (M8-01, DECISIONS
+ * §2.27 answer 7; `/en` since Owner 2026-12-17 request 5). Pure: no I/O. Its
+ * own module because it reuses the index order
  * (lib/publications/index-view.ts), which itself imports
  * lib/home/homepage-view.ts. lib/cms/public-content.ts runs the anonymous
- * index scan of the Indonesian publications, plans the tabs here, reads the
+ * index scan of the publications of the homepage locale, plans the tabs here, reads the
  * rows of every planned id in one query and assembles the tabs.
  */
 
@@ -18,21 +20,21 @@ export type HomeTabsPlan = {
   tabs: HomeTabPlan[];
 };
 
-const TAB_COLLATOR = new Intl.Collator("id");
+const TAB_COLLATORS: Record<Locale, Intl.Collator> = { id: new Intl.Collator("id"), en: new Intl.Collator("en") };
 
 function nonEmpty(value: string | null | undefined): string | null {
   return value && value.trim() ? value : null;
 }
 
 /**
- * Tabs: the active Publication Types with an Indonesian name that at least
+ * Tabs: the active Publication Types with a name in the locale that at least
  * one visible publication uses, sorted by name (then slug); each with its
  * first HOME_TAB_LIMIT publications in index order (dated newest first,
  * then undated by createdAt; orderRefs). A publication is only in the tab of
  * its own type. The lead is the first publication of the whole order, also
  * when it has no type or an inactive one.
  */
-export function planHomepageTabs(refs: IndexRef[], types: IndexTermDoc[]): HomeTabsPlan {
+export function planHomepageTabs(refs: IndexRef[], types: IndexTermDoc[], locale: Locale = "id"): HomeTabsPlan {
   const ordered = orderRefs(refs);
   const named = new Map<number, { slug: string; name: string }>();
   const slugs = new Set<string>();
@@ -50,7 +52,8 @@ export function planHomepageTabs(refs: IndexRef[], types: IndexTermDoc[]): HomeT
       .map((ref) => ref.id);
     if (ids.length > 0) tabs.push({ ...term, ids });
   }
-  tabs.sort((a, b) => TAB_COLLATOR.compare(a.name, b.name) || TAB_COLLATOR.compare(a.slug, b.slug));
+  const collator = TAB_COLLATORS[locale];
+  tabs.sort((a, b) => collator.compare(a.name, b.name) || collator.compare(a.slug, b.slug));
   return { leadId: ordered[0]?.id ?? null, tabs };
 }
 
@@ -70,10 +73,12 @@ export function homepageIds(plan: HomeTabsPlan): number[] {
 export function toHomepageContent(
   plan: HomeTabsPlan,
   docs: (HomePublicationDoc & { id: number })[],
+  locale: Locale = "id",
 ): { publications: HomePublication[]; tabs: HomeTab[] } {
+  const toItem = (doc: HomePublicationDoc) => toHomePublication(doc, locale);
   const lead = plan.leadId === null ? [] : inIdOrder(docs, [plan.leadId]);
   const tabs = plan.tabs
-    .map((tab) => ({ slug: tab.slug, name: tab.name, items: inIdOrder(docs, tab.ids).map(toHomePublication) }))
+    .map((tab) => ({ slug: tab.slug, name: tab.name, items: inIdOrder(docs, tab.ids).map(toItem) }))
     .filter((tab) => tab.items.length > 0);
-  return { publications: lead.map(toHomePublication), tabs };
+  return { publications: lead.map(toItem), tabs };
 }

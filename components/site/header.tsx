@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Logo } from "@/components/brand/mahira";
 import { ArrowIcon, CloseIcon, MenuIcon } from "@/components/ui/icons";
-import type { Locale } from "@/lib/i18n/locales";
+import { homePath, type Locale } from "@/lib/i18n/locales";
 import type { NavItem } from "@/lib/site/navigation";
 
 type HeaderLabels = {
@@ -53,8 +53,8 @@ function navMarks(key: NavItem["key"]): Record<string, string> {
  * landscape variants are blue, green, orange, black or mid-grey and do not
  * reach 3:1 on that blue (docs/design/BRAND-ASSETS.md §3).
  *
- * The logo goes to `/`, which is Indonesian, so English pages mark it with
- * `hrefLang="id"` (DEC-005, P8 A).
+ * The logo goes to the homepage of the page locale (`homePath`: `/` or
+ * `/en`, Owner 2026-12-17 request 5), so it needs no `hrefLang`.
  */
 export function Header({
   locale,
@@ -73,7 +73,6 @@ export function Header({
 }) {
   const [open, setOpen] = useState(false);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
-  const hrefLang = (href: string) => (href === "/" && locale !== "id" ? "id" : undefined);
 
   useEffect(() => {
     if (!open) return;
@@ -97,8 +96,7 @@ export function Header({
         <Link
           aria-label={labels.homeLink}
           className="shrink-0"
-          href="/"
-          hrefLang={hrefLang("/")}
+          href={homePath(locale)}
           onClick={closeMenu}
         >
           <Logo className="h-6 w-auto sm:h-8" priority tone="silver" />
@@ -111,7 +109,6 @@ export function Header({
                 className={`${linkClass}${item.key === current ? currentClass : ""}`}
                 data-nav-item={item.key}
                 href={item.href}
-                hrefLang={hrefLang(item.href)}
                 key={item.key}
                 {...navMarks(item.key)}
               >
@@ -158,7 +155,6 @@ export function Header({
                       className={`flex items-center justify-between py-4 text-base font-semibold text-white${item.key === current ? " border-l-2 border-orange pl-3" : ""}`}
                       data-nav-item={item.key}
                       href={item.href}
-                      hrefLang={hrefLang(item.href)}
                       onClick={closeMenu}
                     >
                       {item.label}

@@ -1,13 +1,14 @@
 import { coverOf, type MediaRelation, type PublicationCoverImage } from "@/lib/publications/cover";
 import { formatPublicationDate as formatLocaleDate, publicationYear } from "@/lib/publications/dates";
+import type { Locale } from "@/lib/i18n/locales";
 import type { Publication } from "@/payload/payload-types";
 
 /**
  * Homepage view model (M3-04, DECISIONS §2.7; tabs by Publication Type since
  * M8-01, §2.27 answer 7). Pure: no I/O, no Payload import at runtime.
  * lib/cms/public-content.ts reads the CMS and maps the documents through
- * these functions and lib/home/homepage-tabs.ts; app/(site)/page.tsx
- * renders the plan.
+ * these functions and lib/home/homepage-tabs.ts; components/home/homepage.tsx
+ * renders the plan on `/` (Indonesian) and `/en` (English, Owner 2026-12-17
  */
 
 /** Rows per Publication Type tab (answer 7). */
@@ -64,7 +65,7 @@ export type HomePublicationDoc = {
 
 
 // P9 A: "28 Okt 2026", in WIB (dates from the admin are stored in UTC).
-// The homepage is Indonesian only; lib/publications/dates.ts has both locales.
+// The `/` default; `/en` passes its locale to toHomePublication (lib/publications/dates.ts).
 export function formatPublicationDate(iso: string): string {
   return formatLocaleDate(iso, "id");
 }
@@ -90,7 +91,7 @@ function authorName(value: AuthorRelation): string | null {
  * primary topic is topics[0] (DEC-003). Without publishedAt no date is shown:
  * createdAt is not a publication date (P4b (i)).
  */
-export function toHomePublication(doc: HomePublicationDoc): HomePublication {
+export function toHomePublication(doc: HomePublicationDoc, locale: Locale = "id"): HomePublication {
   const publishedAt = nonEmpty(doc.publishedAt);
   return {
     slug: doc.slug,
@@ -104,7 +105,7 @@ export function toHomePublication(doc: HomePublicationDoc): HomePublication {
       .join(", "),
     accessLevel: doc.accessLevel,
     publishedAt,
-    dateLabel: publishedAt ? formatPublicationDate(publishedAt) : null,
+    dateLabel: publishedAt ? formatLocaleDate(publishedAt, locale) : null,
     year: publishedAt ? publicationYear(publishedAt) : null,
     cover: coverOf(doc.coverImage),
   };

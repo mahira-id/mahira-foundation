@@ -94,13 +94,14 @@ describe("DEC-024 design tokens (M3-09)", () => {
     assert.deepEqual([...undefinedUses], [], "tokens used but not defined in @theme");
   });
 
-  test("TKU3 the stylesheet lives at app/globals.css, the old path is gone and the three root layouts import it", () => {
+  test("TKU3 the stylesheet lives at app/globals.css, the old path is gone and the root layouts (with /en's since 2026-12-17) and the global 404 import it", () => {
     assert.equal(existsSync(CSS_PATH), true, "app/globals.css exists");
     assert.equal(existsSync(path.join(ROOT, "app", "(site)", "globals.css")), false, "app/(site)/globals.css is gone");
     assert.match(read("app", "(site)", "layout.tsx"), /^import "\.\.\/globals\.css";$/m);
+    assert.match(read("app", "(site-en)", "layout.tsx"), /^import "\.\.\/globals\.css";$/m);
     assert.match(read("app", "[locale]", "layout.tsx"), /^import "\.\.\/globals\.css";$/m);
     assert.match(read("app", "global-not-found.tsx"), /^import "\.\/globals\.css";$/m);
-    for (const file of ["app/(site)/layout.tsx", "app/[locale]/layout.tsx", "app/global-not-found.tsx"]) {
+    for (const file of ["app/(site)/layout.tsx", "app/(site-en)/layout.tsx", "app/[locale]/layout.tsx", "app/global-not-found.tsx"]) {
       assert.match(read(...file.split("/")), /themeColor: THEME_COLOR,/, `${file} uses THEME_COLOR`);
     }
     assert.match(read("lib", "seo", "og-image.tsx"), /const COLORS = COLOR;/, "the OG image takes its colours from lib/design/tokens.ts");

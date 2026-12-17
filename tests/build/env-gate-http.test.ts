@@ -225,13 +225,15 @@ describe(`account pages over HTTP (AUTH_GATE_MODE=${AUTH_MODE || "unset"})`, () 
 });
 
 describe(`env gate over HTTP (GATE_MODE=${MODE || "unset"})`, () => {
-  test("G1 GET / unchanged: 200, headline, lang id, header 'segera', no /en/publications link, no sample content", async (t) => {
+  test("G1 GET /: 200, headline, lang id, no 'segera' marker, the switcher links /en (not /en/publications), no sample content", async (t) => {
     t.diagnostic(`base ${BASE_URL}`);
     const home = await request("GET", "/");
     assert.equal(home.status, 200);
     assert.equal(home.body.includes("Riset untuk"), true, 'homepage headline "Riset untuk"');
     assert.equal(home.body.includes('<html lang="id"'), true, '<html lang="id">');
-    assert.equal(home.body.includes("segera"), true, 'header marker "segera" (R3.b)');
+    // Owner 2026-12-17 request 5: the English homepage /en exists, so the "segera" marker is gone and the switcher links it.
+    assert.equal(home.body.includes("segera"), false, 'no "segera" marker (R3.b)');
+    assert.equal(/<a[^>]*href="\/en"[^>]*hreflang="en"/i.test(home.body), true, "switcher link to /en");
     assert.equal(home.body.includes('href="/en/publications"'), false, "no /en/publications link on / (R3.b)");
     // M3-04 (DECISIONS §2.7 P1, P2, P8): no sample publication, author, topic,
     // Learning Hub block or menu item. Case-sensitive: the metadata keyword
@@ -256,7 +258,38 @@ describe(`env gate over HTTP (GATE_MODE=${MODE || "unset"})`, () => {
     }
   });
 
+  test("G1.en GET /en: 200, English headline, lang en, canonical /en, hreflang / ↔ /en with x-default /, the switcher links /, no 'segera' marker", async () => {
+    const home = await request("GET", "/en");
+    assert.equal(home.status, 200, "GET /en (proxy.ts does not match it; it answers in every mode)");
+    assert.equal(home.body.includes("Research for a fairer"), true, 'English headline "Research for a fairer"');
+    assert.equal(home.body.includes('<html lang="en"'), true, '<html lang="en">');
+    assert.equal(home.body.includes("segera"), false, 'no "segera" marker');
+    assert.equal(/<link rel="canonical" href="https:\/\/mahira\.id\/en"/i.test(home.body), true, "canonical /en");
+    assert.equal(/<meta property="og:locale" content="en_GB"/.test(home.body), true, "og:locale en_GB");
+    for (const [code, href] of [["id", "https://mahira\\.id/?"], ["en", "https://mahira\\.id/en"], ["x-default", "https://mahira\\.id/?"]]) {
+      assert.match(home.body, new RegExp(`<link rel="alternate" hreflang="${code}" href="${href}"`, "i"), `hreflang ${code}`);
+    }
+    assert.equal(/<a[^>]*href="\/"[^>]*hreflang="id"/i.test(home.body), true, "switcher link to /");
+    assert.equal(home.body.includes('href="/id/publications"'), false, "no Indonesian index link on /en");
+  });
+
+  test("G1.id GET /id: still 404 (bare locale, DEC-005)", async () => {
+    assert.equal((await request("GET", "/id")).status, 404);
+  });
+
   if (CMS_OFF) {
+    test("G7.en GET /en with the CMS off: the English empty notice and Coming Soon skeleton cards, like /", async () => {
+      const home = await request("GET", "/en");
+      assert.equal(home.status, 200);
+      assert.equal(home.body.includes('data-home-notice="empty"'), true, 'data-home-notice="empty"');
+      assert.equal(home.body.includes("No publications have been published in English yet"), true, "English empty notice");
+      const skeletons = home.body.match(/data-home-start-skeleton(?![-\w])/g)?.length ?? 0;
+      assert.equal(skeletons >= 3 && (home.body.match(/Coming Soon/g) ?? []).length >= skeletons, true, `Coming Soon skeleton cards: ${skeletons}`);
+      for (const marker of ["data-home-lead", 'href="/en/publications"', "Segera Hadir"]) {
+        assert.equal(home.body.includes(marker), false, `${marker} on /en with the CMS off`);
+      }
+    });
+
     test("G7 GET / with the CMS off: empty notice, no CMS blocks, no /id/publications link", async () => {
       const home = await request("GET", "/");
       assert.equal(home.status, 200);
@@ -404,7 +437,7 @@ describe(`env gate over HTTP (GATE_MODE=${MODE || "unset"})`, () => {
     assert.equal(image.headers?.get("content-type"), "image/png");
   });
 
-  test(`G9.3 GET /sitemap.xml: ${CMS_ON ? "/, both indexes and more" : "https://mahira.id/ and the privacy page"}`, async () => {
+  test(`G9.3 GET /sitemap.xml: ${CMS_ON ? "/, /en, both indexes and more" : "https://mahira.id/, /en and the privacy page"}`, async () => {
     const sitemap = await request("GET", "/sitemap.xml");
     assert.equal(sitemap.status, 200);
     const locs = [...sitemap.body.matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) => match[1]);
@@ -412,6 +445,7 @@ describe(`env gate over HTTP (GATE_MODE=${MODE || "unset"})`, () => {
       // M8-02 (DECISIONS §2.27): the events index of both locales, listed while the CMS is on, also without events.
       for (const url of [
         "https://mahira.id/",
+        "https://mahira.id/en",
         "https://mahira.id/id/publications",
         "https://mahira.id/en/publications",
         "https://mahira.id/id/events",
@@ -421,7 +455,8 @@ describe(`env gate over HTTP (GATE_MODE=${MODE || "unset"})`, () => {
       }
     } else {
       // DECISIONS §2.29 item 2: the static privacy page of both locales is listed in every mode.
-      assert.deepEqual(locs, ["https://mahira.id/", "https://mahira.id/id/privacy", "https://mahira.id/en/privacy"], "sitemap with the CMS off");
+      // Owner 2026-12-17 request 5: the English homepage /en follows / in every mode.
+      assert.deepEqual(locs, ["https://mahira.id/", "https://mahira.id/en", "https://mahira.id/id/privacy", "https://mahira.id/en/privacy"], "sitemap with the CMS off");
     }
     assert.deepEqual(locs.slice(-2), ["https://mahira.id/id/privacy", "https://mahira.id/en/privacy"], "the privacy page comes last");
   });
@@ -476,10 +511,10 @@ describe(`env gate over HTTP (GATE_MODE=${MODE || "unset"})`, () => {
   });
 
   // M8-01 (DECISIONS §2.27, Owner answer 2 of 2026-12-16): the locale pages have the footer in every mode.
-  // It is in the page locale; with the CMS off only "Beranda" is listed (the other pages answer 404);
-  // English pages mark every link to the Indonesian homepage `hrefLang="id"` (DEC-005).
+  // It is in the page locale; with the CMS off only "Beranda" / "Home" is listed (the other pages answer 404);
+  // since the English homepage (Owner 2026-12-17 request 5) "Home" on English pages opens /en, so no hrefLang.
   for (const locale of ["id", "en"] as const) {
-    test(`G14.4.${locale} GET /${locale}/privacy: footer in ${locale}, privacy link, ${CMS_ON ? "page links" : "no page links"}, hrefLang rule`, async () => {
+    test(`G14.4.${locale} GET /${locale}/privacy: footer in ${locale}, privacy link, ${CMS_ON ? "page links" : "no page links"}, home item to the locale's homepage`, async () => {
       const result = await request("GET", `/${locale}/privacy`);
       assert.equal(result.status, 200);
       const footers = [...result.body.matchAll(/<footer\s[^>]*data-site-footer="([^"]+)"[^>]*>([\s\S]*?)<\/footer>/g)];
@@ -489,8 +524,8 @@ describe(`env gate over HTTP (GATE_MODE=${MODE || "unset"})`, () => {
       assert.equal(html.includes(locale === "id" ? "Seluruh hak cipta" : "All rights reserved"), true, "copyright line in the page locale");
       assert.equal(html.includes(`href="/${locale}/privacy"`), true, "privacy link in the page locale");
       const homeTag = /<a\s[^>]*data-nav-item="home"[^>]*>/.exec(html)?.[0] ?? "";
-      assert.equal(homeTag.includes('href="/"'), true, `home item: ${homeTag}`);
-      assert.equal(/hreflang="id"/i.test(homeTag), locale === "en", `hrefLang on the home item of /${locale}: ${homeTag}`);
+      assert.equal(homeTag.includes(locale === "id" ? 'href="/"' : 'href="/en"'), true, `home item: ${homeTag}`);
+      assert.equal(/hreflang/i.test(homeTag), false, `hrefLang on the home item of /${locale}: ${homeTag}`);
       assert.equal(html.includes(`href="/${locale}/publications"`), CMS_ON, "publication index link only with the CMS on");
       assert.equal(html.includes(`href="/${locale}/learning-hub"`), CMS_ON, "Learning Hub link only with the CMS on");
       assert.equal(html.includes("segera"), false, "the language note belongs to the homepage footer only");

@@ -1,35 +1,40 @@
 import { Logo } from "@/components/brand/mahira";
 import { ArrowIcon } from "@/components/ui/icons";
 import { getDictionary } from "@/lib/i18n/dictionaries";
-import type { Locale } from "@/lib/i18n/locales";
+import { homePath, LOCALES, type Locale } from "@/lib/i18n/locales";
 import { getPrivacyContent, privacyPath } from "@/lib/privacy/privacy-content";
 import type { NavItem } from "@/lib/site/navigation";
+/** Each language in its own name, as the note showed them before ("Indonesia / English"). */
+const FOOTER_LANGUAGE_NAMES: Record<Locale, string> = { id: "Indonesia", en: "English" };
 /**
  * Site footer. `items` (M8-01, DECISIONS §2.27 requests 5, 8): the "Jelajahi"
  * list from lib/site/navigation.ts `footerNav`; every item opens a page.
  * Acara and Bergabung join this list with their pages (M8-02, M8-03), not the
  * header.
  *
- * `home` is the homepage `/` (Indonesian only): its logo and "back to top"
- * links stay on the page and it keeps the language note ("English segera").
- * Without it the footer is the one of the `/{locale}/…` pages (§2.27, Owner
- * answer 2 of 2026-12-16): the texts come from the dictionary of `locale`,
- * the list links stay in that locale, and the language switch stays in the
- * header (it knows the counterpart page, DEC-005). Every link that leaves
- * an English page for the Indonesian homepage (`/`, the logo and the
- * "Beranda" item) carries `hrefLang="id"`.
+ * The texts come from the dictionary of `locale` and the list links stay in
+ * that locale (§2.27, Owner answer 2 of 2026-12-16); the logo and the
+ * Beranda / Home item open the homepage of the locale (`/` or `/en`).
+ *
+ * `home` is a homepage (`/` or `/en`, Owner 2026-12-17 request 5): its logo
+ * and "back to top" links stay on the page, and the language note links the
+ * other homepage (the "English segera" marker is gone now that `/en`
+ * exists). Without it the footer is the one of the `/{locale}/…` pages,
+ * whose language switch stays in the header (it knows the counterpart page,
+ * DEC-005).
  */
 export function Footer({ items, locale = "id", home = false }: { items: NavItem[]; locale?: Locale; home?: boolean }) {
-  const { footer } = getDictionary(locale);
+  const dictionary = getDictionary(locale);
+  const { footer } = dictionary;
   const topHref = home ? "#beranda" : "#";
-  const logoLinkProps = home ? { href: "#beranda" } : { href: "/", hrefLang: locale === "id" ? undefined : "id" };
+  const logoLinkProps = home ? { href: "#beranda" } : { href: homePath(locale) };
   return (
     <footer className="on-dark mt-auto border-t-2 border-orange bg-ink text-silver" data-site-footer={locale}>
       <div className="container-editorial py-14 md:py-16">
         <div className="grid gap-12 lg:grid-cols-12">
           <div className="lg:col-span-5">
             <a
-              aria-label={home ? undefined : getDictionary(locale).homeLinkLabel}
+              aria-label={home ? undefined : dictionary.homeLinkLabel}
               className="inline-block"
               {...logoLinkProps}
             >
@@ -48,7 +53,6 @@ export function Footer({ items, locale = "id", home = false }: { items: NavItem[
                       className="text-sm text-silver transition-colors hover:text-white"
                       data-nav-item={item.key}
                       href={item.href}
-                      hrefLang={item.href === "/" && locale !== "id" ? "id" : undefined}
                     >
                       {item.label}
                     </a>
@@ -57,19 +61,31 @@ export function Footer({ items, locale = "id", home = false }: { items: NavItem[
               </ul>
             </nav>
             {home ? (
-              <div className="col-span-2 sm:col-span-1">
-                <h2 className="eyebrow text-silver">Bahasa</h2>
+              <div className="col-span-2 sm:col-span-1" data-footer-language>
+                <h2 className="eyebrow text-silver">{footer.language}</h2>
                 <p className="mt-4 flex flex-wrap items-center gap-2 text-sm">
-                  <span aria-current="true" className="text-white">
-                    Indonesia
-                  </span>
-                  <span aria-hidden="true" className="text-white/35">
-                    /
-                  </span>
-                  <span className="inline-flex items-baseline gap-1.5 text-silver/80" lang="en">
-                    English
-                    <span className="text-[0.625rem] uppercase tracking-[0.12em] text-silver/70">segera</span>
-                  </span>
+                  {LOCALES.flatMap((code, index) => [
+                    index > 0 ? (
+                      <span aria-hidden="true" className="text-white/35" key={`sep-${code}`}>
+                        /
+                      </span>
+                    ) : null,
+                    code === locale ? (
+                      <span aria-current="true" className="text-white" key={code} lang={code}>
+                        {FOOTER_LANGUAGE_NAMES[code]}
+                      </span>
+                    ) : (
+                      <a
+                        className="text-silver underline-offset-4 transition-colors hover:text-white hover:underline"
+                        href={homePath(code)}
+                        hrefLang={code}
+                        key={code}
+                        lang={code}
+                      >
+                        {FOOTER_LANGUAGE_NAMES[code]}
+                      </a>
+                    ),
+                  ])}
                 </p>
               </div>
             ) : null}
