@@ -66,11 +66,11 @@ describe("components/site/header.tsx and site-header.tsx", () => {
   test("SHU1 the logo is the landscape silver lockup, not the emblem, and reads on the header blue (WCAG 1.4.11, 3:1)", () => {
     for (const locale of ["id", "en"] as const) {
       const html = renderHeader(locale, "home");
-      assert.match(html, /src="\/logo\/MAHIRA_L_SILVER\.svg"/);
+      assert.match(html, /src="\/logo\/MAHIRA_L_SILVER_2\.svg"/);
       assert.equal(html.includes("M_MAHIRA"), false, "no emblem logo");
     }
-    const svg = read("public", "logo", "MAHIRA_L_SILVER.svg");
-    const fill = /fill="(#[0-9A-Fa-f]{6})"/.exec(svg)?.[1];
+    const svg = read("public", "logo", "MAHIRA_L_SILVER_2.svg");
+    const fill = /fill[=:]\s*"?(#[0-9A-Fa-f]{6})/.exec(svg)?.[1];
     const background = /--color-brand-500:\s*(#[0-9a-fA-F]{6})/.exec(read("app", "globals.css"))?.[1];
     assert.ok(fill && background, "logo fill and header background found");
     const [light, dark] = [luminance(fill), luminance(background)].sort((a, b) => b - a);
