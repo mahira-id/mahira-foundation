@@ -82,12 +82,12 @@ describe("UI polish of 2026-12-16", () => {
   });
 
   test("UIP8 the site header has no Jelajahi publikasi button; the homepage body keeps its own links", () => {
-    for (const file of ["header.tsx", "home-header.tsx"]) {
+    for (const file of ["header.tsx", "site-header.tsx"]) {
       const source = read("components", "site", file);
       assert.equal(/\bcta\b/.test(source.replace(/\/\*[\s\S]*?\*\//g, "")), false, `${file}: no cta prop`);
       assert.equal(source.includes("btn btn-light"), false, `${file}: no light button`);
     }
-    assert.equal(/label: "Jelajahi publikasi"/.test(read("components", "site", "home-header.tsx")), false);
+    assert.equal(/label: "Jelajahi publikasi"/.test(read("components", "site", "site-header.tsx")), false);
     assert.equal(read("app", "(site)", "page.tsx").includes("Jelajahi publikasi"), true, "the in-page links stay");
   });
 

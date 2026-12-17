@@ -13,6 +13,8 @@ export type Dictionary = {
   languageNames: Record<Locale, string>;
   /** Header and footer menu labels (M8-01, DECISIONS §2.27; lib/site/navigation.ts). */
   nav: { label: string; home: string; publications: string; learningHub: string; about: string; events: string; join: string };
+  /** Mobile menu button and panel of the site header (components/site/header.tsx). */
+  menu: { open: string; close: string; openLabel: string; closeLabel: string; navLabel: string };
   /** Site footer of every page (M8-01, DECISIONS §2.27, 2026-12-16 answer 2; components/site/footer.tsx). */
   footer: {
     /** Heading and accessible name of the footer link list. */
@@ -281,6 +283,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
     languageSwitcherLabel: "Pilih bahasa",
     languageNames: { id: "Bahasa Indonesia", en: "English" },
     nav: { label: "Navigasi utama", home: "Beranda", publications: "Publikasi", learningHub: "Learning Hub", about: "Tentang", events: "Acara", join: "Bergabung" },
+    menu: { open: "Menu", close: "Tutup", openLabel: "Buka menu", closeLabel: "Tutup menu", navLabel: "Navigasi seluler" },
     footer: {
       explore: "Jelajahi",
       about:
@@ -559,6 +562,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
     languageSwitcherLabel: "Choose language",
     languageNames: { id: "Bahasa Indonesia", en: "English" },
     nav: { label: "Main navigation", home: "Home", publications: "Publications", learningHub: "Learning Hub", about: "About", events: "Events", join: "Join" },
+    menu: { open: "Menu", close: "Close", openLabel: "Open menu", closeLabel: "Close menu", navLabel: "Mobile navigation" },
     footer: {
       explore: "Explore",
       about:

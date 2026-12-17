@@ -28,7 +28,6 @@ export type HomePublication = {
   cover: PublicationCoverImage | null;
 };
 
-export type HomeTopic = { slug: string; name: string; description: string | null };
 
 /** One Publication Type tab: the type's slug (for `?type=`), its Indonesian name, up to HOME_TAB_LIMIT rows in index order. */
 export type HomeTab = { slug: string; name: string; items: HomePublication[] };
@@ -37,13 +36,12 @@ export type HomepageData =
   | { status: "off" }
   | { status: "error" }
   /** `publications`: the lead only ([] or [lead]). */
-  | { status: "ok"; publications: HomePublication[]; tabs: HomeTab[]; topics: HomeTopic[] };
+  | { status: "ok"; publications: HomePublication[]; tabs: HomeTab[] };
 
 export type HomepagePlan = {
   notice: "empty" | "error" | null;
   lead: HomePublication | null;
   tabs: HomeTab[];
-  topics: HomeTopic[];
 };
 
 /** A relation as the Local API returns it: an id when not populated, else the (selected) document. */
@@ -64,13 +62,6 @@ export type HomePublicationDoc = {
   createdAt?: string | null;
 };
 
-/** The topic fields the homepage query selects. */
-export type HomeTopicDoc = {
-  slug: string;
-  name?: string | null;
-  description?: string | null;
-  isActive?: boolean | null;
-};
 
 // P9 A: "28 Okt 2026", in WIB (dates from the admin are stored in UTC).
 // The homepage is Indonesian only; lib/publications/dates.ts has both locales.
@@ -119,30 +110,17 @@ export function toHomePublication(doc: HomePublicationDoc): HomePublication {
   };
 }
 
-const TOPIC_COLLATOR = new Intl.Collator("id");
-
-/** "Bidang kerja" (P10 A): active topics with an Indonesian name, sorted by name. */
-export function toHomeTopics(docs: HomeTopicDoc[]): HomeTopic[] {
-  const topics: HomeTopic[] = [];
-  for (const doc of docs) {
-    const name = nonEmpty(doc.name);
-    if (doc.isActive !== true || !name) continue;
-    topics.push({ slug: doc.slug, name, description: nonEmpty(doc.description) });
-  }
-  return topics.sort((a, b) => TOPIC_COLLATOR.compare(a.name, b.name));
-}
-
 /**
  * Blocks of `/` per state (P1 A, P3 A; M8-01): the lead (the hero cover) and
  * the Publication Type tabs; the lead also stays listed in its tab. "empty"
  * when there is no publication at all.
  */
 export function planHomepage(data: HomepageData): HomepagePlan {
-  if (data.status === "off") return { notice: "empty", lead: null, tabs: [], topics: [] };
-  if (data.status === "error") return { notice: "error", lead: null, tabs: [], topics: [] };
+  if (data.status === "off") return { notice: "empty", lead: null, tabs: [] };
+  if (data.status === "error") return { notice: "error", lead: null, tabs: [] };
   const lead = data.publications[0] ?? null;
-  if (!lead && data.tabs.length === 0) return { notice: "empty", lead: null, tabs: [], topics: data.topics };
-  return { notice: null, lead, tabs: data.tabs, topics: data.topics };
+  if (!lead && data.tabs.length === 0) return { notice: "empty", lead: null, tabs: [] };
+  return { notice: null, lead, tabs: data.tabs };
 }
 
 /** Server log label of a failed read (P3 A): the error name only, never its message (host, user, URI). */

@@ -3,7 +3,7 @@
 import { useParams } from "next/navigation";
 
 import { PublicationErrorState } from "@/components/publication/publication-error-state";
-import { LocaleHeader } from "@/components/site/locale-header";
+import { SiteHeader } from "@/components/site/site-header";
 import { getDictionary } from "@/lib/i18n/dictionaries";
 import { isLocale, type Locale } from "@/lib/i18n/locales";
 
@@ -20,7 +20,7 @@ export default function PublicationDetailError({ retry }: { error: unknown; retr
 
   return (
     <>
-      <LocaleHeader locale={locale} />
+      <SiteHeader locale={locale} />
       <PublicationErrorState
         action={
           <button className="btn btn-primary" onClick={() => retry()} type="button">

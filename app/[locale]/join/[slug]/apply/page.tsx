@@ -6,8 +6,7 @@ import { MahiraMark } from "@/components/brand/mahira";
 import { Paragraphs, Section } from "@/components/content/structured-sections";
 import { ApplicationForm } from "@/components/join/application-form";
 import { ApplicationClosed, ApplicationInvalid, ApplicationSaveError, ApplicationSent } from "@/components/join/application-status";
-import { AboutNavLink } from "@/components/site/header-about-link";
-import { LocaleHeader } from "@/components/site/locale-header";
+import { SiteHeader } from "@/components/site/site-header";
 import { getApplicationsOpen, getOpportunity, JoinReadError, type OpportunityResult } from "@/lib/cms/public-content";
 import { getDictionary } from "@/lib/i18n/dictionaries";
 import { isLocale, otherLocale, type Locale } from "@/lib/i18n/locales";
@@ -71,7 +70,7 @@ export default async function ApplyPage({ params, searchParams }: Props) {
   if (result === "error") {
     return (
       <>
-        <LocaleHeader aboutLink={<AboutNavLink locale={locale} />} locale={locale} />
+        <SiteHeader locale={locale} />
         <main className="container-editorial py-16" data-join-error-state id="main">
           <h1 className="text-3xl font-bold tracking-tight text-ink">{dictionary.join.errorTitle}</h1>
           <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted">{dictionary.detail.errorBody}</p>
@@ -97,7 +96,7 @@ export default async function ApplyPage({ params, searchParams }: Props) {
   const minDate = earliestStartDate();
   return (
     <>
-      <LocaleHeader aboutLink={<AboutNavLink locale={locale} />} locale={locale} switcher={switcher} />
+      <SiteHeader locale={locale} switcher={switcher} />
       <main data-join-apply-page id="main">
         <header className="on-dark relative overflow-hidden bg-brand-500 text-white" data-join-hero>
           <div aria-hidden="true" className="hero-grid pointer-events-none absolute inset-0 opacity-80" />

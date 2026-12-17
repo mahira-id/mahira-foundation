@@ -79,7 +79,7 @@ describe("components/site/footer.tsx", () => {
   });
   test("FTU5 the locale layout renders the footer; the homepage page uses the home variant; the old Learning Hub block is gone", () => {
     assert.match(read("app", "[locale]", "layout.tsx"), /<LocaleFooter locale=\{locale\} \/>/);
-    assert.match(read("components", "site", "home-header.tsx"), /<Footer home items=/);
+    assert.match(read("components", "site", "home-footer.tsx"), /<Footer home items=/);
     const page = read("app", "(site)", "page.tsx");
     assert.equal(/HomeLearningHub|home-learning-hub/.test(page), false);
     assert.equal(/data-home-learning-hub/.test(read("components", "home", "start-here-cards.tsx")), false);

@@ -79,7 +79,7 @@ export default function GlobalNotFound() {
         <header className="on-dark border-b border-white/15 bg-brand-500 text-white">
           <div className="container-editorial flex h-20 items-center">
             <Link aria-label={id.homeLinkLabel} className="shrink-0" href="/">
-              <Logo className="h-7 w-auto sm:h-8" priority tone="emblem" />
+              <Logo className="h-6 w-auto sm:h-8" priority tone="silver" />
             </Link>
           </div>
         </header>

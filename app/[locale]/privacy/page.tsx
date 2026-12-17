@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
-import { LocaleHeader } from "@/components/site/locale-header";
+import { SiteHeader } from "@/components/site/site-header";
 import { isLocale, otherLocale } from "@/lib/i18n/locales";
 import { getPrivacyContent, privacyPath } from "@/lib/privacy/privacy-content";
 import { privacyMetadata } from "@/lib/seo/metadata";
@@ -29,7 +29,7 @@ export default async function PrivacyPage({ params }: Props) {
 
   return (
     <>
-      <LocaleHeader locale={locale} switcher={{ href: privacyPath(otherLocale(locale)), unavailable: false }} />
+      <SiteHeader locale={locale} switcher={{ href: privacyPath(otherLocale(locale)), unavailable: false }} />
       <main className="container-editorial py-16" data-privacy-page id="main">
         <div className="max-w-3xl">
           <h1 className="text-4xl font-bold tracking-tight text-ink">{content.title}</h1>

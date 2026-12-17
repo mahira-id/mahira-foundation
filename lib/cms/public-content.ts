@@ -8,7 +8,6 @@ import type { Principal } from "@/lib/access/evaluator";
 import { decideFileDownload, type FileDownloadDecision } from "@/lib/access/file-download";
 import { isAuthEnabled } from "@/lib/auth/env";
 import { findPublicAbout } from "@/lib/cms/about-query";
-import { findActiveTopics } from "@/lib/cms/homepage-query";
 import { findPublicPublication, findPublicRef, findPublicTitle } from "@/lib/cms/publication-detail-query";
 import { findLivePublicationOfFile, findPublicFile } from "@/lib/cms/publication-file-query";
 import { FileStorageError, signedFileUrl, type StoredFile } from "@/lib/cms/publication-file-storage";
@@ -40,7 +39,7 @@ import {
   type EventsSitemap,
 } from "@/lib/events/event-view";
 import { homepageIds, planHomepageTabs, toHomepageContent } from "@/lib/home/homepage-tabs";
-import { readErrorLabel, toHomeTopics, type HomepageData } from "@/lib/home/homepage-view";
+import { readErrorLabel, type HomepageData } from "@/lib/home/homepage-view";
 import { LOCALES, otherLocale, type Locale } from "@/lib/i18n/locales";
 import {
   applyPath,
@@ -175,8 +174,7 @@ export type { EventsSitemap, JoinSitemap, LearningHubSitemap, SitemapPublication
 /**
  * Data of the homepage `/` (M3-04, DECISIONS §2.7; tabs since M8-01, §2.27
  * answer 7): the newest Indonesian publication (the lead), the Publication
- * Type tabs (up to five rows each, index order) and the active topics, read
- * at request time. The tabs reuse the anonymous index reads of the
+ * Type tabs (up to five rows each, index order), read at request time. The tabs reuse the anonymous index reads of the
  * publication index (findIndexRefs, findIndexTerms, findIndexPage), so they
  * hold exactly the published + public Indonesian records visitors can see.
  * Deduplicated per request by React `cache` (the hero cover and the
@@ -191,8 +189,7 @@ export const getHomepageData = cache(async (): Promise<HomepageData> => {
     const types = await findIndexTerms(payload, "publication-types", "id", termIds(refs).types);
     const plan = planHomepageTabs(refs, types);
     const docs = await findIndexPage(payload, "id", homepageIds(plan));
-    const topics = await findActiveTopics(payload);
-    return { status: "ok", ...toHomepageContent(plan, docs), topics: toHomeTopics(topics) };
+    return { status: "ok", ...toHomepageContent(plan, docs) };
   } catch (error) {
     console.error("[homepage] CMS read failed:", readErrorLabel(error));
     return { status: "error" };

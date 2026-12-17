@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-import { LocaleHeader } from "@/components/site/locale-header";
+import { SiteHeader } from "@/components/site/site-header";
 import { authPagePath, type AuthPage } from "@/lib/auth/routes";
 import { getDictionary } from "@/lib/i18n/dictionaries";
 import { otherLocale, type Locale } from "@/lib/i18n/locales";
@@ -23,7 +23,7 @@ export function AccountPageFrame({
   const dictionary = getDictionary(locale).account;
   return (
     <>
-      <LocaleHeader
+      <SiteHeader
         accountCurrent={page === "account"}
         locale={locale}
         switcher={{ href: authPagePath(otherLocale(locale), page), unavailable: false }}

@@ -1,73 +1,88 @@
 "use client";
-
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
-
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Logo } from "@/components/brand/mahira";
 import { ArrowIcon, CloseIcon, MenuIcon } from "@/components/ui/icons";
+import type { Locale } from "@/lib/i18n/locales";
 import type { NavItem } from "@/lib/site/navigation";
 
-function LanguageSwitcher() {
-  return (
-    <div className="flex items-center gap-2 text-[0.6875rem] font-bold uppercase tracking-[0.16em]">
-      <span
-        aria-current="true"
-        className="border-b border-orange pb-0.5 text-white"
-      >
-        ID
-      </span>
-      <span aria-hidden="true" className="text-white/35">
-        /
-      </span>
-      <span
-        className="inline-flex items-baseline gap-1.5 text-white"
-        lang="en"
-        title="Versi Inggris segera hadir"
-      >
-        EN
-        <span className="text-[0.5625rem] tracking-[0.1em] text-white">
-          segera
-        </span>
-      </span>
-    </div>
-  );
+type HeaderLabels = {
+  homeLink: string;
+  nav: string;
+  mobileNav: string;
+  menu: string;
+  close: string;
+  openLabel: string;
+  closeLabel: string;
+};
+
+const linkClass = "text-[0.8125rem] font-semibold text-white underline-offset-4 transition-colors hover:underline";
+const currentClass = " border-b border-orange pb-0.5";
+
+/**
+ * The marks the integration and gate tests find the links by; the class
+ * lists must not name them (ABUI1 counts the `data-header-about` token).
+ */
+function navMarks(key: NavItem["key"]): Record<string, string> {
+  if (key === "publications") return { "data-header-publications": "" };
+  if (key === "learning-hub") return { "data-header-learning-hub": "" };
+  if (key === "about") return { "data-header-about": "" };
+  return {};
 }
 
 /**
- * Homepage header. `items` (M8-01, DECISIONS §2.27 requests 5, 6, 8): the
- * menu from lib/site/navigation.ts `primaryNav`; every item opens a page,
- * never a section of the homepage. `current` marks the item of the page
- * shown (`aria-current="page"`). There is no header button: the "Jelajahi publikasi" CTA was removed (Owner, 2026-12-16, item 8).
- * Plain data, no server components inside, so this client component only
- * owns the mobile menu state.
+ * The one site header, for `/` and every `/{locale}/…` page (M8 header
+ * refactor, Owner 2026-12-17 requests 3 and 4). Build it through
+ * components/site/site-header.tsx, which reads the menu data and the
+ * switcher target. This client component only owns the mobile menu state;
+ * everything it shows arrives as plain props or as the server-rendered
+ * `switcher` element.
  *
- * `account` (M5-02, DECISIONS §2.18 decision 13): the neutral "Akun" link to
- * `/id/account`, passed by the homepage only while accounts are on
- * (lib/auth/env.ts). Plain text and href so this client component imports
- * nothing from lib/auth; the link is a plain `<a>` (plan D2, §2.10).
+ * `items`: the menu from lib/site/navigation.ts `primaryNav`; every item
+ * opens a page, never a section. `current` marks the item of the page shown
+ * (`aria-current="page"`). There is no header button (the "Jelajahi
+ * publikasi" CTA was removed, Owner 2026-12-16, item 8).
+ *
+ * `account` (M5-02, DECISIONS §2.18 decision 13): the neutral "Akun" /
+ * "Account" link, passed only while accounts are on (lib/auth/env.ts). It
+ * is a plain `<a>` (plan D2, §2.10: the client router must not store a
+ * redirect of the account gate). The language switcher sits to its left.
+ *
+ * Logo: `MAHIRA_L_SILVER.svg` (the silver token colour) on the
+ * `bg-brand-500` bar, about 4.5:1 (SHU1 checks at least 3:1); the other
+ * landscape variants are blue, green, orange, black or mid-grey and do not
+ * reach 3:1 on that blue (docs/design/BRAND-ASSETS.md §3).
+ *
+ * The logo goes to `/`, which is Indonesian, so English pages mark it with
+ * `hrefLang="id"` (DEC-005, P8 A).
  */
 export function Header({
+  locale,
   items,
   current,
   account,
+  switcher,
+  labels,
 }: {
+  locale: Locale;
   items: NavItem[];
   current?: NavItem["key"];
-  account?: { href: string; label: string };
+  account?: { href: string; label: string; current: boolean };
+  switcher: ReactNode;
+  labels: HeaderLabels;
 }) {
   const [open, setOpen] = useState(false);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
+  const hrefLang = (href: string) => (href === "/" && locale !== "id" ? "id" : undefined);
 
   useEffect(() => {
     if (!open) return;
-
     function onKeyDown(event: KeyboardEvent) {
       if (event.key === "Escape") {
         setOpen(false);
         menuButtonRef.current?.focus();
       }
     }
-
     document.addEventListener("keydown", onKeyDown);
     return () => document.removeEventListener("keydown", onKeyDown);
   }, [open]);
@@ -78,93 +93,84 @@ export function Header({
 
   return (
     <header className="on-dark sticky top-0 z-50 border-b border-white/15 bg-brand-500 text-white">
-      <div className="container-editorial flex h-20 items-center justify-between gap-6">
+      <div className="container-editorial flex h-20 items-center justify-between gap-4 lg:gap-6">
         <Link
+          aria-label={labels.homeLink}
           className="shrink-0"
           href="/"
+          hrefLang={hrefLang("/")}
           onClick={closeMenu}
         >
-          <Logo
-            className="h-7 w-auto sm:h-8"
-            priority
-            tone="emblem"
-          />
+          <Logo className="h-6 w-auto sm:h-8" priority tone="silver" />
         </Link>
-
-        <nav
-          aria-label="Navigasi utama"
-          className="hidden items-center gap-8 lg:flex"
-        >
-          {items.map((item) => (
-            <a
-              aria-current={item.key === current ? "page" : undefined}
-              className="text-[0.8125rem] font-semibold text-white underline-offset-4 transition-colors hover:underline"
-              data-nav-item={item.key}
-              href={item.href}
-              key={item.key}
-            >
-              {item.label}
-            </a>
-          ))}
-        </nav>
-
-        <div className="hidden items-center gap-6 lg:flex">
+        {items.length > 0 ? (
+          <nav aria-label={labels.nav} className="ml-auto hidden items-center gap-8 lg:flex">
+            {items.map((item) => (
+              <Link
+                aria-current={item.key === current ? "page" : undefined}
+                className={`${linkClass}${item.key === current ? currentClass : ""}`}
+                data-nav-item={item.key}
+                href={item.href}
+                hrefLang={hrefLang(item.href)}
+                key={item.key}
+                {...navMarks(item.key)}
+              >
+                {item.label}
+              </Link>
+            ))}
+          </nav>
+        ) : null}
+        <div className={`hidden items-center gap-6 lg:flex${items.length > 0 ? "" : " ml-auto"}`}>
+          {switcher}
           {account ? (
             <a
-              className="text-[0.8125rem] font-semibold text-white underline-offset-4 transition-colors hover:underline"
+              aria-current={account.current ? "page" : undefined}
+              className={`${linkClass}${account.current ? currentClass : ""}`}
               data-header-account
               href={account.href}
             >
               {account.label}
             </a>
           ) : null}
-          <LanguageSwitcher />
         </div>
-
         <button
           aria-controls="mobile-navigation"
           aria-expanded={open}
-          aria-label={open ? "Tutup menu" : "Buka menu"}
-          className="inline-flex min-h-11 items-center gap-2 rounded-sm border border-white/35 px-3 text-[0.6875rem] font-bold uppercase tracking-[0.12em] text-white transition-colors hover:border-white hover:bg-white/10 lg:hidden"
+          aria-label={open ? labels.closeLabel : labels.openLabel}
+          className="ml-auto inline-flex min-h-11 items-center gap-2 rounded-sm border border-white/35 px-3 text-[0.6875rem] font-bold uppercase tracking-[0.12em] text-white transition-colors hover:border-white hover:bg-white/10 lg:hidden"
           onClick={() => setOpen((value) => !value)}
           ref={menuButtonRef}
           type="button"
         >
-          {open ? (
-            <CloseIcon className="h-4 w-4" />
-          ) : (
-            <MenuIcon className="h-4 w-4" />
-          )}
-          <span>{open ? "Tutup" : "Menu"}</span>
+          {open ? <CloseIcon className="h-4 w-4" /> : <MenuIcon className="h-4 w-4" />}
+          <span>{open ? labels.close : labels.menu}</span>
         </button>
       </div>
-
       {open ? (
-        <div
-          className="border-t border-white/15 bg-brand-500 lg:hidden"
-          id="mobile-navigation"
-        >
+        <div className="max-h-[calc(100dvh-5rem)] overflow-y-auto border-t border-white/15 bg-brand-500 lg:hidden" id="mobile-navigation">
           <div className="container-editorial py-4">
-            <nav aria-label="Navigasi seluler">
+            <nav aria-label={labels.mobileNav}>
               <ul className="divide-y divide-white/15 border-y border-white/15">
                 {items.map((item) => (
                   <li key={item.key}>
-                    <a
+                    <Link
                       aria-current={item.key === current ? "page" : undefined}
-                      className="flex items-center justify-between py-4 text-base font-semibold text-white"
+                      className={`flex items-center justify-between py-4 text-base font-semibold text-white${item.key === current ? " border-l-2 border-orange pl-3" : ""}`}
                       data-nav-item={item.key}
                       href={item.href}
+                      hrefLang={hrefLang(item.href)}
                       onClick={closeMenu}
                     >
                       {item.label}
                       <ArrowIcon className="h-4 w-4 text-white/60" />
-                    </a>
+                    </Link>
                   </li>
                 ))}
                 {account ? (
                   <li>
                     <a
-                      className="flex items-center justify-between py-4 text-base font-semibold text-white"
+                      aria-current={account.current ? "page" : undefined}
+                      className={`flex items-center justify-between py-4 text-base font-semibold text-white${account.current ? " border-l-2 border-orange pl-3" : ""}`}
                       data-header-account
                       href={account.href}
                       onClick={closeMenu}
@@ -176,9 +182,7 @@ export function Header({
                 ) : null}
               </ul>
             </nav>
-            <div className="mt-5">
-              <LanguageSwitcher />
-            </div>
+            <div className="mt-5">{switcher}</div>
           </div>
         </div>
       ) : null}

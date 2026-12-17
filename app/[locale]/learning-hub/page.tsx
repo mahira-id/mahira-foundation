@@ -3,8 +3,7 @@ import { notFound } from "next/navigation";
 import { connection } from "next/server";
 
 import { LearningHubCatalog } from "@/components/learning-hub/learning-hub-catalog";
-import { AboutNavLink } from "@/components/site/header-about-link";
-import { LocaleHeader } from "@/components/site/locale-header";
+import { SiteHeader } from "@/components/site/site-header";
 import { getLearningHubCatalog, LearningHubReadError, type LearningHubCatalogResult } from "@/lib/cms/public-content";
 import { getDictionary } from "@/lib/i18n/dictionaries";
 import { isLocale, otherLocale, type Locale } from "@/lib/i18n/locales";
@@ -71,7 +70,7 @@ export default async function LearningHubPage({ params }: Props) {
     const dictionary = getDictionary(locale);
     return (
       <>
-        <LocaleHeader current="learning-hub" aboutLink={<AboutNavLink locale={locale} />} locale={locale} />
+        <SiteHeader current="learning-hub" locale={locale} />
         <main className="container-editorial py-16" data-lh-error id="main">
           <h1 className="text-3xl font-bold tracking-tight text-ink">{dictionary.learningHub.errorTitle}</h1>
           <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted">{dictionary.detail.errorBody}</p>
@@ -91,7 +90,7 @@ export default async function LearningHubPage({ params }: Props) {
 
   return (
     <>
-      <LocaleHeader aboutLink={<AboutNavLink locale={locale} />} current="learning-hub" locale={locale} switcher={switcher} />
+      <SiteHeader current="learning-hub" locale={locale} switcher={switcher} />
       <LearningHubCatalog empty={result.empty} plan={result.plan} />
     </>
   );
