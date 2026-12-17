@@ -110,7 +110,12 @@ function List({ list, marker }: { list: StructuredList; marker: SectionMarker })
   );
 }
 
-/** One section: `<section data-…-section id=anchor>` with an H2 (the heading, else the label; the label above it when both are set). */
+/**
+ * One section: `<section data-…-section id=anchor>` with an H2 (the heading,
+ * else the label; the label above it when both are set). The label (eyebrow)
+ * sits directly above the headline in the same column, like the homepage
+ * sections (Owner 2026-12-17 follow-up; before, it stood in a left column).
+ */
 export function Section({ section, index, marker }: { section: StructuredSection; index: number; marker: SectionMarker }) {
   const attr = attributes(marker);
   const heading = section.heading ?? section.label;
@@ -118,16 +123,14 @@ export function Section({ section, index, marker }: { section: StructuredSection
   return (
     <section className={index % 2 === 0 ? "section-space bg-white" : "section-space bg-silver"} {...attr("section")} id={section.anchor ?? undefined}>
       <div className="container-editorial">
-        <div className="grid gap-6 lg:grid-cols-12 lg:gap-8">
-          {labelAbove ? (
-            <div className="lg:col-span-3">
+        <div>
+          <div>
+            {labelAbove ? (
               <p className="eyebrow text-brand-700" {...attr("label")}>
                 {section.label}
               </p>
-            </div>
-          ) : null}
-          <div className={labelAbove ? "lg:col-span-9" : "lg:col-span-9 lg:col-start-4"}>
-            <h2 className="max-w-3xl text-[clamp(1.75rem,3.4vw,2.875rem)] font-bold leading-[1.06] tracking-[-0.03em] text-balance text-ink">
+            ) : null}
+            <h2 className={`${labelAbove ? "mt-4 " : ""}max-w-3xl text-[clamp(1.75rem,3.4vw,2.875rem)] font-bold leading-[1.06] tracking-[-0.03em] text-balance text-ink`}>
               {heading}
             </h2>
             <Paragraphs className="mt-8 max-w-2xl space-y-5 text-lg leading-relaxed text-ink-soft" items={section.body} />

@@ -13,8 +13,8 @@ import { footerNav } from "../../lib/site/navigation";
  */
 const ROOT = path.resolve(import.meta.dirname, "..", "..");
 const read = (...parts: string[]) => readFileSync(path.join(ROOT, ...parts), "utf8");
-function render(locale: "id" | "en", home = false, about = true): string {
-  const items = footerNav(locale, { cms: true, aboutHref: about ? `/${locale}/about` : null, withHome: true });
+function render(locale: "id" | "en", home = false): string {
+  const items = footerNav(locale, { cms: true, withHome: true });
   return renderToStaticMarkup(createElement(Footer, { items, locale, home }));
 }
 describe("components/site/footer.tsx", () => {
@@ -51,7 +51,7 @@ describe("components/site/footer.tsx", () => {
     assert.match(en, /href="\/en\/events"[^>]*>Events</);
     assert.equal(en.includes("/id/events"), false, "no Indonesian Events link on an English page");
     assert.equal(en.indexOf('data-nav-item="events"') > en.indexOf('data-nav-item="about"'), true, "Events comes after About");
-    const off = renderToStaticMarkup(createElement(Footer, { items: footerNav("en", { cms: false, aboutHref: null, withHome: true }), locale: "en" }));
+    const off = renderToStaticMarkup(createElement(Footer, { items: footerNav("en", { cms: false, withHome: true }), locale: "en" }));
     assert.equal(off.includes("events"), false, "CMS off: no Events link");
   });
   test("FTU7 M8-03: the locale footer links to Bergabung / Join in its own locale, after Acara / Events; the CMS-off footer has no Join link", () => {
@@ -60,7 +60,7 @@ describe("components/site/footer.tsx", () => {
     assert.match(en, /href="\/en\/join"[^>]*>Join</);
     assert.equal(en.includes("/id/join"), false, "no Indonesian Join link on an English page");
     assert.equal(en.indexOf('data-nav-item="join"') > en.indexOf('data-nav-item="events"'), true, "Join comes after Events");
-    const off = renderToStaticMarkup(createElement(Footer, { items: footerNav("en", { cms: false, aboutHref: null, withHome: true }), locale: "en" }));
+    const off = renderToStaticMarkup(createElement(Footer, { items: footerNav("en", { cms: false, withHome: true }), locale: "en" }));
     assert.equal(off.includes("/join"), false, "CMS off: no Join link");
   });
   test("FTU3 DEC-005: the logo and the Home item open the homepage of the page locale (/ or /en since the English homepage), so no link needs hrefLang", () => {

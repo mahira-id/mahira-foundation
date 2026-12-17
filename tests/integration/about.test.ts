@@ -531,7 +531,7 @@ describe("About page (M3-09: about global, /{locale}/about, preview, SEO, sitema
   const unpublishAll = () =>
     p().updateGlobal({ slug: "about", data: { _status: "draft" }, unpublishAllLocales: true, depth: 0, overrideAccess: true });
 
-  test("ABUI1 header link 'Tentang'/'About' on the index, the detail and the About page only while that locale's About exists; the About page marks it current", async () => {
+  test("ABUI1 header link 'Tentang'/'About' is permanent on the index, the detail and the About page, whatever the About state (Owner 2026-12-17); the About page marks it current", async () => {
     // A published + public publication of the area for the detail page (cleaned by the area cleanup).
     const authorId = await firstId(p(), "authors");
     const typeDoc = await p().create({ collection: "publication-types", data: { name: `${LABEL}Jenis`, slug: `${PREFIX}type` }, locale: "id", overrideAccess: true });
@@ -566,35 +566,31 @@ describe("About page (M3-09: about global, /{locale}/about, preview, SEO, sitema
       return headerLinks(result.body);
     };
 
-    // 1. ID published, EN not: the ID header shows the link (text, href), the EN header none.
+    const expectPermanent = async (state: string) => {
+      for (const path of idPages) {
+        const found = await links(path);
+        assert.equal(found.length, 1, `${state} GET ${path}: ${found.length} header About links`);
+        assert.equal(found[0]?.href, "/id/about", `${state} GET ${path}: href`);
+        assert.equal(found[0]?.text, "Tentang", `${state} GET ${path}: text`);
+        assert.equal(found[0]?.["aria-current"], undefined, `${state} GET ${path}: not current`);
+      }
+      assert.deepEqual((await links("/en/publications")).map((link) => [link.href, link.text]), [["/en/about", "About"]], `${state} EN index`);
+    };
+
+    // 1. ID published, EN not: both headers show their link; the About page marks its own link current.
     await write("id", { ...aboutData("id", "T3"), contactEmail: CONTACT, enReady: false }, "published");
-    for (const path of idPages) {
-      const found = await links(path);
-      assert.equal(found.length, 1, `GET ${path}: ${found.length} header About links`);
-      assert.equal(found[0]?.href, "/id/about", `GET ${path}: href`);
-      assert.equal(found[0]?.text, "Tentang", `GET ${path}: text`);
-      assert.equal(found[0]?.["aria-current"], undefined, `GET ${path}: not current`);
-    }
-    assert.deepEqual(await links("/en/publications"), [], "EN index without the EN About page");
+    await expectPermanent("ID only");
     const own = await links("/id/about");
     assert.deepEqual(own.map((link) => [link.href, link["aria-current"]]), [["/id/about", "page"]], "the About page marks its own link current");
 
-    // 2. EN complete + checkbox: the EN header shows "About".
+    // 2. EN complete + checkbox: the EN About page marks its link current.
     await write("en", { ...aboutData("en", "E3"), enReady: true }, "published");
-    const en = await links("/en/publications");
-    assert.deepEqual(en.map((link) => [link.href, link.text]), [["/en/about", "About"]], "EN index with the EN About page");
+    await expectPermanent("ID + EN");
     assert.deepEqual((await links("/en/about")).map((link) => [link.href, link["aria-current"]]), [["/en/about", "page"]], "EN About page");
 
-    // 3. Checkbox off: the EN link is gone with the page; ID stays.
-    await write("id", { enReady: false }, "published");
-    assert.deepEqual(await links("/en/publications"), [], "EN index after the checkbox is off");
-    assert.equal((await links("/id/publications")).length, 1, "ID index keeps its link");
-
-    // 4. Unpublished: no link anywhere and no About page.
+    // 3. Unpublished: the link stays (the About page itself answers its not-found page).
     await unpublishAll();
-    for (const path of ["/id/publications", `/id/publications/${publicationSlug}`, "/en/publications"]) {
-      assert.deepEqual(await links(path), [], `GET ${path} after unpublish`);
-    }
+    await expectPermanent("unpublished");
   });
 
   test("ABUI2 homepage link 'Selengkapnya tentang Mahira' to /id/about only while the ID About page exists; #tentang stays", async () => {

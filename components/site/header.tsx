@@ -48,6 +48,10 @@ function navMarks(key: NavItem["key"]): Record<string, string> {
  * is a plain `<a>` (plan D2, §2.10: the client router must not store a
  * redirect of the account gate). The language switcher sits to its left.
  *
+ * Desktop layout (Owner 2026-12-17 follow-up): logo left, the main menu
+ * centred in the space between (`flex-1 justify-center`), switcher and
+ * "Akun" right.
+ *
  * Logo: `MAHIRA_L_SILVER.svg` (the silver token colour) on the
  * `bg-brand-500` bar, about 4.5:1 (SHU1 checks at least 3:1); the other
  * landscape variants are blue, green, orange, black or mid-grey and do not
@@ -102,7 +106,7 @@ export function Header({
           <Logo className="h-6 w-auto sm:h-8" priority tone="silver" />
         </Link>
         {items.length > 0 ? (
-          <nav aria-label={labels.nav} className="ml-auto hidden items-center gap-8 lg:flex">
+          <nav aria-label={labels.nav} className="hidden flex-1 items-center justify-center gap-8 lg:flex" data-header-nav-center>
             {items.map((item) => (
               <Link
                 aria-current={item.key === current ? "page" : undefined}

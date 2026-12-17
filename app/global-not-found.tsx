@@ -107,7 +107,7 @@ export default function GlobalNotFound() {
             </section>
           </div>
         </main>
-        <Footer items={footerNav("id", { cms: withIndex, aboutHref: null, withHome: true })} locale="id" />
+        <Footer items={footerNav("id", { cms: withIndex, withHome: true })} locale="id" />
       </body>
     </html>
   );

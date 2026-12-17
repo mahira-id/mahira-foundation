@@ -109,16 +109,16 @@ describe("English homepage /en", () => {
       ["id", "en", "/en"],
       ["en", "id", "/"],
     ] as const) {
-      const items = footerNav(locale, { cms: true, aboutHref: null, withHome: true });
+      const items = footerNav(locale, { cms: true, withHome: true });
       const html = renderToStaticMarkup(createElement(Footer, { home: true, items, locale }));
       assert.equal(/segera|soon/i.test(html), false, `${locale}: no coming-soon marker`);
       const note = html.match(/<div[^>]*data-footer-language[^>]*>[\s\S]*?<\/div>/)?.[0] ?? "";
       assert.match(note, new RegExp(`<a[^>]*href="${otherHref}"[^>]*hrefLang="${other}"[^>]*lang="${other}"`), `${locale}: link to the other homepage`);
       assert.match(note, new RegExp(`aria-current="true"[^>]*lang="${locale}"`), `${locale}: current language marked`);
       assert.match(note, locale === "id" ? />Bahasa</ : />Language</);
-      assert.equal(primaryNav(locale, { cms: false, aboutHref: null, withHome: true })[0]?.href, homePath(locale));
+      assert.equal(primaryNav(locale, { cms: false, withHome: true })[0]?.href, homePath(locale));
     }
-    const enPage = renderToStaticMarkup(createElement(Footer, { items: footerNav("en", { cms: true, aboutHref: null, withHome: true }), locale: "en" }));
+    const enPage = renderToStaticMarkup(createElement(Footer, { items: footerNav("en", { cms: true, withHome: true }), locale: "en" }));
     assert.match(enPage, /aria-label="Mahira Indonesia Development home"[^>]*href="\/en"|href="\/en"[^>]*aria-label="Mahira Indonesia Development home"/);
     assert.equal(enPage.includes("data-footer-language"), false, "the language note is homepage-only");
   });
