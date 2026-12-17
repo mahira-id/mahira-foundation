@@ -24,7 +24,7 @@ export function Footer({ items, locale = "id", home = false }: { items: NavItem[
   const topHref = home ? "#beranda" : "#";
   const logoLinkProps = home ? { href: "#beranda" } : { href: "/", hrefLang: locale === "id" ? undefined : "id" };
   return (
-    <footer className="on-dark border-t-2 border-orange bg-ink text-silver" data-site-footer={locale}>
+    <footer className="on-dark mt-auto border-t-2 border-orange bg-ink text-silver" data-site-footer={locale}>
       <div className="container-editorial py-14 md:py-16">
         <div className="grid gap-12 lg:grid-cols-12">
           <div className="lg:col-span-5">
@@ -79,7 +79,7 @@ export function Footer({ items, locale = "id", home = false }: { items: NavItem[
           <p>{footer.copyright}</p>
           <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
             <p>{footer.motto}</p>
-            {/* Owner answer 1 (M4 PR-1): the draft privacy page is linked from the footer. */}
+            {/* Owner answer 1 (M4 PR-1): the privacy page is linked from the footer; "Kebijakan privasi" / "Privacy policy" since DECISIONS §2.29. */}
             <a
               className="font-semibold text-white underline underline-offset-4 transition-colors hover:text-silver"
               data-footer-privacy

@@ -145,7 +145,7 @@ async function local(args: Args): Promise<number> {
     const result = await runCommand(process.execPath, playwrightArgs(args, ["--grep-invert", JOIN_CLOSED_TAG]), { env: runEnv });
     console.log(`[e2e] playwright exit=${result.code}`);
     code = result.code === 0 ? 0 : 1;
-    // Phase 2: the switch is off (the default and the Production state until DEC-020 is settled).
+    // Phase 2: the switch is off (the default, and the Production state until the Owner opens it, M8-04).
     if (!args.grep || args.grep.includes("join") || args.grep.includes(JOIN_CLOSED_TAG)) {
       await setApplicationsOpen(payload, false);
       const closed = await runCommand(process.execPath, [PLAYWRIGHT_CLI, "test", ...(args.project ? ["--project", args.project] : []), "--grep", JOIN_CLOSED_TAG], { env: runEnv });

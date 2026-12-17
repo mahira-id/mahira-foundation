@@ -44,7 +44,9 @@ const validatePortfolioUrl: TextFieldSingleValidation = (value) => {
  * - No versions and no localization: one record per application, stored in
  *   the language it was sent in (`submittedLocale`).
  * - Never collected: NIK/KTP, birth date, photo, religion, marital status,
- *   full address. Retention is TBD (DEC-020, DATA-PRIVACY-INVENTORY §10).
+ *   full address. Retention (DECISIONS §2.29 item 4): deleted by hand 12
+ *   months after the opportunity closes, or kept for the engagement of an
+ *   accepted applicant (runbook ENVIRONMENTS §8).
  */
 export const Applications: CollectionConfig = {
   slug: "applications",

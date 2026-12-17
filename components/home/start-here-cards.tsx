@@ -13,9 +13,13 @@ import { isCmsEnabled } from "@/payload/env";
  * skeleton cards stand in (`data-home-start-skeleton`), and real cards
  * replace them once content exists. Request-time read inside Suspense (the
  * homepage shell stays static, a publish shows without a deploy);
- * `getHomepageLearningHub` never throws. The homepage is Indonesian only.
+ * `getHomepageLearningHub` never throws. The homepage is Indonesian only; each
+ * skeleton shows "Segera Hadir" centred in its media area (Owner request of
+ * 2026-12-16).
  */
-const labels = getDictionary("id").learningHub;
+const dictionary = getDictionary("id");
+const labels = dictionary.learningHub;
+const comingSoon = dictionary.events.comingSoon;
 
 const gridClass = "mt-10 grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-3";
 
@@ -24,7 +28,7 @@ function Skeletons() {
     <ul className={gridClass} data-home-start-skeletons>
       {[0, 1, 2].map((index) => (
         <li data-home-start-skeleton key={index}>
-          <SkeletonCard aspect="aspect-[4/3]" />
+          <SkeletonCard aspect="aspect-[4/3]" label={comingSoon} />
         </li>
       ))}
     </ul>

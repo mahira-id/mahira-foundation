@@ -61,18 +61,20 @@ describe("account pages: texts and statuses (M5-02)", () => {
     }
   });
 
-  test("APU4 the registration privacy note names the data and the purpose and is labelled a draft (decision 9)", () => {
+  test("APU4 the registration privacy note names the data and the purpose, without a draft label (decision 9; DECISIONS §2.29)", () => {
     const { id, en } = { id: dictionaries.id.account.privacy, en: dictionaries.en.account.privacy };
     assert.match(id.body, /email/i);
     assert.match(id.body, /akun/);
     assert.match(id.body, /unduh/);
-    assert.match(id.draft, /draf/);
-    assert.match(id.draft, /belum ditinjau hukum/);
+    assert.equal(id.link, "Baca kebijakan privasi lengkap");
     assert.match(en.body, /email/i);
     assert.match(en.body, /account/);
     assert.match(en.body, /download/);
-    assert.match(en.draft, /draft/);
-    assert.match(en.draft, /not been reviewed by legal/);
+    assert.equal(en.link, "Read the full privacy policy");
+    for (const note of [id, en]) {
+      assert.equal("draft" in note, false, "no draft field");
+      assert.equal(/draf|hukum|legal/i.test(Object.values(note).join(" ")), false, "no draft or legal-review wording");
+    }
   });
 
   test("APU5 header label: one neutral word per locale, no login state", () => {

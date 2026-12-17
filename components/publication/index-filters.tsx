@@ -1,5 +1,7 @@
 import Form from "next/form";
 import Link from "next/link";
+import type { ReactNode } from "react";
+import { ChevronDownIcon } from "@/components/ui/icons";
 
 import { getDictionary } from "@/lib/i18n/dictionaries";
 import type { Locale } from "@/lib/i18n/locales";
@@ -14,18 +16,22 @@ import type { IndexFacets, IndexOption } from "@/lib/publications/index-view";
  * values are ignored by `readIndexQuery`. Submitting drops `page`, so the
  * list goes back to page 1. The clear link shows whenever the URL has a
  * search or filter value. `searchable` is false only for the empty catalog
- * (nothing to search): then no form renders (SRS FR-005).
+ * (nothing to search): then no form renders (SRS FR-005). `viewToggle` (the
+ * list / grid links, passed by the page while there are rows) sits in the
+ * same row after the form, so the page has one control band instead of two.
  */
 export function IndexFilters({
   locale,
   facets,
   query,
   searchable,
+  viewToggle,
 }: {
   locale: Locale;
   facets: IndexFacets;
   query: IndexQuery;
   searchable: boolean;
+  viewToggle?: ReactNode;
 }) {
   const dictionary = getDictionary(locale).publications;
   const selects: { key: IndexFilterKey; label: string; options: IndexOption[] }[] = [
@@ -38,14 +44,14 @@ export function IndexFilters({
   if (!searchable && !filtered) return null;
 
   return (
-    <div className="mt-10 flex flex-wrap items-end gap-x-6 gap-y-4 border-y border-line py-5">
+    <div className="mt-10 flex flex-wrap items-end gap-x-4 gap-y-4 border-y border-line py-5">
       {searchable ? (
         <Form
           action={`/${locale}/publications`}
           aria-label={dictionary.filtersLabel}
-          className="flex flex-wrap items-end gap-x-4 gap-y-4"
+          className="flex flex-wrap items-end gap-x-3 gap-y-4"
         >
-          <div className="flex min-w-60 flex-col gap-2 sm:w-80">
+          <div className="flex min-w-56 flex-col gap-2 sm:w-56">
             <label className="eyebrow text-muted" htmlFor="filter-q">
               {dictionary.searchLabel}
             </label>
@@ -66,26 +72,30 @@ export function IndexFilters({
             // Only a known value is preselected; an unknown one shows "Semua".
             const current = select.options.some((option) => option.value === query[select.key]) ? (query[select.key] ?? "") : "";
             return (
-              <div className="flex min-w-40 flex-col gap-2" key={select.key}>
+              <div className="flex min-w-36 max-w-48 flex-col gap-2" key={select.key}>
                 <label className="eyebrow text-muted" htmlFor={`filter-${select.key}`}>
                   {select.label}
                 </label>
-                <select
-                  className="min-h-11 rounded-sm border border-line bg-white px-3 text-sm text-ink"
-                  defaultValue={current}
-                  id={`filter-${select.key}`}
-                  // A new key remounts the select when the URL value changes
-                  // (client navigation keeps uncontrolled selects otherwise).
-                  key={`${select.key}:${current}`}
-                  name={select.key}
-                >
-                  <option value="">{dictionary.all}</option>
-                  {select.options.map((option) => (
-                    <option key={option.value} value={option.value}>
-                      {option.label}
-                    </option>
-                  ))}
-                </select>
+                {/* The native arrow is replaced (`appearance-none`) by one drawn inside the right padding, so it never overlaps the text. */}
+                <div className="relative">
+                  <select
+                    className="min-h-11 w-full appearance-none rounded-sm border border-line bg-white py-2 pl-3 pr-10 text-sm text-ink"
+                    defaultValue={current}
+                    id={`filter-${select.key}`}
+                    // A new key remounts the select when the URL value changes
+                    // (client navigation keeps uncontrolled selects otherwise).
+                    key={`${select.key}:${current}`}
+                    name={select.key}
+                  >
+                    <option value="">{dictionary.all}</option>
+                    {select.options.map((option) => (
+                      <option key={option.value} value={option.value}>
+                        {option.label}
+                      </option>
+                    ))}
+                  </select>
+                  <ChevronDownIcon className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink" />
+                </div>
               </div>
             );
           })}
@@ -100,6 +110,7 @@ export function IndexFilters({
           {query.q ? dictionary.clearSearch : dictionary.clear}
         </Link>
       ) : null}
+      {viewToggle ? <div className="lg:ml-auto">{viewToggle}</div> : null}
     </div>
   );
 }

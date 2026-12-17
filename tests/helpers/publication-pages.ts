@@ -176,6 +176,8 @@ export function globalNotFoundProblems(html: string, withIndex: boolean): string
   const problems: string[] = [];
   if (!html.includes('<html lang="id"')) problems.push('<html lang="id"> missing');
   if (!html.includes(`<title>${id.title} — Mahira Indonesia Development</title>`)) problems.push("<title> missing");
+  // M8 (Owner 2026-12-16 item 9): the page has the Indonesian site footer, after `main`.
+  if (!/<\/main><footer\s[^>]*data-site-footer="id"/.test(html)) problems.push('Indonesian site footer (data-site-footer="id") after main missing');
   const main = /<main[^>]*\sdata-global-not-found=""[^>]*>([\s\S]*?)<\/main>/.exec(html);
   if (!main) return [...problems, "no <main data-global-not-found> element"];
   const content = main[1] as string;

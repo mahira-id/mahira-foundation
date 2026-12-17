@@ -47,7 +47,6 @@ export default async function RegisterPage({ params, searchParams }: Props) {
             {dictionary.privacy.heading}
           </h2>
           <p className="mt-2 text-sm leading-relaxed text-ink-soft">{dictionary.privacy.body}</p>
-          <p className="mt-1 text-sm font-semibold text-muted">{dictionary.privacy.draft}</p>
           <p className="mt-2 text-sm">
             <AccountLink href={privacyPath(locale)}>{dictionary.privacy.link}</AccountLink>
           </p>

@@ -25,11 +25,9 @@ async function HomeChrome({ part }: { part: "header" | "footer" }) {
 }
 
 function HomeHeaderBar({ items }: { items: ReturnType<typeof primaryNav> }) {
-  const cms = isCmsEnabled();
   return (
     <Header
       account={isAuthEnabled() ? { href: authPagePath("id", "account"), label: getDictionary("id").account.navLabel } : undefined}
-      cta={{ href: cms ? "/id/publications" : "#publikasi", label: "Jelajahi publikasi" }}
       current="home"
       items={items}
     />

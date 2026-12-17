@@ -8,7 +8,8 @@ import { cmsEnvFromOps, describeDatabase, getPayloadFor, isEntryModule, makePool
  * Read-only preflight of the production CMS database `mahira-cms` (M4 PR-2;
  * the brief's checks before any remote run), through `.env.prod-ops`:
  *   - pg_stat_activity: connections to this database by state (pooler load);
- *   - staff guard: exactly one user, an Admin (the Owner); no email printed;
+ *   - staff guard: exactly two users, both Admin (the Owner and the second
+ *     Admin he added, DECISIONS §2.28); no email printed;
  *   - the published About and Learning Hub globals hold no `[FIXTURE]` text.
  * Every pool client is read-only for its session first. Prints counts and
  * booleans only. Exit 0 when the guard holds and no fixture text is live.
@@ -57,7 +58,7 @@ export async function preflightFacts(payload: Payload): Promise<PreflightFacts> 
 export function preflightProblems(facts: PreflightFacts): string[] {
   const problems: string[] = [];
   if (!facts.readOnly) problems.push("the session is not read-only");
-  if (facts.users !== 1 || facts.admins !== 1) problems.push(`staff guard: users=${facts.users} admins=${facts.admins} (expected 1 and 1)`);
+  if (facts.users !== 2 || facts.admins !== 2) problems.push(`staff guard: users=${facts.users} admins=${facts.admins} (expected 2 and 2)`);
   if (facts.aboutFixture) problems.push("the published About holds [FIXTURE] text");
   if (facts.learningHubFixture) problems.push("the published Learning Hub holds [FIXTURE] text");
   return problems;

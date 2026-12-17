@@ -16,7 +16,7 @@ import type { IndexItem } from "@/lib/publications/index-view";
  */
 export function PublicationList({ items, locale }: { items: IndexItem[]; locale: Locale }) {
   return (
-    <ol className="mt-6 border-t border-line" data-index-list>
+    <ol className="mt-2" data-index-list>
       {items.map((item) => (
         <li
           className="relative grid grid-cols-[6rem_1fr] gap-4 border-b border-line py-6 sm:grid-cols-[8rem_1fr] md:gap-6 md:py-7"

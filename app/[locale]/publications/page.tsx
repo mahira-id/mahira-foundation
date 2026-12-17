@@ -101,14 +101,17 @@ async function PublicationIndexResults({ locale, searchParams }: { locale: Local
       data-index-unknown={plan.unknown.length > 0 ? plan.unknown.join(",") : undefined}
       data-index-view={view === "grid" ? "grid" : "list"}
     >
-      <IndexFilters facets={facets} locale={locale} query={query} searchable={plan.state !== "empty"} />
+      <IndexFilters
+        facets={facets}
+        locale={locale}
+        query={query}
+        searchable={plan.state !== "empty"}
+        viewToggle={plan.state === "list" ? <ViewToggle filters={plan.filters} locale={locale} page={plan.page} view={view} /> : null}
+      />
       {plan.state === "list" || plan.state === "no-results" ? (
-        <div className="mt-6 flex flex-wrap items-center justify-between gap-4">
-          <p aria-live="polite" className="text-sm font-semibold text-muted">
-            {dictionary.count(plan.total)}
-          </p>
-          {plan.state === "list" ? <ViewToggle filters={plan.filters} locale={locale} page={plan.page} view={view} /> : null}
-        </div>
+        <p aria-live="polite" className="mt-8 text-sm font-semibold text-muted" data-index-count>
+          {dictionary.count(plan.total)}
+        </p>
       ) : null}
       {plan.state === "list" ? (
         <>

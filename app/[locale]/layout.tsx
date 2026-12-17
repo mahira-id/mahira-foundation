@@ -13,6 +13,8 @@ import "../globals.css";
  * Root layout of the locale-prefixed pages (DEC-005, ADR-0005; Owner
  * 2026-11-10, P4a B). Only `id` and `en` are valid; anything else is 404.
  * There is no page directly under [locale], so `/id` and `/en` are 404 too.
+ * The body is a column flex container and the footer has `mt-auto`, so the
+ * footer sits at the viewport bottom on short pages (Owner, 2026-12-16).
  */
 
 const hankenGrotesk = Hanken_Grotesk({
@@ -51,7 +53,7 @@ export default async function LocaleLayout({
 
   return (
     <html lang={locale} className={`${hankenGrotesk.variable} h-full antialiased`}>
-      <body className="min-h-full bg-white font-sans text-ink">
+      <body className="flex min-h-full flex-col bg-white font-sans text-ink">
         <a href="#main" className="skip-link">
           {dictionary.skipLink}
         </a>

@@ -235,8 +235,8 @@ export type Dictionary = {
       toLogin: string;
       toForgotPassword: string;
     };
-    /** Privacy note of the registration form (decision 9); a draft, not yet reviewed by legal. */
-    privacy: { heading: string; body: string; draft: string; link: string };
+    /** Privacy note of the registration form (decision 9; no draft label since DECISIONS §2.29). */
+    privacy: { heading: string; body: string; link: string };
     /** Account page: facts and sections. */
     details: {
       heading: string;
@@ -413,7 +413,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
         closedBody: "Pendaftaran belum dibuka.",
         sentTitle: "Lamaran terkirim",
         sentBody: "Lamaran Anda sudah kami terima. Tim Mahira akan meninjau lamaran ini.",
-        privacyLink: "Baca kebijakan privasi (draf, terbuka di tab baru)",
+        privacyLink: "Baca kebijakan privasi (terbuka di tab baru)",
         consent: "Saya setuju data dan CV yang saya kirim diproses Mahira Indonesia Development untuk meninjau lamaran ini.",
         consentShort: "Persetujuan pemrosesan data",
         honeypot: "Jangan isi kolom ini",
@@ -482,8 +482,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
       privacy: {
         heading: "Data yang kami kumpulkan",
         body: "Kami mengumpulkan alamat email Anda. Data ini dipakai untuk akun dan untuk mengunduh dokumen yang memerlukan akun.",
-        draft: "Teks ini draf dan belum ditinjau hukum.",
-        link: "Baca draf kebijakan privasi lengkap",
+        link: "Baca kebijakan privasi lengkap",
       },
       details: {
         heading: "Data akun",
@@ -692,7 +691,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
         closedBody: "Applications are not open yet.",
         sentTitle: "Application sent",
         sentBody: "We have received your application. The Mahira team will review it.",
-        privacyLink: "Read the privacy policy (draft, opens in a new tab)",
+        privacyLink: "Read the privacy policy (opens in a new tab)",
         consent: "I agree that the data and CV I send are processed by Mahira Indonesia Development to review this application.",
         consentShort: "Consent to data processing",
         honeypot: "Do not fill in this field",
@@ -761,8 +760,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
       privacy: {
         heading: "Data we collect",
         body: "We collect your email address. We use it for your account and for downloading documents that need an account.",
-        draft: "This text is a draft and has not been reviewed by legal.",
-        link: "Read the full draft privacy policy",
+        link: "Read the full privacy policy",
       },
       details: {
         heading: "Account details",

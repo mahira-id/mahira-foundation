@@ -37,7 +37,7 @@ import { assertSafeAuthTarget, countAuthUsers, createAuthUser, sweepAuthUsers, t
  *   AP6 no token, key or secret in any page's HTML
  *   AP7 the header link "Akun" / "Account" on the account pages and on `/`
  *       and the publication index
- *   AP8 the registration page carries the privacy note labelled a draft
+ *   AP8 the registration page carries the privacy note and its link, no draft label
  *
  * Fixtures: Supabase users `fixture-test-pages-*` (confirmed through the
  * Admin API, no email; swept at start and end) and a Payload Editor
@@ -302,14 +302,15 @@ describe("account pages (M5-02)", () => {
     assert.equal(mark(signedIn.body), mark(anonymous.body), "the header link is the same with and without a session");
   });
 
-  test("AP8 the registration page carries the privacy note, labelled a draft not yet reviewed by legal (decision 9)", async () => {
+  test("AP8 the registration page carries the privacy note and its link, without a draft label (decision 9; DECISIONS §2.29)", async () => {
     for (const locale of LOCALES) {
       const { privacy } = dictionaries[locale].account;
       const result = await getPage(`/${locale}/register`);
       assert.equal(result.body.includes("data-account-privacy"), true, `${locale}: privacy section`);
       const text = decode(result.body);
       assert.equal(text.includes(privacy.body), true, `${locale}: data and purpose`);
-      assert.equal(text.includes(privacy.draft), true, `${locale}: draft label`);
+      assert.equal(text.includes(privacy.link), true, `${locale}: privacy link text`);
+      assert.equal(/belum ditinjau hukum|not been reviewed by legal/.test(text), false, `${locale}: no draft label`);
     }
   });
 });

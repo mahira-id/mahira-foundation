@@ -52,7 +52,7 @@ Catatan pengamatan: header `next.config.ts` juga terpasang pada 404 tertutup dar
 | URL/isi file privat tidak ada di HTML, payload hidrasi, sitemap, OG | DLU3, RF7, SE5, SE8, TKUI4. | OK |
 | Role staf dan kebijakan MFA ditinjau | Editor/Admin (DEC-009, DEC-016; E1–E11, roles.test.ts); tanpa MFA (keputusan 12) dengan kompensasi lockout (S5), WAF, MFA di akun dashboard Owner. | Keputusan; MFA akun dashboard = Owner |
 | Rate limiting dan perlindungan abuse | Lihat §2. | Owner — Jalur I-B |
-| Privasi: pemberitahuan, tujuan, dasar hukum, retensi, hapus, kontak | Draf `/{locale}/privacy` dibuat di Area U; kontak privasi, reviewer hukum, dan retensi masih OPEN (DECISIONS §2.22 keputusan 9, jawaban Owner 2 dan 3). | Owner — OPEN, menahan rilis 1.0.0 |
+| Privasi: pemberitahuan, tujuan, dasar hukum, retensi, hapus, kontak | Draf `/{locale}/privacy` dibuat di Area U; kontak privasi, reviewer hukum, dan retensi masih OPEN (DECISIONS §2.22 keputusan 9, jawaban Owner 2 dan 3). **2026-12-16:** kebijakan final tanpa reviewer hukum, retensi dan penghapusan ditetapkan (DEC-020 Accepted untuk MVP, DECISIONS §2.29). | Owner — selesai 2026-12-16 (tayang sesudah merge) |
 | Kontak dan proses respons insiden | Belum ada di dokumen. | Owner — OPEN (O9) |
 
 ## 4. Audit dependency (`bun audit`, 2026-11-27)
@@ -80,7 +80,7 @@ Huruf Jalur I mengikuti urutan di rencana PR-1: A region function `dub1`, B rule
 | O7 | Koleksi `media` (bucket publik) juga menerima PDF; staf bisa salah mengunggah PDF terbatas ke bucket publik. | Keputusan Owner: hapus `application/pdf` dari `media` (mengubah perilaku admin) atau cukup aturan editorial "PDF selalu lewat Publication Files". | Sebelum isi konten M4-05 |
 | O8 | Tanpa Content-Security-Policy penuh (jawaban Owner 9). | Tinjau CSP penuh (script-src dengan nonce) sesudah launch. | Pasca-launch |
 | O9 | Kontak dan proses respons insiden belum ditetapkan (RELEASE-CHECKLIST §3). | Owner menetapkan kontak dan langkah singkat (siapa dihubungi, rotasi kunci, pemberitahuan pengguna). | Sebelum rilis 1.0.0 |
-| O10 | Kontak privasi, reviewer hukum, retensi log/analytics (DECISIONS §2.22 keputusan 9; jawaban Owner 2, 3). | Tetap OPEN; ditampilkan sebagai "belum ditetapkan" di draf halaman privasi. Peran reviewer hukum didefinisikan 2026-12-15 di DATA-PRIVACY-INVENTORY §10 (nama TBD oleh Owner). | Sebelum rilis 1.0.0 |
+| O10 | Kontak privasi, reviewer hukum, retensi log/analytics (DECISIONS §2.22 keputusan 9; jawaban Owner 2, 3). | Selesai 2026-12-16: kontak `privacy@mahira.id`, reviewer hukum opsional dengan pemicu (DATA-PRIVACY-INVENTORY §10.0), retensi log dan analytics = bawaan Vercel dan Supabase menurut dokumentasi resmi (DECISIONS §2.29). Sebelumnya OPEN dengan "belum ditetapkan" di draf. | Selesai |
 
 **Status PR-2 (2026-11-29; DECISIONS §2.23 dan §2.24; bukti TEST-PLAN §12.2 "Hasil M4 PR-2").**
 - **O1 (csrf) — dikerjakan, Owner setuju (jawaban A).** `payload/csrf.ts`: `https://mahira.id`, di Preview `https://${VERCEL_URL}` dan `https://${VERCEL_BRANCH_URL}`, lokal `localhost` 3000/3100/3200. Efek bagi Owner: `/admin` hanya lewat `https://mahira.id`; tautan `/admin` dari situs lain menampilkan login. Diuji AD9, AD10 dan uji rusak `csrf: []`; `/admin` di Preview dicek Owner di Cek Preview PR-2 B.

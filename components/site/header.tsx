@@ -37,7 +37,7 @@ function LanguageSwitcher() {
  * Homepage header. `items` (M8-01, DECISIONS §2.27 requests 5, 6, 8): the
  * menu from lib/site/navigation.ts `primaryNav`; every item opens a page,
  * never a section of the homepage. `current` marks the item of the page
- * shown (`aria-current="page"`). `cta` is the "Jelajahi publikasi" button.
+ * shown (`aria-current="page"`). There is no header button: the "Jelajahi publikasi" CTA was removed (Owner, 2026-12-16, item 8).
  * Plain data, no server components inside, so this client component only
  * owns the mobile menu state.
  *
@@ -49,12 +49,10 @@ function LanguageSwitcher() {
 export function Header({
   items,
   current,
-  cta,
   account,
 }: {
   items: NavItem[];
   current?: NavItem["key"];
-  cta: { href: string; label: string };
   account?: { href: string; label: string };
 }) {
   const [open, setOpen] = useState(false);
@@ -121,10 +119,6 @@ export function Header({
             </a>
           ) : null}
           <LanguageSwitcher />
-          <a className="btn btn-light" href={cta.href}>
-            {cta.label}
-            <ArrowIcon className="h-3.5 w-3.5" />
-          </a>
         </div>
 
         <button
@@ -182,16 +176,8 @@ export function Header({
                 ) : null}
               </ul>
             </nav>
-            <div className="mt-5 flex items-center justify-between gap-4">
+            <div className="mt-5">
               <LanguageSwitcher />
-              <a
-                className="btn btn-light"
-                href={cta.href}
-                onClick={closeMenu}
-              >
-                {cta.label}
-                <ArrowIcon className="h-3.5 w-3.5" />
-              </a>
             </div>
           </div>
         </div>

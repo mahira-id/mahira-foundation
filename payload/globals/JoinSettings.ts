@@ -6,7 +6,8 @@ import { isAdmin, isStaffOrAnonymousLocalRead } from "../access/roles";
  * Owner answer 18). Off by default: the apply pages show "Pendaftaran
  * belum dibuka." and the form endpoint refuses applications. In Production
  * it stays off until the privacy policy covers application data (DEC-020,
- * task M8-04). Public pages and the endpoint read it through the
+ * task M8-04; the final policy covers it since DECISIONS §2.29, and the
+ * Owner opens the switch after it is live). Public pages and the endpoint read it through the
  * server-side Local API (anonymous); a failed read counts as closed. Only
  * Admin changes it; no drafts, the change applies at once.
  */
