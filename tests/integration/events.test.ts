@@ -429,21 +429,20 @@ describe("Events (M8-02: collection, index, pages, Coming Soon, registration lin
     assert.equal(/<time[^>]*dateTime="2098-03-10T02:00:00.000Z"/.test(index) || /<time[^>]*datetime="2098-03-10T02:00:00.000Z"/i.test(index), true, "<time> carries the ISO start");
   });
 
-  test("ET13 the footer of / links Acara and the header does not; no events link on the events pages' header", async () => {
+  test("ET13 Acara is a header item (after Learning Hub, Owner 2026-12-17) and a footer item of /; the events index marks it as the current page", async () => {
     const home: PageResult = await getPage("/");
     assert.equal(home.status, 200, `GET / ${pageFact(home)}`);
     assert.notEqual(home.body.indexOf("<footer"), -1, "footer present");
     const items = [...home.body.matchAll(/<a\s[^>]*data-nav-item="events"[^>]*>/g)];
-    // The streamed Suspense fallback and the final footer can both be in the HTML: every match must sit inside a footer.
-    assert.equal(items.length >= 1, true, "an events nav item on /");
-    for (const item of items) {
-      const at = item.index ?? -1;
-      assert.equal(home.body.lastIndexOf("<footer", at) > home.body.lastIndexOf("</footer>", at), true, "the events item is in the footer, not the header");
-      assert.equal(attributes(item[0]).href, "/id/events", "footer href");
-    }
+    // The streamed Suspense fallback and the final footer can both be in the HTML: sort the matches by the element they sit in.
+    const inFooter = items.filter((item) => home.body.lastIndexOf("<footer", item.index ?? -1) > home.body.lastIndexOf("</footer>", item.index ?? -1));
+    const inHeader = items.filter((item) => !inFooter.includes(item));
+    assert.equal(inFooter.length >= 1, true, "an events item in the footer of /");
+    assert.equal(inHeader.length, 1, "one events item in the header of /");
+    for (const item of items) assert.equal(attributes(item[0]).href, "/id/events", "href");
     const page = await indexPage("id");
     const header = page.body.slice(page.body.indexOf("<header"), page.body.indexOf("</header>"));
-    assert.equal(header.includes("/id/events"), false, "the header links to the events page");
+    assert.match(header, /<a\s[^>]*data-nav-item="events"[^>]*aria-current="page"|<a\s[^>]*aria-current="page"[^>]*data-nav-item="events"/, "the header marks Acara as the current page");
   });
 
   test("ET14 SEO: self canonical, hreflang for both indexes; a bilingual event has hreflang, an ID-only event has none; the page shows its own language", async () => {

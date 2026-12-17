@@ -16,8 +16,9 @@ type HeaderLabels = {
   closeLabel: string;
 };
 
-const linkClass = "text-[0.8125rem] font-semibold text-white underline-offset-4 transition-colors hover:underline";
-const currentClass = " border-b border-orange pb-0.5";
+const linkClass =
+  "text-[0.8125rem] font-semibold text-ink decoration-brand-500 decoration-2 underline-offset-4 transition-colors hover:underline";
+const currentClass = " border-b-2 border-brand-500 pb-0.5";
 
 /**
  * The marks the integration and gate tests find the links by; the class
@@ -52,10 +53,18 @@ function navMarks(key: NavItem["key"]): Record<string, string> {
  * centred in the space between (`flex-1 justify-center`), switcher and
  * "Akun" right.
  *
- * Logo: `MAHIRA_L_SILVER_2.svg` (Owner 2026-12-17; the silver token colour) on the
- * `bg-brand-500` bar, about 4.5:1 (SHU1 checks at least 3:1); the other
- * landscape variants are blue, green, orange, black or mid-grey and do not
- * reach 3:1 on that blue (docs/design/BRAND-ASSETS.md §3).
+ * Colours (Owner 2026-12-17, light header): white bar (`bg-white`), `ink`
+ * body text, `brand-500` for the current-page and hover underline, and the
+ * default (blue) focus ring; there is no `on-dark` class. The footer stays
+ * dark.
+ *
+ * Logo: `MAHIRA_L_FLAT_2.svg` (the flat lockup in the SILVER_2 concept: the
+ * mark and the MAHIRA wordmark, vertically centred, no "INDONESIA
+ * DEVELOPMENT" line) on the white bar. The wordmark is `ink` (about 19:1)
+ * and SHU1 checks it and the blue and green mark parts at 3:1; the orange
+ * part of the mark is about 2.9:1 on white, a logotype part that carries no
+ * information of its own (docs/design/BRAND-ASSETS.md §3). The image `alt`
+ * and the link `aria-label` keep the full brand name.
  *
  * The logo goes to the homepage of the page locale (`homePath`: `/` or
  * `/en`, Owner 2026-12-17 request 5), so it needs no `hrefLang`.
@@ -95,7 +104,7 @@ export function Header({
   }
 
   return (
-    <header className="on-dark sticky top-0 z-50 border-b border-white/15 bg-brand-500 text-white">
+    <header className="sticky top-0 z-50 border-b border-line bg-white text-ink">
       <div className="container-editorial flex h-20 items-center justify-between gap-4 lg:gap-6">
         <Link
           aria-label={labels.homeLink}
@@ -103,7 +112,7 @@ export function Header({
           href={homePath(locale)}
           onClick={closeMenu}
         >
-          <Logo className="h-6 w-auto sm:h-8" priority tone="silver" />
+          <Logo className="h-6 w-auto sm:h-8" priority tone="flat2" />
         </Link>
         {items.length > 0 ? (
           <nav aria-label={labels.nav} className="hidden uppercase flex-1 items-center justify-center gap-8 lg:flex" data-header-nav-center>
@@ -138,7 +147,7 @@ export function Header({
           aria-controls="mobile-navigation"
           aria-expanded={open}
           aria-label={open ? labels.closeLabel : labels.openLabel}
-          className="ml-auto inline-flex min-h-11 items-center gap-2 rounded-sm border border-white/35 px-3 text-[0.6875rem] font-bold uppercase tracking-[0.12em] text-white transition-colors hover:border-white hover:bg-white/10 lg:hidden"
+          className="ml-auto inline-flex min-h-11 items-center gap-2 rounded-sm border border-dark-silver px-3 text-[0.6875rem] font-bold uppercase tracking-[0.12em] text-ink transition-colors hover:border-ink hover:bg-silver lg:hidden"
           onClick={() => setOpen((value) => !value)}
           ref={menuButtonRef}
           type="button"
@@ -148,21 +157,21 @@ export function Header({
         </button>
       </div>
       {open ? (
-        <div className="max-h-[calc(100dvh-5rem)] overflow-y-auto border-t border-white/15 bg-brand-500 lg:hidden" id="mobile-navigation">
+        <div className="max-h-[calc(100dvh-5rem)] overflow-y-auto border-t border-line bg-white lg:hidden" id="mobile-navigation">
           <div className="container-editorial py-4">
             <nav aria-label={labels.mobileNav}>
-              <ul className="divide-y divide-white/15 border-y border-white/15">
+              <ul className="divide-y divide-line border-y border-line">
                 {items.map((item) => (
                   <li key={item.key}>
                     <Link
                       aria-current={item.key === current ? "page" : undefined}
-                      className={`flex items-center justify-between py-4 text-base font-semibold text-white${item.key === current ? " border-l-2 border-orange pl-3" : ""}`}
+                      className={`flex items-center justify-between py-4 text-base font-semibold text-ink${item.key === current ? " border-l-2 border-brand-500 pl-3" : ""}`}
                       data-nav-item={item.key}
                       href={item.href}
                       onClick={closeMenu}
                     >
                       {item.label}
-                      <ArrowIcon className="h-4 w-4 text-white/60" />
+                      <ArrowIcon className="h-4 w-4 text-muted" />
                     </Link>
                   </li>
                 ))}
@@ -170,13 +179,13 @@ export function Header({
                   <li>
                     <a
                       aria-current={account.current ? "page" : undefined}
-                      className={`flex items-center justify-between py-4 text-base font-semibold text-white${account.current ? " border-l-2 border-orange pl-3" : ""}`}
+                      className={`flex items-center justify-between py-4 text-base font-semibold text-ink${account.current ? " border-l-2 border-brand-500 pl-3" : ""}`}
                       data-header-account
                       href={account.href}
                       onClick={closeMenu}
                     >
                       {account.label}
-                      <ArrowIcon className="h-4 w-4 text-white/60" />
+                      <ArrowIcon className="h-4 w-4 text-muted" />
                     </a>
                   </li>
                 ) : null}

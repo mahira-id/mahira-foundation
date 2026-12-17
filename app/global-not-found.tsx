@@ -78,10 +78,10 @@ export default function GlobalNotFound() {
         <a href="#main" className="skip-link">
           {id.skipLink}
         </a>
-        <header className="on-dark border-b border-white/15 bg-brand-500 text-white">
+        <header className="border-b border-line bg-white text-ink">
           <div className="container-editorial flex h-20 items-center">
             <Link aria-label={id.homeLinkLabel} className="shrink-0" href="/">
-              <Logo className="h-6 w-auto sm:h-8" priority tone="silver" />
+              <Logo className="h-6 w-auto sm:h-8" priority tone="flat2" />
             </Link>
           </div>
         </header>

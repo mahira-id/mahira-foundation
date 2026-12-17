@@ -1,6 +1,9 @@
 type LogoProps = {
-  /** Landscape lockup (`MAHIRA_L_*`); `silver` reads on the blue header and the dark footer. */
-  tone?: "blue" | "silver" | "flat";
+  /**
+   * Landscape lockup (`MAHIRA_L_*`); `silver` reads on the dark footer; `flat2` is the
+   * wordmark-only flat lockup for the light header (Owner 2026-12-17).
+   */
+  tone?: "blue" | "silver" | "flat" | "flat2";
   className?: string;
   priority?: boolean;
 };
@@ -9,6 +12,7 @@ const logoSources = {
   blue: "/logo/MAHIRA_L_BLUE.svg",
   silver: "/logo/MAHIRA_L_SILVER_2.svg",
   flat: "/logo/MAHIRA_L_FLAT.svg",
+  flat2: "/logo/MAHIRA_L_FLAT_2.svg",
 } as const;
 
 export function Logo({ tone = "silver", className, priority = false }: LogoProps) {
