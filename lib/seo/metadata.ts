@@ -66,8 +66,9 @@ export function homeLanguages(): Record<Locale | "x-default", string> {
 
 /**
  * A homepage: `/` (Indonesian) or `/en` (English). Self canonical, the
- * hreflang pair with x-default, Open Graph `website` with `/og/site`. The
- * `<title>` is the layout default (HOME_TEXT), so it is not set here.
+ * hreflang pair with x-default, Open Graph `website` with the homepage image
+ * of the locale (`/og/site` or `/og/site/en`). The `<title>` is the layout
+ * default (HOME_TEXT), so it is not set here.
  */
 export function homeMetadata(locale: Locale = "id"): Metadata {
   const canonical = homePath(locale);
@@ -79,7 +80,7 @@ export function homeMetadata(locale: Locale = "id"): Metadata {
       title: HOME_TEXT[locale].title,
       description: HOME_TEXT[locale].description,
       url: canonical,
-      image: generatedImage("/og/site", SITE_NAME),
+      image: generatedImage(locale === "en" ? "/og/site/en" : "/og/site", SITE_NAME),
     }),
   };
 }

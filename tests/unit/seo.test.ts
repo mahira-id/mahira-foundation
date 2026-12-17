@@ -5,7 +5,7 @@ import robots from "../../app/robots";
 import type { PublicationDetail } from "../../lib/publications/detail-view";
 import { readIndexQuery } from "../../lib/publications/index-params";
 import { detailMetadata, homeMetadata, indexMetadata, robotsFor, sitemapEntries } from "../../lib/seo/metadata";
-import { titleFontSize } from "../../lib/seo/og-image";
+import { siteImageContent, titleFontSize } from "../../lib/seo/og-image";
 import { HOME_DESCRIPTION, HOME_TEXT, HOME_TITLE, isProductionDeployment, OG_IMAGE_SIZE, OG_LOCALE, SITE_URL } from "../../lib/seo/site";
 
 /**
@@ -51,11 +51,11 @@ describe("SEO metadata (M3-07)", () => {
     assert.deepEqual(OG_IMAGE_SIZE, { width: 1200, height: 630 });
   });
 
-  test("SEU2 homepages: canonical / and /en, hreflang / (id) ↔ /en (en) with x-default /, Open Graph website with /og/site, Twitter large image", () => {
+  test("SEU2 homepages: canonical / and /en, hreflang / (id) ↔ /en (en) with x-default /, Open Graph website with /og/site (id) or /og/site/en (en), Twitter large image", () => {
     const pair = { id: "/", en: "/en", "x-default": "/" };
-    for (const [locale, path, ogLocale, title] of [
-      ["id", "/", "id_ID", HOME_TEXT.id.title],
-      ["en", "/en", "en_GB", HOME_TEXT.en.title],
+    for (const [locale, path, ogLocale, title, image] of [
+      ["id", "/", "id_ID", HOME_TEXT.id.title, "/og/site"],
+      ["en", "/en", "en_GB", HOME_TEXT.en.title, "/og/site/en"],
     ] as const) {
       const { og, twitter, canonical, languages, robots } = view(homeMetadata(locale));
       assert.equal(canonical, path, `${locale}: canonical`);
@@ -65,10 +65,12 @@ describe("SEO metadata (M3-07)", () => {
       assert.equal(og.locale, ogLocale);
       assert.equal(og.url, path);
       assert.equal(og.title, title);
-      assert.deepEqual(og.images, [{ url: "/og/site", width: 1200, height: 630, alt: "Mahira Indonesia Development" }]);
+      assert.deepEqual(og.images, [{ url: image, width: 1200, height: 630, alt: "Mahira Indonesia Development" }]);
       assert.equal(twitter.card, "summary_large_image");
-      assert.deepEqual(twitter.images, [{ url: "/og/site", alt: "Mahira Indonesia Development" }]);
+      assert.deepEqual(twitter.images, [{ url: image, alt: "Mahira Indonesia Development" }]);
     }
+    assert.deepEqual(siteImageContent("id"), { lang: "id", label: "Riset · Kebijakan · Pembelajaran", title: "Riset untuk Indonesia yang lebih adil." });
+    assert.deepEqual(siteImageContent("en"), { lang: "en", label: "Research · Policy · Learning", title: "Research for a fairer Indonesia." });
     assert.deepEqual(homeMetadata(), homeMetadata("id"), "the default is the Indonesian homepage");
     assert.equal(HOME_TEXT.id.title, HOME_TITLE);
     assert.equal(HOME_TEXT.id.description, HOME_DESCRIPTION);

@@ -4,6 +4,7 @@ import { ImageResponse } from "next/og";
 
 import { COLOR } from "@/lib/design/tokens";
 import type { Locale } from "@/lib/i18n/locales";
+import { homeCopy } from "@/lib/landing-content";
 import { OG_IMAGE_SIZE } from "@/lib/seo/site";
 
 /**
@@ -133,6 +134,21 @@ export async function ogImageResponse(content: OgImageContent, headers?: Record<
       headers,
     },
   );
+}
+
+/**
+ * Content of the homepage image of `locale` (`/og/site` for `/`,
+ * `/og/site/en` for `/en`): the hero strap as the label and the hero
+ * headline as the title, from lib/landing-content.ts `homeCopy`.
+ */
+export function siteImageContent(locale: Locale): OgImageContent {
+  const { strap, title } = homeCopy[locale].hero;
+  return { lang: locale, label: strap, title: `${title.before}${title.highlight}${title.after}` };
+}
+
+/** The homepage image of `locale`; static copy only, so it is prerendered. */
+export function siteImageResponse(locale: Locale): Promise<ImageResponse> {
+  return ogImageResponse(siteImageContent(locale));
 }
 
 /** Plain 404 of an OG image URL without an image (CMS off, unknown or ineligible). */
