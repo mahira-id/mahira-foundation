@@ -52,6 +52,7 @@ export default async function EventsPage({ params }: Props) {
   return (
     <>
       <SiteHeader
+        current="events"
         locale={locale}
         switcher={{ href: eventsPath(otherLocale(locale)), unavailable: false }}
       />

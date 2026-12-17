@@ -47,12 +47,12 @@ test.describe("events", () => {
     await expect(page.locator("[data-event-ended]")).toHaveText("This event has ended");
   });
 
-  test("E3 the footer of the homepage links to Acara and the header does not", async ({ page }) => {
+  test("E3 the footer of the homepage links to Acara, and so does the header (after Learning Hub, Owner 2026-12-17)", async ({ page }) => {
     await page.goto("/");
     // `.last()`: while the About link streams in, the Suspense fallback footer and the resolved one can both be in the DOM for a moment.
     const link = page.locator('footer a[data-nav-item="events"]').last();
     await expect(link).toHaveAttribute("href", "/id/events");
-    await expect(page.locator('header a[data-nav-item="events"]')).toHaveCount(0);
+    await expect(page.locator('header a[data-nav-item="events"]')).toHaveCount(1);
     await Promise.all([page.waitForURL("**/id/events"), link.click()]);
     await expect(page.getByRole("heading", { level: 1, name: "Acara" })).toBeVisible();
   });
@@ -90,7 +90,7 @@ test.describe("events, both viewports", () => {
       const link = page.locator('footer a[data-nav-item="events"]').last();
       await expect(link, `${from}: footer Events link`).toHaveText(label);
       await expect(link).toHaveAttribute("href", `/${locale}/events`);
-      await expect(page.locator('header a[data-nav-item="events"]'), `${from}: no Events item in the header`).toHaveCount(0);
+      await expect(page.locator('header a[data-nav-item="events"]'), `${from}: one Events item in the header`).toHaveCount(1);
     }
     await page.goto("/en/publications");
     await Promise.all([page.waitForURL("**/en/events"), page.locator('footer a[data-nav-item="events"]').last().click()]);

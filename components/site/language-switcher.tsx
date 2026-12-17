@@ -14,7 +14,7 @@ type LanguageSwitcherProps = {
   otherTitle?: string;
 };
 
-/** Server-rendered language switcher (DEC-005). */
+/** Server-rendered language switcher (DEC-005), dark text for the light header (Owner 2026-12-17). */
 export function LanguageSwitcher({ locale, otherHref, otherTitle }: LanguageSwitcherProps) {
   const dictionary = getDictionary(locale);
   const other = otherLocale(locale);
@@ -24,15 +24,15 @@ export function LanguageSwitcher({ locale, otherHref, otherTitle }: LanguageSwit
       aria-label={dictionary.languageSwitcherLabel}
       className="flex items-center gap-2 text-[0.6875rem] font-bold uppercase tracking-[0.16em]"
     >
-      <span aria-current="true" className="border-b border-orange pb-0.5 text-white" lang={locale}>
+      <span aria-current="true" className="border-b-2 border-brand-500 pb-0.5 text-ink" lang={locale}>
         <span aria-hidden="true">{locale}</span>
         <span className="sr-only">{dictionary.languageNames[locale]}</span>
       </span>
-      <span aria-hidden="true" className="text-white/35">
+      <span aria-hidden="true" className="text-dark-silver">
         /
       </span>
       <Link
-        className="pb-0.5 text-white underline-offset-4 hover:underline"
+        className="pb-0.5 text-ink decoration-brand-500 decoration-2 underline-offset-4 hover:underline"
         href={otherHref}
         hrefLang={other}
         lang={other}

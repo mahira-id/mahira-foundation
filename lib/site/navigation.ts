@@ -12,9 +12,11 @@ import { aboutPath, learningHubPath } from "@/lib/publications/preview";
  * item; it no longer waits for a request-time About read, so it never pops
  * in after the page has loaded). A locale without a visible About page
  * answers its not-found page at `/{locale}/about`. With the CMS off those
- * pages answer 404 (proxy.ts), so only Beranda is left. Beranda / Home only
- * where the caller asks for it (`withHome`); it opens the homepage of the
- * locale (`homePath`: `/` or `/en`, Owner 2026-12-17 request 5).
+ * pages answer 404 (proxy.ts), so the header menu is empty (the logo opens
+ * the homepage). Beranda / Home is no header item since the Owner's
+ * 2026-12-17 light-header request; it stays in the footer (`withHome`) and
+ * opens the homepage of the locale (`homePath`: `/` or `/en`). "Acara" /
+ * "Events" is a header item after Learning Hub (same request).
  */
 export type NavKey = "home" | "publications" | "learning-hub" | "about" | "events" | "join";
 export type NavItem = { key: NavKey; href: string; label: string };
@@ -23,7 +25,7 @@ export type NavOptions = {
   cms: boolean;
   withHome?: boolean;
 };
-/** Header menu in display order: Beranda (optional), Publikasi, Learning Hub, Tentang. */
+/** Header menu in display order: Publikasi, Learning Hub, Acara, Tentang (Beranda only with `withHome`, which the footer passes). */
 export function primaryNav(locale: Locale, { cms, withHome = false }: NavOptions): NavItem[] {
   const { nav } = getDictionary(locale);
   const items: NavItem[] = [];
@@ -31,18 +33,21 @@ export function primaryNav(locale: Locale, { cms, withHome = false }: NavOptions
   if (!cms) return items;
   items.push({ key: "publications", href: indexHref(locale, {}, 1), label: nav.publications });
   items.push({ key: "learning-hub", href: learningHubPath(locale), label: nav.learningHub });
+  items.push({ key: "events", href: eventsPath(locale), label: nav.events });
   items.push({ key: "about", href: aboutPath(locale), label: nav.about });
   return items;
 }
 /**
- * Footer "Jelajahi" list: the header items, then "Acara" (M8-02) and
- * "Bergabung" (M8-03; DECISIONS §2.27 request 5, answer 19) while the CMS is
- * on; Events and Join are not header items. The Join index exists while the
- * CMS is on (it shows its empty text without positions), the form behind it
- * opens only with the CMS switch.
+ * Footer "Jelajahi" list: Beranda, Publikasi, Learning Hub, Tentang, then
+ * "Acara" and "Bergabung" (DECISIONS §2.27 request 5, answer 19) while the
+ * CMS is on. Acara is a header item too since 2026-12-17, so it is taken out
+ * of the header items and appended after Tentang: the footer order stays as
+ * before and Acara shows once. Join is not a header item. The Join index
+ * exists while the CMS is on (it shows its empty text without positions),
+ * the form behind it opens only with the CMS switch.
  */
 export function footerNav(locale: Locale, options: NavOptions): NavItem[] {
-  const items = primaryNav(locale, options);
+  const items = primaryNav(locale, options).filter((item) => item.key !== "events");
   if (options.cms) items.push({ key: "events", href: eventsPath(locale), label: getDictionary(locale).nav.events });
   if (options.cms) items.push({ key: "join", href: joinPath(locale), label: getDictionary(locale).nav.join });
   return items;

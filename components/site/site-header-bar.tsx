@@ -31,10 +31,11 @@ export type SiteHeaderProps = {
  * import of a CMS read would bundle Payload into the browser and break the
  * build.
  *
- * Menu (lib/site/navigation.ts `primaryNav`, DECISIONS §2.27): Beranda /
- * Home always; Publikasi, Learning Hub and Tentang / About while the CMS is
- * on (their pages answer 404 otherwise). Tentang is permanent (Owner
- * 2026-12-17), no longer tied to a request-time About read.
+ * Menu (lib/site/navigation.ts `primaryNav`, DECISIONS §2.27): Publikasi,
+ * Learning Hub, Acara and Tentang / About while the CMS is on (their pages
+ * answer 404 otherwise). No Beranda item: the logo opens the homepage (Owner
+ * 2026-12-17). Tentang is permanent (Owner 2026-12-17), no longer tied to a
+ * request-time About read.
  *
  * "Akun" / "Account" (M5-02, DECISIONS §2.18 decision 13): one neutral link
  * to `/{locale}/account`, only while accounts are on (lib/auth/env.ts); it
@@ -42,7 +43,7 @@ export type SiteHeaderProps = {
  */
 export function SiteHeaderBar({ locale, current, switcher, accountCurrent = false }: SiteHeaderProps) {
   const dictionary = getDictionary(locale);
-  const items = primaryNav(locale, { cms: isCmsEnabled(), withHome: true });
+  const items = primaryNav(locale, { cms: isCmsEnabled() });
   return (
     <Header
       account={

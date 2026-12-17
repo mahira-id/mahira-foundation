@@ -80,7 +80,8 @@ export function Homepage({ locale }: { locale: Locale }) {
                 <span>{copy.hero.strap}</span>
               </div>
             </div>
-            <div className="lg:col-span-5">
+            {/* Owner 2026-12-17: no publication card below lg (the width where the header switches to its menu button and the hero grid to one column). */}
+            <div className="hidden lg:col-span-5 lg:block">
               {cmsOn ? (
                 <Suspense fallback={<HeroCover lead={null} locale={locale} />}>
                   <HomeHeroCover locale={locale} />

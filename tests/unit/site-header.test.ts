@@ -22,7 +22,7 @@ const read = (...parts: string[]) => readFileSync(path.join(ROOT, ...parts), "ut
 
 function renderHeader(locale: Locale, current: NavKey, options: { account?: boolean; unavailable?: boolean } = {}): string {
   const dictionary = getDictionary(locale);
-  const items = primaryNav(locale, { cms: true, withHome: true });
+  const items = primaryNav(locale, { cms: true });
   return renderToStaticMarkup(
     createElement(Header, {
       account: options.account === false ? undefined : { href: `/${locale}/account`, label: dictionary.account.navLabel, current: false },
@@ -63,20 +63,67 @@ function sourceFiles(dir: string): string[] {
 }
 
 describe("components/site/header.tsx and site-header.tsx", () => {
-  test("SHU1 the logo is the landscape silver lockup, not the emblem, and reads on the header blue (WCAG 1.4.11, 3:1)", () => {
+  test("SHU1 the logo is the wordmark-only flat lockup MAHIRA_L_FLAT_2, not the emblem; the wordmark and the blue and green mark read on the white header (WCAG 1.4.11, 3:1); the footer keeps SILVER_2", () => {
     for (const locale of ["id", "en"] as const) {
       const html = renderHeader(locale, "home");
-      assert.match(html, /src="\/logo\/MAHIRA_L_SILVER_2\.svg"/);
+      assert.match(html, /src="\/logo\/MAHIRA_L_FLAT_2\.svg"/);
       assert.equal(html.includes("M_MAHIRA"), false, "no emblem logo");
+      assert.match(html, /alt="Mahira Indonesia Development"/, "the image keeps the full brand name");
+      assert.match(html, /<a[^>]*aria-label="[^"]*Mahira Indonesia Development[^"]*"/, "the logo link keeps an accessible name");
     }
-    const svg = read("public", "logo", "MAHIRA_L_SILVER_2.svg");
-    const fill = /fill[=:]\s*"?(#[0-9A-Fa-f]{6})/.exec(svg)?.[1];
-    const background = /--color-brand-500:\s*(#[0-9a-fA-F]{6})/.exec(read("app", "globals.css"))?.[1];
-    assert.ok(fill && background, "logo fill and header background found");
-    const [light, dark] = [luminance(fill), luminance(background)].sort((a, b) => b - a);
-    const ratio = (light + 0.05) / (dark + 0.05);
-    assert.equal(ratio >= 3, true, `contrast ${ratio.toFixed(2)}:1`);
-    assert.match(read("components", "site", "header.tsx"), /className="on-dark sticky top-0 z-50 border-b border-white\/15 bg-brand-500 /);
+    const flat = read("public", "logo", "MAHIRA_L_FLAT.svg");
+    const flat2 = read("public", "logo", "MAHIRA_L_FLAT_2.svg");
+    const silver2 = read("public", "logo", "MAHIRA_L_SILVER_2.svg");
+    const paths = (svg: string) => svg.match(/<path\b/g)?.length ?? 0;
+    assert.equal(paths(flat2), paths(silver2), "same concept as SILVER_2: mark and MAHIRA only");
+    assert.equal(paths(flat2) < paths(flat), true, "the INDONESIA DEVELOPMENT paths are gone");
+    assert.match(flat2, /viewBox="0 0 2221 373"/);
+    const fills = [...flat2.matchAll(/<path\b[^>]*fill="(#[0-9A-Fa-f]{6})"/g)].map((match) => match[1].toUpperCase());
+    assert.deepEqual(fills.slice(0, 3), ["#FF6A00", "#1B684C", "#1E6FB7"], "the flat mark colours");
+    assert.deepEqual([...new Set(fills.slice(3))], ["#101010"], "the wordmark is ink");
+    const css = read("app", "globals.css");
+    const background = /--color-white:\s*(#[0-9a-fA-F]{6})/.exec(css)?.[1];
+    assert.ok(background, "header background found");
+    for (const fill of ["#101010", "#1B684C", "#1E6FB7"]) {
+      const [light, dark]: number[] = [luminance(fill), luminance(background)].sort((a, b) => b - a);
+      const ratio: number = (light + 0.05) / (dark + 0.05);
+      assert.equal(ratio >= 3, true, `${fill} contrast ${ratio.toFixed(2)}:1`);
+    }
+    assert.match(read("components", "site", "header.tsx"), /className="sticky top-0 z-50 border-b border-line bg-white text-ink"/);
+    assert.match(read("components", "site", "footer.tsx"), /<Logo className="h-8 w-auto" tone="silver" \/>/);
+  });
+  test("SHU12 the header is light: dark text, brand-blue underline and focus, no white-on-blue classes; the footer stays dark", () => {
+    const source = read("components", "site", "header.tsx");
+    const markup = source.slice(source.indexOf("<header"));
+    assert.equal(/on-dark|text-white|border-white|divide-white|bg-brand-500|border-orange/.test(markup), false, "no dark-bar classes left in the header markup");
+    assert.match(source, /const linkClass =\s*"[^"]*text-ink[^"]*decoration-brand-500[^"]*hover:underline"/);
+    assert.match(source, /const currentClass = " border-b-2 border-brand-500 /);
+    const switcher = read("components", "site", "language-switcher.tsx");
+    assert.equal(/text-white|border-orange/.test(switcher), false, "the switcher is dark on the light header");
+    assert.match(switcher, /border-brand-500[^"]*text-ink/);
+    assert.match(read("components", "site", "footer.tsx"), /<footer className="on-dark mt-auto border-t-2 border-orange bg-ink /);
+  });
+  test("SHU13 the header menu is Publikasi, Learning Hub, Acara, Tentang (no Beranda); the logo opens the homepage; Acara is marked as current on its page", () => {
+    for (const [locale, labels, home] of [
+      ["id", ["Publikasi", "Learning Hub", "Acara", "Tentang"], "/"],
+      ["en", ["Publications", "Learning Hub", "Events", "About"], "/en"],
+    ] as const) {
+      const html = renderHeader(locale, "events");
+      const nav = html.slice(html.indexOf("<nav"), html.indexOf("</nav>"));
+      assert.deepEqual([...nav.matchAll(/data-nav-item="([^"]+)"[^>]*>([^<]+)</g)].map((match) => [match[1], match[2]]), [
+        ["publications", labels[0]],
+        ["learning-hub", labels[1]],
+        ["events", labels[2]],
+        ["about", labels[3]],
+      ]);
+      assert.equal(html.includes('data-nav-item="home"'), false, `${locale}: no Home item`);
+      assert.match(html.match(/<a\b[^>]*data-nav-item="events"[^>]*>/)?.[0] ?? "", /aria-current="page"/);
+      assert.match(html.match(/<a\b[^>]*aria-label="[^"]*Mahira Indonesia Development[^"]*"[^>]*>/)?.[0] ?? "", new RegExp(`href="${home}"`));
+    }
+    assert.match(read("app", "[locale]", "events", "page.tsx"), /<SiteHeader\s+current="events"/);
+  });
+  test("SHU14 the homepage hero hides the publication card below lg (the mobile layout)", () => {
+    assert.match(read("components", "home", "homepage.tsx"), /<div className="hidden lg:col-span-5 lg:block">\s*\{cmsOn \?/);
   });
   test("SHU2 the language switcher sits before the account link, in the desktop bar and the mobile panel source", () => {
     for (const locale of ["id", "en"] as const) {
@@ -88,7 +135,7 @@ describe("components/site/header.tsx and site-header.tsx", () => {
     assert.equal(source.indexOf("{switcher}") < source.indexOf("data-header-account"), true, "desktop: switcher first");
     assert.equal(source.lastIndexOf("{switcher}") > source.lastIndexOf("data-header-account"), true, "mobile panel: switcher after the list");
   });
-  test("SHU3 labels and links follow the page locale; aria-current marks the page; the logo and Home of an English page open /en", () => {
+  test("SHU3 labels and links follow the page locale; aria-current marks the page; the logo of an English page opens /en", () => {
     const id = renderHeader("id", "publications");
     assert.match(id, /aria-label="Navigasi utama"/);
     assert.match(id, /aria-label="Buka menu"/);
@@ -102,10 +149,8 @@ describe("components/site/header.tsx and site-header.tsx", () => {
     assert.match(anchor(en, 'data-nav-item="learning-hub"'), /aria-current="page"/);
     assert.match(anchor(en, 'data-nav-item="publications"'), /href="\/en\/publications"/);
     assert.match(anchor(en, 'aria-label="Mahira Indonesia Development home"'), /href="\/en"/);
-    assert.match(anchor(en, 'data-nav-item="home"'), /href="\/en"/);
     assert.equal(/hrefLang="id"/.test(en.replace(/<nav aria-label="Choose language"[\s\S]*?<\/nav>/g, "")), false, "only the switcher links Indonesian");
     assert.match(anchor(id, 'aria-label="Beranda Mahira Indonesia Development"'), /href="\/"/);
-    assert.match(anchor(id, 'data-nav-item="home"'), /href="\/"/);
     assert.match(en, />Account</);
     assert.equal(en.includes("Akun"), false);
   });
