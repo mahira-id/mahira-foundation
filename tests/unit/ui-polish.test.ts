@@ -97,6 +97,6 @@ describe("UI polish of 2026-12-16", () => {
   test("UIP9 the global not-found page renders the Indonesian site footer after main (the page is declared lang id)", () => {
     const source = read("app", "global-not-found.tsx");
     assert.match(source, /<html lang="id"/);
-    assert.match(source, /<\/main>\s*<Footer items=\{footerNav\("id", \{ cms: withIndex, aboutHref: null, withHome: true \}\)\} locale="id" \/>/);
+    assert.match(source, /<\/main>\s*<Footer items=\{footerNav\("id", \{ cms: withIndex, withHome: true \}\)\} locale="id" \/>/);
   });
 });

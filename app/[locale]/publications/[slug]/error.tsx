@@ -21,7 +21,7 @@ export default function PublicationDetailError({ retry }: { error: unknown; retr
   return (
     <>
       {/* The bar without the CMS About read: a client boundary must not import components/site/site-header.tsx. */}
-      <SiteHeaderBar aboutHref={null} locale={locale} />
+      <SiteHeaderBar locale={locale} />
       <PublicationErrorState
         action={
           <button className="btn btn-primary" onClick={() => retry()} type="button">

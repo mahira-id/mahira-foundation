@@ -25,25 +25,24 @@ export type SiteHeaderProps = {
 };
 
 /**
- * The bar of the one site header (components/site/site-header.tsx) for a
- * known About link (`aboutHref`, null: no "Tentang" / "About" item). It
+ * The bar of the one site header (components/site/site-header.tsx). It
  * imports no CMS read, so the client error boundary
- * app/[locale]/publications/[slug]/error.tsx can render it too (with
- * `aboutHref={null}`, like the not-found and error pages before the header
- * refactor); a client import of site-header.tsx would bundle Payload into
- * the browser and break the build.
+ * app/[locale]/publications/[slug]/error.tsx can render it too; a client
+ * import of a CMS read would bundle Payload into the browser and break the
+ * build.
  *
  * Menu (lib/site/navigation.ts `primaryNav`, DECISIONS §2.27): Beranda /
- * Home always, Publikasi and Learning Hub while the CMS is on (their pages
- * answer 404 otherwise), Tentang / About when `aboutHref` is set.
+ * Home always; Publikasi, Learning Hub and Tentang / About while the CMS is
+ * on (their pages answer 404 otherwise). Tentang is permanent (Owner
+ * 2026-12-17), no longer tied to a request-time About read.
  *
  * "Akun" / "Account" (M5-02, DECISIONS §2.18 decision 13): one neutral link
  * to `/{locale}/account`, only while accounts are on (lib/auth/env.ts); it
  * shows no login state. The language switcher sits to its left.
  */
-export function SiteHeaderBar({ locale, current, switcher, accountCurrent = false, aboutHref }: SiteHeaderProps & { aboutHref: string | null }) {
+export function SiteHeaderBar({ locale, current, switcher, accountCurrent = false }: SiteHeaderProps) {
   const dictionary = getDictionary(locale);
-  const items = primaryNav(locale, { cms: isCmsEnabled(), aboutHref, withHome: true });
+  const items = primaryNav(locale, { cms: isCmsEnabled(), withHome: true });
   return (
     <Header
       account={

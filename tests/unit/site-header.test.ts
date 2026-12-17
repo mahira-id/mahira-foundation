@@ -22,7 +22,7 @@ const read = (...parts: string[]) => readFileSync(path.join(ROOT, ...parts), "ut
 
 function renderHeader(locale: Locale, current: NavKey, options: { account?: boolean; unavailable?: boolean } = {}): string {
   const dictionary = getDictionary(locale);
-  const items = primaryNav(locale, { cms: true, aboutHref: `/${locale}/about`, withHome: true });
+  const items = primaryNav(locale, { cms: true, withHome: true });
   return renderToStaticMarkup(
     createElement(Header, {
       account: options.account === false ? undefined : { href: `/${locale}/account`, label: dictionary.account.navLabel, current: false },
@@ -165,5 +165,35 @@ describe("homepage sections (Owner 2026-12-17, requests 1 and 2)", () => {
     assert.equal(homeCopy.id.about.label, "Tentang");
     assert.equal(homeCopy.id.start.label, "Mulai dari sini");
     assert.equal(page.includes("lg:col-start-4"), false, "the notices no longer sit in an offset column");
+  });
+});
+
+describe("header and About follow-up (Owner 2026-12-17)", () => {
+  test("SHU9 the main menu sits in the centre of the desktop bar, apart from the switcher and Akun on the right", () => {
+    const html = renderHeader("id", "home");
+    const nav = html.match(/<nav aria-label="Navigasi utama"[^>]*>/)?.[0] ?? "";
+    assert.match(nav, /flex-1/);
+    assert.match(nav, /justify-center/);
+    assert.equal(nav.includes("ml-auto"), false, "the menu is not pushed to the right");
+    const navEnd = html.indexOf("</nav>", html.indexOf('aria-label="Navigasi utama"'));
+    assert.equal(navEnd < html.indexOf("data-header-account"), true, "Akun sits outside and after the centred menu");
+  });
+  test("SHU10 'Tentang' is a permanent header item: no request-time About read or Suspense in the header and footers", () => {
+    for (const file of ["site-header.tsx", "site-header-bar.tsx", "locale-footer.tsx", "home-footer.tsx"]) {
+      const source = read("components", "site", file);
+      for (const banned of ["getAboutHref", "Suspense", "connection("]) {
+        assert.equal(source.includes(banned), false, `${file} uses ${banned}`);
+      }
+    }
+    for (const locale of ["id", "en"] as const) {
+      const html = renderHeader(locale, "home");
+      assert.match(html, new RegExp(`<a\\b(?=[^>]*data-header-about)[^>]*href="/${locale}/about"`), `${locale}: About link`);
+    }
+  });
+  test("SHU11 About and guide sections: the label (eyebrow) sits directly above the H2 in one column", () => {
+    const source = read("components", "content", "structured-sections.tsx");
+    const section = source.slice(source.indexOf("export function Section"));
+    assert.equal(section.includes("lg:col-span-3"), false, "no separate label column");
+    assert.equal(section.indexOf('attr("label")') < section.indexOf("<h2"), true, "label before the heading");
   });
 });
